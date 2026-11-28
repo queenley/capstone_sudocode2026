@@ -4,23 +4,23 @@
 > Quy ước: `A/` = `apps/ai-agent-service/src/ai_agent_service/`. Mọi số liệu trích từ code; nếu comment và code khác nhau thì theo code.
 > Liên quan: [00-tong-quan.md](00-tong-quan.md) · [01-he-thong.md](01-he-thong.md) · [02-vong-lap-harness.md](02-vong-lap-harness.md) · [03-bo-nho.md](03-bo-nho.md) · [05-trien-khai.md](05-trien-khai.md) · [06-quyet-dinh-thiet-ke.md](06-quyet-dinh-thiet-ke.md)
 
-## 1. Cơ chế: 6 MCP server, 4 role
+## 1. Cơ chế: 7 MCP server, 5 role
 
 ### 1.1 Server và transport
 
 | Thành phần | Giá trị | Nguồn |
 |---|---|---|
-| Server | `memory`, `catalog`, `crm`, `order`, `knowledge`, `account` (mỗi server một module `A/mcp/servers/<tên>.py`) | `A/mcp/client.py:53-60` (`SERVERS`) |
+| Server | `memory`, `catalog`, `crm`, `order`, `knowledge`, `account`, `market` (mỗi server một module `A/mcp/servers/<tên>.py`) | `A/mcp/client.py:52-60` (`SERVERS`) |
 | Transport mặc định | `stdio`: mỗi role tự spawn subprocess `python -m ai_agent_service.mcp.servers.<tên>` | `A/mcp/client.py:103-105`, `124-137` |
 | Transport HTTP | `MCP_TRANSPORT=http`; URL lấy từ `MCP_<SERVER>_URL`, mặc định `http://127.0.0.1:<port>/mcp` | `A/mcp/client.py:138-141` |
-| Cổng HTTP | memory 8801, catalog 8802, crm 8803, order 8804, knowledge 8805, account 8806 | `A/mcp/client.py:74-81` (`HTTP_URLS`) |
+| Cổng HTTP | memory 8801, catalog 8802, crm 8803, order 8804, knowledge 8805, account 8806, market 8807 | `A/mcp/client.py:76-84` (`HTTP_URLS`) |
 | Role truyền đi | stdio: biến môi trường `MCP_ROLE`; HTTP: header `x-role` | `A/mcp/server_base.py:50-51`, `91-95` |
 | Kiểm role | `RoleMiddleware.on_call_tool`: role không nằm trong danh sách của tool thì raise `FORBIDDEN` | `A/mcp/server_base.py:98-114` |
 | Phong bì kết quả | `{"ok": true, "data": ...}` hoặc `{"ok": false, "error": {"code","retryable","message","details"}}` | `A/mcp/server_base.py:78-88` |
 | Lỗi không lường trước | mọi exception khác thành `INTERNAL`, `retryable: true` | `A/mcp/server_base.py:157-161` |
 | Tool `health` | đăng ký tự động trên mọi server, mọi role; client lọc bỏ trước khi đưa cho model | `A/mcp/server_base.py:126-129`, `A/mcp/client.py:177` |
 
-Lưu ý khi chạy HTTP: `Server.run()` có cổng mặc định `8800` (`A/mcp/server_base.py:179`); cổng 8801–8806 do lệnh khởi chạy truyền `--port` (ví dụ `infra/kubernetes/overlays/aws-production/mcp.yaml:24`). Kiểm role chỉ chặn ở **lúc gọi**, không chặn ở **lúc liệt kê**: danh sách tool một role thấy là toàn bộ tool của các server nó nạp; phần lọc cho model thuộc về lane (mục 4).
+Lưu ý khi chạy HTTP: `Server.run()` có cổng mặc định `8800` (`A/mcp/server_base.py:179`); cổng 8801–8806 do lệnh khởi chạy truyền `--port` (ví dụ `infra/kubernetes/overlays/aws-production/mcp.yaml:24`). `market` (8807) không có container trên EKS: nó chỉ chạy dạng stdio khi lệnh nghiên cứu thị trường offline được gọi (mục 11.2). Kiểm role chỉ chặn ở **lúc gọi**, không chặn ở **lúc liệt kê**: danh sách tool một role thấy là toàn bộ tool của các server nó nạp; phần lọc cho model thuộc về lane (mục 4).
 
 ### 1.2 Tên tool trên dây
 
@@ -34,8 +34,9 @@ BTC đặt tên có dấu chấm (`inventory.check`). Provider tương thích Op
 | `harness` | code của hot path (`load_context`, route HANDOFF) qua `ToolBox` | memory, catalog, crm, order, knowledge |
 | `memory_writer` | `after_call` (MemoryAgent ghi sổ) | memory |
 | `admin` | xoá dữ liệu, `kb_upsert`; mở lười (`lazy_toolbox`) | memory, knowledge |
+| `researcher` | vòng nghiên cứu thị trường offline (`A/pipeline/improve/market.py`); không lượt nào của khách chạy dưới role này | market |
 
-Nguồn: `A/mcp/client.py:64-71`, `A/mcp/server_base.py:52`; nơi dùng: `A/runtime/harness.py:84`, `95-101`, `156`.
+Nguồn: `A/mcp/client.py:62-73`, `A/mcp/server_base.py:52-54`; nơi dùng: `A/runtime/harness.py:84`, `95-101`, `156`.
 
 ```mermaid
 flowchart LR
@@ -43,18 +44,27 @@ flowchart LR
   HAR["harness (ToolBox, hot path)"]
   MW["memory_writer (after_call)"]
   ADM["admin (lazy_toolbox)"]
+  RES["researcher (CLI market-*, offline)"]
   MEM["mcp memory :8801"]
   CAT["mcp catalog :8802"]
   CRM["mcp crm :8803"]
   ORD["mcp order :8804"]
   KB["mcp knowledge :8805"]
   ACC["mcp account :8806"]
+  MKT["mcp market :8807"]
+  GEO["Google Geocoding API (tuỳ chọn)"]
+  WEB["Brave / Tavily Search API"]
+  GCAL["Google Calendar (tuỳ chọn)"]
   MOCK[("Postgres: mock_state (state mock BTC)")]
   LEDGER[("Postgres: facts / episodes / identities")]
   ADV --> MEM & CAT & CRM & ORD & ACC
   HAR --> MEM & CAT & CRM & ORD & KB
   MW --> MEM
   ADM --> MEM & KB
+  RES --> MKT
+  MKT --> WEB
+  CAT & CRM -.->|"location_lookup khi gazetteer không biết"| GEO
+  CRM -.->|"schedule_callback, thread nền"| GCAL
   CAT & CRM & ORD --> MOCK
   MEM --> LEDGER
 ```
@@ -71,17 +81,18 @@ Timeout trong bảng là của đường model (`ToolGuardMiddleware`, mục 5.1
 | `inventory_check` | catalog | Đọc | advisor, harness | NEW, CONTINUITY | `sku`; `on` hệ thống điền. BTC. 2.0 s | `A/mcp/servers/catalog.py:80` |
 | `pricing_get_quote` | catalog | Đọc | advisor, harness | NEW, CONTINUITY | `sku, qty, address, basket_skus`; `on`, `customer_phone` hệ thống điền. BTC + `enrich` thêm `name`, `end` cho khuyến mãi. Kết quả có thể chứa trường `_internal*` (bị cắt). 2.0 s | `A/mcp/servers/catalog.py:97` |
 | `pricing_quote_order` | catalog | Đọc | advisor, harness | NEW, CONTINUITY | `lines: [{sku, qty}]`, `address`; `on`, `customer_phone` hệ thống điền. Rỗng thì `BAD_ARGUMENTS`. BTC (thêm 11/2026) + `enrich` từng unit. 2.0 s | `A/mcp/servers/catalog.py:141` |
-| `delivery_estimate` | catalog | Đọc | advisor, harness | NEW, CONTINUITY | `address`; `on` hệ thống điền. **Đội**: dùng luật `_eta` và `HOLIDAYS` của mock trước khi có đơn; thiếu địa chỉ thì trả theo từng vùng (`by_area`). 2.0 s | `A/mcp/servers/catalog.py:173`, `A/mcp/servers/delivery.py:24` |
+| `location_lookup` | catalog | Đọc | advisor, harness | NEW, CONTINUITY | `place` (địa chỉ hoặc quận/huyện/thị trấn như khách nói). **Đội**: tra gazetteer offline rồi Google Geocoding (mục 11.1); trả `city`/`province`, vùng giao hàng VC-01 (`zone`, `delivery_days_range`), `reason` để đọc cho khách, `bulky_goods_ok`, `normalized_address`; ở nước ngoài thì `in_vietnam: false`, `deliverable: false`. 2.0 s | `A/mcp/servers/catalog.py:173-189`, `A/components/location.py:148` |
+| `delivery_estimate` | catalog | Đọc | advisor, harness | NEW, CONTINUITY | `address`; `on` hệ thống điền. **Đội**: có địa chỉ thì `location.lookup` trước ("Thủ Đức" → TP.HCM), rồi dùng luật `_eta` và `HOLIDAYS` của mock với `normalized_address`; kết quả thêm `zone`, `policy_days_range`, `reason`. Ở nước ngoài thì không hẹn ngày. Thiếu địa chỉ thì trả theo từng vùng (`by_area`). 2.0 s | `A/mcp/servers/catalog.py:192-224`, `A/mcp/servers/delivery.py:24` |
 | `crm_get_customer` | crm | Đọc | advisor, harness | NEW, CONTINUITY | `phone, zalo_id, fb_id`. Khi tier `VERIFIED` thì args bị thay bằng `{"phone": <số đã xác minh>}`. Kết quả bị giới hạn về đúng khách đã xác minh. BTC. 2.0 s | `A/mcp/servers/crm.py:34` |
-| `order_create` | crm | **Ghi** | advisor | NEW, CONTINUITY | Một sản phẩm: `sku, qty`; nhiều unit: `lines [{sku, qty, price_vnd}]`; `payment` (COD/bank/momo/zalopay), `address`, `basket_skus`, `order_group`. Hệ thống điền: `price_vnd`, `promo_code`, `customer_phone`, `on`, `call_id`, `turn_id`, `purchase_authorization`, `idempotency_key`. Không retry. BTC (+ `order_group` của đội). 10.0 s | `A/mcp/servers/crm.py:65` |
-| `schedule_callback` | crm | **Ghi** | advisor | NEW, CONTINUITY | `callback_at` (giờ VN, không offset); `note`, `customer_phone`, `idempotency_key` hệ thống điền. Thiếu số thì `BAD_REQUEST`. BTC + giữ giờ nếu nằm trong giờ làm (giờ dài ngày 11/11, LN-02). 10.0 s | `A/mcp/servers/crm.py:157`, `177-186` |
+| `order_create` | crm | **Ghi** | advisor | NEW, CONTINUITY | Một sản phẩm: `sku, qty`; nhiều unit: `lines [{sku, qty, price_vnd}]`; `payment` (COD/bank/momo/zalopay), `address`, `basket_skus`, `order_group`. Hệ thống điền: `price_vnd`, `promo_code`, `customer_phone`, `on`, `call_id`, `turn_id`, `purchase_authorization`, `idempotency_key`. Địa chỉ đi qua `location.lookup`: ở nước ngoài thì `ADDRESS_ABROAD`, trong nước thì được thêm tên thành phố để luật `_eta` của BTC tính đúng vùng. Không retry. BTC (+ `order_group` của đội). 10.0 s | `A/mcp/servers/crm.py:65`, `117-125` |
+| `schedule_callback` | crm | **Ghi** | advisor | NEW, CONTINUITY | `callback_at` (giờ VN, không offset); `note`, `customer_phone`, `idempotency_key` hệ thống điền. Thiếu số thì `BAD_REQUEST`. BTC + giữ giờ nếu nằm trong giờ làm (giờ dài ngày 11/11, LN-02); khi bật Google Calendar thì thêm sự kiện lên lịch chung sau khi tool đã trả lời (mục 11.3). 10.0 s | `A/mcp/servers/crm.py:164`, `198-201` |
 | `handoff_transfer` | crm | **Ghi** | advisor, harness | NEW, CONTINUITY | `brief` (model viết `escalation_reason`, `escalation_reason_detail`, `conversation_summary`, `open_questions`, `next_action`; hệ thống bổ sung phone, tên, sản phẩm, giá, giờ); `idempotency_key` hệ thống điền. Harness tự gọi ở lane HANDOFF. BTC. 10.0 s | `A/mcp/servers/crm.py:194` |
 | `order_status` | order | Đọc | advisor, harness | NEW, CONTINUITY | `order_id`; `customer_phone` hệ thống điền. Khi `SHOP_ORDERS=1` thì ghép thêm đơn website trong 1.0 s (`WEBSITE_BUDGET`). BTC. 2.0 s | `A/mcp/servers/order.py:26-55` |
 | `order_update` | order | **Ghi** | advisor | NEW, CONTINUITY | `order_id, action` (`exchange_size`, `exchange_product`, `return`, `update_address`), `new_variant_sku`, `new_address`, `reason`; `on`, `idempotency_key` hệ thống điền. Đội thêm: chặn đổi trả quá 7 ngày (`RETURN_WINDOW_CLOSED`, DT-01), ghi địa chỉ mới thật vào đơn. BTC. 10.0 s | `A/mcp/servers/order.py:58-147` |
-| `memory_get_profile` | memory | Đọc | cả 4 role | — | `customer_id`, `on`. Trả facts còn hiệu lực + `deleted_at`, `deletion_pending`. Đội | `A/mcp/servers/memory.py:159` |
-| `memory_get_episodes` | memory | Đọc | cả 4 role | CONTINUITY | `customer_id` (hệ thống điền), `n` ≤ 10. Đội | `A/mcp/servers/memory.py:190` |
+| `memory_get_profile` | memory | Đọc | 4 role (trừ researcher) | — | `customer_id`, `on`. Trả facts còn hiệu lực + `deleted_at`, `deletion_pending`. Đội | `A/mcp/servers/memory.py:159` |
+| `memory_get_episodes` | memory | Đọc | 4 role (trừ researcher) | CONTINUITY | `customer_id` (hệ thống điền), `n` ≤ 10. Đội | `A/mcp/servers/memory.py:190` |
 | `memory_search_calls` | memory | Đọc | advisor, admin | CONTINUITY | `query`; `customer_id`, `call_id` hệ thống điền. Tối đa 5 dòng, 240 ký tự/dòng, PII token bị che `[đã che]`. Đội | `A/mcp/servers/memory.py:56-59`, `235` |
-| `memory_get_open_items` | memory | Đọc | cả 4 role | — | `customer_id`, `on`. Định nghĩa nhưng không được gọi (mục 7). Đội | `A/mcp/servers/memory.py:264` |
+| `memory_get_open_items` | memory | Đọc | 4 role (trừ researcher) | — | `customer_id`, `on`. Định nghĩa nhưng không được gọi (mục 7). Đội | `A/mcp/servers/memory.py:264` |
 | `identity_find` | memory | Đọc | harness, memory_writer, admin | — | `key_type` (phone/zalo_id/fb_id), `key_hash` (đã băm, không bao giờ là số thô). Đội | `A/mcp/servers/memory.py:280` |
 | `identity_link_provisional` | memory | Ghi | harness | — | `customer_id, key_type, key_hash`; `ON CONFLICT DO NOTHING`, advisory lock theo khách. Đội | `A/mcp/servers/memory.py:302` |
 | `memory_confirm_identity` | memory | Ghi | memory_writer | — | `keys`, `customer_id` (thiếu thì tạo `N-xxxxx-xxxxx`). Đội | `A/mcp/servers/memory.py:324-352` |
@@ -95,9 +106,11 @@ Timeout trong bảng là của đường model (`ToolGuardMiddleware`, mục 5.1
 | `account_profile` | account | Đọc | advisor | NEW, CONTINUITY (khi đăng nhập) | `account_id` hệ thống điền. Đội | `A/mcp/servers/account.py:56` |
 | `account_cart` | account | Đọc | advisor | NEW, CONTINUITY (khi đăng nhập) | `account_id` hệ thống điền; tổng giỏ tính tại server. Đội | `A/mcp/servers/account.py:80` |
 | `account_orders` | account | Đọc | advisor | NEW, CONTINUITY (khi đăng nhập) | `account_id` hệ thống điền, `limit` 1–10. Đội | `A/mcp/servers/account.py:112` |
-| `health` | cả 6 | Đọc | cả 4 role | — (ẩn) | Trả `{server, role}`; client bỏ khỏi danh sách | `A/mcp/server_base.py:126` |
+| `market_web_search` | market | Đọc (internet) | researcher | — | `query` (1–200 ký tự, từ chối chuỗi số dài như SĐT/CCCD), `max_results` ≤ 10. Gọi Brave hoặc Tavily theo `search.provider` trong `config/market.yaml`; trả `title`, `url`, `domain`, `snippet` đã làm sạch. Thiếu key thì `NOT_CONFIGURED`, 429 thì `RATE_LIMITED`. Đội | `A/mcp/servers/market.py:99-138` |
+| `market_web_extract` | market | Đọc (internet) | researcher | — | `url`. Chỉ https, chỉ domain trong `extract.allowed_domains` (đang rỗng nên tool **tắt**), không theo redirect, tối đa 1 MB và `max_chars` 6000. Đội | `A/mcp/servers/market.py:141-176` |
+| `health` | cả 7 | Đọc | cả 5 role | — (ẩn) | Trả `{server, role}`; client bỏ khỏi danh sách | `A/mcp/server_base.py:126` |
 
-Tổng: 28 tool nghiệp vụ (memory 12, catalog 5, crm 4, order 2, knowledge 2, account 3) cộng `health` trên mỗi server.
+Tổng: 31 tool nghiệp vụ (memory 12, catalog 6, crm 4, order 2, knowledge 2, account 3, market 2) cộng `health` trên mỗi server.
 
 Các tool ghi "đặt in đậm" là `WRITE_TOOLS` của đường model: `order_create`, `order_update`, `schedule_callback`, `handoff_transfer`, `memory_request_deletion` (`A/mcp/tools.py:71-73`, trùng với `A/components/guardrails/actions.py:35`).
 
@@ -122,7 +135,7 @@ Lane do `route` chọn, kiểu `Lane = Literal["HANDOFF", "CLARIFY", "CONFIRM_ID
 |---|---|---|
 | `CLARIFY` | không có | `lanes.yaml:21` |
 | `CONFIRM_IDENTITY` | không có | `lanes.yaml:22` |
-| `NEW` | `load_skill`, `account_cart`, `account_orders`, `account_profile`, `catalog_search`, `product_advise`, `inventory_check`, `pricing_get_quote`, `pricing_quote_order`, `delivery_estimate`, `order_create`, `order_split_cod`, `order_status`, `crm_get_customer`, `order_update`, `schedule_callback`, `handoff_transfer`, `memory_request_deletion` | `lanes.yaml:23-45` |
+| `NEW` | `load_skill`, `account_cart`, `account_orders`, `account_profile`, `catalog_search`, `product_advise`, `inventory_check`, `pricing_get_quote`, `pricing_quote_order`, `delivery_estimate`, `location_lookup`, `order_create`, `order_split_cod`, `order_status`, `crm_get_customer`, `order_update`, `schedule_callback`, `handoff_transfer`, `memory_request_deletion` | `lanes.yaml:23-45` |
 | `CONTINUITY` | như `NEW` + `memory_get_episodes`, `memory_search_calls` | `lanes.yaml:47-68` |
 | `HANDOFF` | không có dòng trong bảng → không tool nào; harness tự gọi `handoff_transfer` không qua model | `A/mcp/tools.py:275-280`, `A/pipeline/hot/nodes.py:636` |
 
@@ -243,7 +256,9 @@ sequenceDiagram
 |---|---|---|
 | Enrich khuyến mãi | `applied_promos` của `pricing.get_quote` và từng unit `pricing.quote_order` thêm `name`, `end` từ `promotions.json` | `btc.py:256-277` |
 | Tìm lỏng | `catalog.search` không khớp: tìm lại từng category, xếp theo cặp từ liên tiếp, trả `match: loose/none`, tối đa 10 | `btc.py:297-343` |
-| `delivery_estimate` | tool mới, dùng `_eta` + `HOLIDAYS` của mock | `delivery.py:17-39`, `catalog.py:173-188` |
+| `delivery_estimate` | tool mới, dùng `_eta` + `HOLIDAYS` của mock; địa chỉ được `location.lookup` chuẩn hoá trước | `delivery.py:17-39`, `catalog.py:192-224` |
+| Địa điểm giao hàng | `location_lookup` mới. Luật `_eta` của BTC chỉ tìm chữ "hà nội", "hcm", "hồ chí minh", "đà nẵng" nên "Thủ Đức" từng bị tính là tỉnh khác (4 ngày). `order_create` và `delivery_estimate` thêm tên thành phố vào địa chỉ và từ chối địa chỉ ngoài Việt Nam | `A/components/location.py:1-18`, `crm.py:117-125` |
+| Lịch gọi lại | `schedule_callback` vẫn ghi vào mock (nguồn sự thật cho guard và bộ chấm), đồng thời đẩy sự kiện lên Google Calendar khi bật | `crm.py:198-201`, `A/runtime/google_calendar.py` |
 | Giờ gọi lại | mock dời giờ nhưng nếu `clock.is_working_time` (giờ dài ngày 11/11) thì giữ giờ khách chọn | `crm.py:177-183` |
 | `update_address` | mock chỉ trả `updated`; đội ghi địa chỉ vào `_ORDERS` và tính lại `estimated_delivery` | `order.py:119-147`; `mock_tools.py:276-277` |
 | Cửa sổ đổi trả DT-01 | `return`/`exchange_*` quá `RETURN_DAYS = 7` ngày thì `RETURN_WINDOW_CLOSED` | `order.py:87-93`; `actions.py:518-523` |
@@ -251,7 +266,7 @@ sequenceDiagram
 | `order_group`, biên nhận mua | tham số của đội, không chuyển xuống mock | `crm.py:121-129`, `btc.py:196-216` |
 | Đơn website | `SHOP_ORDERS=1` và DB không phải `_eval`: `order_create` sao chép nền, `order_status`/`order_update` dùng thêm đơn website | `crm.py:130-141`, `order.py:39-55`, `100-115`; `A/runtime/shop_orders.py:45-51` |
 
-Tool hoàn toàn của đội: `delivery_estimate`, 12 tool `memory`/`identity`, 2 tool `kb_*`, 3 tool `account_*`, và 3 tool ngoài MCP (`order_split_cod`, `product_advise`, `load_skill`).
+Tool hoàn toàn của đội: `delivery_estimate`, `location_lookup`, 2 tool `market_*`, 12 tool `memory`/`identity`, 2 tool `kb_*`, 3 tool `account_*`, và 3 tool ngoài MCP (`order_split_cod`, `product_advise`, `load_skill`).
 
 ## 7. Tool định nghĩa nhưng không được offer
 
@@ -318,9 +333,9 @@ Logic nằm trong mock của BTC, đội không sửa (`mock_tools.py:92-138`):
 
 | Yêu cầu của đề | Mức | Trạng thái | Cách đáp ứng | Nguồn |
 |---|---|---|---|---|
-| Ít nhất 2 MCP server | M1 | Có | 6 server: memory, catalog, crm, order, knowledge, account | `A/mcp/client.py:53-60` |
+| Ít nhất 2 MCP server | M1 | Có | 7 server: memory, catalog, crm, order, knowledge, account, market | `A/mcp/client.py:52-60` |
 | `mcp-memory` bắt buộc, đọc/ghi bộ nhớ khách | M1 | Có | Đọc: `memory_get_profile`, `memory_get_episodes`, `memory_search_calls`. Ghi: `memory_commit_facts`, `memory_commit_episode`, `memory_confirm_identity`, `memory_settle_unconfirmed`. Provenance: mỗi fact có `source` (`call_id`, `turn`, `extractor_version`), cũng là khoá idempotency | `A/mcp/servers/memory.py:1-4`, `61-84`, `159-580` |
-| `mcp-catalog` hoặc `mcp-crm` | M1 | Có cả hai | catalog 5 tool, crm 4 tool | `A/mcp/servers/catalog.py`, `crm.py` |
+| `mcp-catalog` hoặc `mcp-crm` | M1 | Có cả hai | catalog 6 tool, crm 4 tool | `A/mcp/servers/catalog.py`, `crm.py` |
 | `mcp-order` | M2 | Một phần | Server có, nhưng chỉ chứa `order.status`, `order.update`; `order.create` nằm ở `mcp-crm` | `A/mcp/servers/order.py:29`, `58`; `crm.py:65` |
 | `mcp-knowledge` (RAG chính sách/FAQ) | M2 | Có | `kb_search` trên `policy/*.md` của BTC + FAQ/playbook đã duyệt; harness gọi mỗi lượt trước advisor | `A/mcp/servers/knowledge.py:1-22`, `251`; `A/pipeline/hot/nodes.py:165-171` |
 | Phân quyền theo tool (tool nào được ghi dữ liệu) | M2 | Có | Mỗi tool khai danh sách role; `RoleMiddleware` kiểm ở server trước khi tool chạy | `A/mcp/server_base.py:98-114`, `131-165` |
@@ -335,6 +350,7 @@ Quyền được thực thi **ở server**, "whatever the client claims" (`A/mcp
 | `harness` | code hot path (`ToolBox`) | `identity_link_provisional`, `handoff_transfer` (lane HANDOFF) | commit ledger, `order_create`, `order_update`, `schedule_callback` |
 | `memory_writer` | `after_call` (MemoryAgent) | `memory_confirm_identity`, `memory_commit_facts`, `memory_settle_unconfirmed`, `memory_commit_episode` | không nạp server nghiệp vụ nào (chỉ `memory`) |
 | `admin` | `after_call` khi xoá (QT-06), lưu FAQ demo | `memory_delete_customer`, `kb_upsert` (chỉ scope `demo`) | không nạp catalog, crm, order |
+| `researcher` | vòng nghiên cứu thị trường offline | không có tool ghi; chỉ `market_web_search`, `market_web_extract` | chỉ nạp `market`; không server nào khác phục vụ role này |
 
 Nguồn: decorator `roles=` của từng tool (`A/mcp/servers/memory.py:280`, `302`, `330`, `355`, `470`, `511`, `548`, `580`; `crm.py:65`, `157`, `194`; `order.py:58`; `knowledge.py:251`, `289`), `SERVER_ROLES` (`A/mcp/client.py:64-71`).
 
@@ -358,3 +374,73 @@ Nguồn: decorator `roles=` của từng tool (`A/mcp/servers/memory.py:280`, `3
 | Circuit breaker | 2 lỗi hạ tầng liên tiếp thì mở 60 s (`CIRCUIT_OPEN`); lỗi tool liên tiếp đưa lượt sau sang lane HANDOFF (luật 1, `TOOL_FAILURES = 2`) | `A/mcp/tools.py:392-393`, `494-506`; `A/components/orchestration/rules.py:40` |
 | Ghi an toàn khi lặp | Write tool không retry; `idempotency_key` do harness tạo; server lưu kết quả lần đầu theo key | `A/mcp/tools.py:71-73`; `A/mcp/servers/btc.py:24-33` |
 | Gợi ý sửa | `UNKNOWN_SKU` kèm gợi ý gọi `catalog_search`; ActionGuard trả lý do bằng tiếng Việt để lần gọi sau sửa | `A/mcp/tools.py:331`; `A/components/guardrails/actions.py:264-277` |
+
+## 11. Dịch vụ bên ngoài mà tool gọi
+
+Có ba tích hợp ra internet. Cả ba đều **tắt khi thiếu cấu hình** và **không bao giờ chạy trên DB đánh giá** (tên DB kết thúc bằng `_eval`), nên điểm đánh giá không phụ thuộc mạng.
+
+| Tích hợp | Tool / nơi gọi | Biến môi trường | Khi lỗi | Nguồn |
+|---|---|---|---|---|
+| Google Geocoding API | `location_lookup`, `delivery_estimate`, `order_create` (khi gazetteer không biết nơi đó) | `GOOGLE_MAPS_API_KEY` | timeout 2.5 s; lỗi thì coi như chưa xác định được nơi, tool không hỏng | `A/components/location.py:32-33`, `106-131` |
+| Brave Search API / Tavily | `market_web_search` (role `researcher`) | `BRAVE_SEARCH_API_KEY`, `TAVILY_API_KEY` (tên biến khai trong `config/market.yaml`) | `NOT_CONFIGURED`, `RATE_LIMITED`, `TIMEOUT`, `UPSTREAM` | `A/mcp/servers/market.py:48-96` |
+| Google Calendar | `schedule_callback` (sau khi tool trả lời) | `GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_CREDENTIALS[_JSON]`; tuỳ chọn `GOOGLE_CALENDAR_ATTENDEES`, `_REMINDERS`, `_SUBJECT`, `_SLOT_MINUTES` | chỉ ghi cảnh báo vào log, lịch gọi lại vẫn thành công | `A/runtime/google_calendar.py:1-30`, `62-70`, `228` |
+
+### 11.1 Định vị địa điểm (geo)
+
+`location.lookup` giải một địa điểm thành tỉnh/thành và vùng giao hàng của chính sách VC-01 theo hai bước (`A/components/location.py:1-18`):
+
+1. **Gazetteer offline**: quận/huyện nội thành và ngoại thành của Hà Nội, TP.HCM, Đà Nẵng; các tỉnh VC-01 nêu tên; Tây Nguyên, Tây Bắc; hải đảo. So khớp bỏ dấu, không phân biệt hoa thường. Dòng đầu tiên khớp được chọn, nên hải đảo và ngoại thành đứng trước thành phố (`location.py:55-83`). Miễn phí, không cần mạng, kết quả giống nhau mọi lần chạy.
+2. **Google Geocoding** cho nơi gazetteer không biết (phường nhỏ, viết sai, địa danh) hoặc ở nước ngoài, khi có `GOOGLE_MAPS_API_KEY` và DB không phải `_eval` (`location.py:99-103`). Gọi với `region=vn`, `language=vi` và **không** lọc quốc gia, để một nơi ở nước ngoài không bị ép về địa danh Việt Nam trùng tên. Tỉnh/huyện Google trả về được so lại với gazetteer; tỉnh mang tên mới sau sáp nhập 2025 mà gazetteer không có thì xếp vào "tỉnh thành khác" (`location.py:163-174`).
+
+| Vùng (VC-01) | `zone` | Ngày làm việc | Ghi chú |
+|---|---|---|---|
+| Nội thành Hà Nội, TP.HCM, Đà Nẵng | `noi_thanh` | 1–2 | đặt sau 16h tính từ ngày kế tiếp |
+| Ngoại thành 3 thành phố; Bình Dương, Đồng Nai, Hải Phòng, Cần Thơ | `ngoai_thanh_lan_can` | 2–3 | |
+| Tỉnh thành khác | `tinh_khac` | 2–4 | |
+| Tây Nguyên, Tây Bắc | `tay_nguyen_tay_bac` | 3–5 | |
+| Vùng sâu, hải đảo | `vung_sau_hai_dao` | 5–7 | không nhận hàng cồng kềnh (`bulky_goods_ok: false`) |
+
+Nguồn: `A/components/location.py:45-49`. Địa chỉ ở nước ngoài bị **từ chối** vì shop chỉ giao trong Việt Nam: `delivery_estimate` không hẹn ngày và `order_create` trả `ADDRESS_ABROAD` (`catalog.py:214-217`, `crm.py:122-124`). Chỉ chuỗi địa điểm rời khỏi hệ thống; log chỉ ghi tên lớp lỗi, không ghi địa chỉ (`location.py:115-117`).
+
+### 11.2 Nghiên cứu thị trường qua web (Brave / Tavily)
+
+Server `market` là server **duy nhất tìm kiếm trên internet**. Nó chỉ phục vụ role `researcher` và không lane nào có tool `market_*`, nên advisor không bao giờ tìm web khi khách đang chờ. Lý do: giá đối thủ trong kết quả tool sẽ lọt qua hard check như một số tiền có nguồn (`A/components/guardrails/hard.py`); BTC cấm so giá với shop khác (PB-02, PB-04, FAQ-15); và chữ từ web nằm cạnh `order_create` là đường cho prompt injection (`A/mcp/servers/market.py:1-15`).
+
+| Cấu hình (`apps/ai-agent-service/config/market.yaml`) | Giá trị |
+|---|---|
+| `search.provider` | `brave` (hoặc `tavily`); chưa đo trên truy vấn tiếng Việt của shop |
+| Brave `country` / `language` | `ALL` / `vi`: danh sách `country` của Brave không có VN (trả 422), nên dùng `ALL` kèm ngôn ngữ tiếng Việt |
+| `results_per_query`, `timeout` | 5, 10 s |
+| `extract.allowed_domains` | rỗng: `market_web_extract` tắt, vòng nghiên cứu chỉ đọc snippet |
+| `research.max_queries_per_run` | 60 truy vấn mỗi lần chạy |
+| `references.allowed_domains` | trang chính hãng (`philips.com.vn`, `samsung.com`, `panasonic.com`, `mi.com`), là link duy nhất được phép đưa cho khách |
+
+Code điều khiển từng bước; model chỉ viết một câu trả lời có cấu trúc cho mỗi sản phẩm:
+
+```mermaid
+flowchart LR
+  CLI["CLI market-research"] --> Q["truy vấn từ catalogue + market.yaml"]
+  Q --> MS["mcp market (researcher)"]
+  MS --> BR["Brave / Tavily"]
+  MS --> EV[("evidence.jsonl: chỉ nhân viên đọc")]
+  EV --> MA["MarketResearchAgent (không có tool)"]
+  MA --> GATE["gate bằng code"]
+  GATE --> CARD[("cards.json: chờ duyệt")]
+  CARD -->|"người duyệt: market-decide"| KB["playbook price_comparison ở phiên bản kiến thức kế tiếp"]
+```
+
+- `MarketResearchAgent` (`A/agents/market.py`, model `agents.market` trong `config/models.yaml`) **không có tool nào**. Kết quả tìm kiếm được đưa vào như dữ liệu, nên một trang web không thể xui nó gọi gì.
+- Battlecard chỉ nói về điều **shop** cung cấp (bảo hành, đổi trả, giao hàng, thuộc tính sản phẩm), mỗi điểm trích một mục tài liệu BTC (`BH`, `DT`, `VC`, `PB`, `FAQ`, `SP`, `KM-07`), tối đa 3 điểm. Gate từ chối thẻ nêu tên sàn hay shop khác (Shopee, Lazada, Điện Máy Xanh...), thương hiệu ngoài catalogue, lời chê bai, số tiền, mã khuyến mãi hay tình trạng tồn kho (`A/components/improvement/market.py:1-17`).
+- Người duyệt phải là một người có tên, không phải agent. Khi duyệt, thẻ thành một mục playbook `situation: price_comparison`, `applies_to: [sku]`; mỗi sản phẩm chỉ có một thẻ còn hiệu lực. `kb_search` chỉ trả battlecard khi câu của khách đang so sánh (`market.compares`, `A/components/knowledge/search.py:208-210`).
+- **Gợi ý cho Knowledge Gap Loop** (`market-gaps`, `A/components/improvement/market_gaps.py`): câu hỏi mở mà tài liệu chưa trả lời được đem tìm trên web (đã bỏ mọi token PII; câu về sức khoẻ, thai sản, thuốc, pháp luật không bao giờ được tìm, PB-06). Bản nháp kèm link chờ tư vấn viên ở `/admin/kien-thuc` và không bao giờ tự xuất bản. Mọi link phải là link mà lần tìm kiếm thật sự trả về.
+
+Lệnh: `python -m ai_agent_service.pipeline.improve market-research --category <cat>`, `market-gaps`, `market-cards [--status pending]`, `market-decide --card <id> --decision approved --reviewer <tên>` (`A/pipeline/improve/cli.py:116-130`).
+
+### 11.3 Lịch gọi lại trên Google Calendar
+
+`schedule_callback` vẫn ghi lịch vào mock của BTC, vì guardrail, bộ chấm và trang "Hẹn gọi lại" của màn hình nhân viên đọc ở đó. Khi bật `runtime/google_calendar.py`, mỗi lịch agent đặt còn thành một sự kiện trên một lịch chung (`A/runtime/google_calendar.py:1-30`):
+
+- **Bật khi** có `GOOGLE_CALENDAR_ID` và khoá service account (`GOOGLE_CALENDAR_CREDENTIALS` là đường dẫn file, hoặc `GOOGLE_CALENDAR_CREDENTIALS_JSON` cho Kubernetes secret), và DB không phải `_eval`.
+- **Dữ liệu gửi đi**: tên khách khi số thuộc đúng một khách CRM, **4 số cuối** của SĐT, ghi chú của agent và link tới console. Không bao giờ gửi cả số điện thoại.
+- **Không cản cuộc gọi**: sự kiện được tạo trong thread nền sau khi tool đã trả lời (`add_callback_later`), nên ngân sách 2 s không bị ảnh hưởng. Id sự kiện suy ra từ id lịch gọi lại, nên một lần ghi lặp theo `idempotency_key` gặp HTTP 409 thay vì tạo sự kiện thứ hai.
+- **Nhắc lịch**: Google giữ nhắc lịch theo từng người dùng. Tư vấn viên trong `GOOGLE_CALENDAR_ATTENDEES` được mời và nhắc theo `GOOGLE_CALENDAR_REMINDERS` (ví dụ `popup:10,email:60`); mời người cần Google Workspace với domain-wide delegation (`GOOGLE_CALENDAR_SUBJECT`).

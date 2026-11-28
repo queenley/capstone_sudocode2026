@@ -4,7 +4,7 @@ Tài liệu này mô tả các thành phần đang chạy, cách chúng nói chu
 
 ## 1. Tổng quan
 
-Nền tảng gồm hai phần chạy chung một stack. Phần thứ nhất là một cửa hàng trực tuyến: danh mục sản phẩm, giỏ hàng, tài khoản khách, đơn hàng, cùng các trang cho nhân viên bán hàng và quản trị. Phần thứ hai là trợ lý bán hàng AI (telesales/sales assistant), trả lời khách qua chat trên web, cuộc gọi thoại trong trình duyệt và Zalo OA. Khi cần, trợ lý chuyển cuộc hội thoại cho tư vấn viên. Các service nền tảng (`commerce-service`, `identity-service`, `sales-service`) được viết bằng FastAPI và dùng chung mã trong `packages/backend-common`. `ai-agent-service` chạy harness của agent và gọi 6 MCP server để tra danh mục, CRM, đơn hàng, kiến thức, bộ nhớ và tài khoản. Toàn bộ đứng sau một `api-gateway`, phía trước là ứng dụng `web` viết bằng Next.js.
+Nền tảng gồm hai phần chạy chung một stack. Phần thứ nhất là một cửa hàng trực tuyến: danh mục sản phẩm, giỏ hàng, tài khoản khách, đơn hàng, cùng các trang cho nhân viên bán hàng và quản trị. Phần thứ hai là trợ lý bán hàng AI (telesales/sales assistant), trả lời khách qua chat trên web, cuộc gọi thoại trong trình duyệt và Zalo OA. Khi cần, trợ lý chuyển cuộc hội thoại cho tư vấn viên. Các service nền tảng (`commerce-service`, `identity-service`, `sales-service`) được viết bằng FastAPI và dùng chung mã trong `packages/backend-common`. `ai-agent-service` chạy harness của agent và gọi 6 MCP server để tra danh mục, CRM, đơn hàng, kiến thức, bộ nhớ và tài khoản. Server thứ bảy `market` chỉ dùng cho vòng nghiên cứu thị trường offline (role `researcher`). Toàn bộ đứng sau một `api-gateway`, phía trước là ứng dụng `web` viết bằng Next.js.
 
 ## 2. Sơ đồ logic
 
@@ -29,13 +29,14 @@ flowchart LR
     AI["ai-agent-service :8400"]
     ACW["after-call worker"]
     ASR["asr-service :8500"]
-    subgraph MCP["6 MCP server - stdio hoặc HTTP 8801-8806"]
+    subgraph MCP["7 MCP server - stdio hoặc HTTP 8801-8807"]
       Mmem["memory"]
       Mcat["catalog"]
       Mcrm["crm"]
       Mord["order"]
       Mkb["knowledge"]
       Macc["account"]
+      Mmkt["market - chỉ role researcher"]
     end
   end
 
@@ -53,6 +54,9 @@ flowchart LR
     LF["Langfuse"]
     TTS["TTS providers - OpenAI, ElevenLabs, Gemini, remote"]
     ZAPI["Zalo OpenAPI"]
+    GEO["Google Geocoding API"]
+    SRCH["Brave / Tavily Search"]
+    GCAL["Google Calendar"]
   end
 
   Browser -->|HTTP| Web --> GW
@@ -61,6 +65,9 @@ flowchart LR
   GW --> Commerce & Identity & Sales & AI
   AI --> Mmem & Mcat & Mcrm & Mord & Mkb & Macc
   Mkb --> VEC
+  Mcat & Mcrm -.->|"địa điểm lạ"| GEO
+  Mcrm -.->|"lịch gọi lại"| GCAL
+  Mmkt -->|"CLI market-*"| SRCH
   AI --> ASR
   AI --> LLM & LF & TTS & ZAPI
   AI -->|"after_call job"| SQS --> ACW
@@ -79,7 +86,8 @@ flowchart LR
 Ghi chú về sơ đồ:
 
 - `web` chỉ chuyển tiếp HTTP qua route `/backend/[...path]` (`apps/web/src/app/backend/[...path]/route.ts`). Riêng WebSocket thoại thì trình duyệt mở thẳng tới gateway: `NEXT_PUBLIC_VOICE_URL`, nếu không đặt thì dùng host của trang với cổng 8000 (`apps/web/src/services/voice.ts:53-62`).
-- MCP server mặc định là tiến trình con của `ai-agent-service`, giao tiếp qua stdio. Khi `MCP_TRANSPORT=http`, chúng chạy độc lập trên các cổng 8801-8806 (`apps/ai-agent-service/src/ai_agent_service/mcp/client.py:74-81`, `:103-105`).
+- MCP server mặc định là tiến trình con của `ai-agent-service`, giao tiếp qua stdio. Khi `MCP_TRANSPORT=http`, chúng chạy độc lập trên các cổng 8801-8807 (`apps/ai-agent-service/src/ai_agent_service/mcp/client.py:76-84`, `:103-105`). Riêng `market` không có container trên EKS: nó chỉ được spawn qua stdio khi chạy lệnh `market-*`.
+- Ba tích hợp bên ngoài mới đều tuỳ chọn, tắt khi thiếu khoá và không bao giờ chạy trên DB `_eval`: Google Geocoding cho `location_lookup` (`GOOGLE_MAPS_API_KEY`), Brave/Tavily cho `market_web_search` (`BRAVE_SEARCH_API_KEY`, `TAVILY_API_KEY`), Google Calendar cho `schedule_callback` (`GOOGLE_CALENDAR_ID`, `GOOGLE_CALENDAR_CREDENTIALS[_JSON]`). Chi tiết ở [04-tools.md](04-tools.md) mục 11.
 - SQS, EFS và Valkey dùng chung cho nhiều pod chỉ xuất hiện trong bản triển khai cloud. Khi chạy local, after-call chạy ngay trong tiến trình API và Valkey của agent bị tắt (xem mục 4.3). Chi tiết ở [05-trien-khai.md](05-trien-khai.md).
 
 ## 3. Bảng service
@@ -92,7 +100,7 @@ Ghi chú về sơ đồ:
 | `identity-service` | FastAPI, vỏ mỏng | 8200 (`apps/identity-service/Dockerfile`) | schema `identity` | `/api/auth/login`, `/api/customer/*`, `/api/conversations/{id}/identity/challenge\|verify`, `/api/admin/users` |
 | `sales-service` | FastAPI, vỏ mỏng | 8300 (`apps/sales-service/Dockerfile`) | schema `conversation` | `POST /api/conversations`, `/api/conversations/{id}[/messages\|/end\|/brief\|/orders\|/feedback]`, `/api/staff/*`, `/api/admin/proposals` |
 | `ai-agent-service` | FastAPI, LangGraph checkpointer, fastmcp | 8400 (`apps/ai-agent-service/Dockerfile:53`) | schema `agent` (`AGENT_DB_SCHEMA`) | `/api/conversations/{id}/turns\|stream\|voice-message`, WS `/voice`, `/api/agent/*`, `/api/developer/*`, `/api/channels/*` |
-| 6 MCP server | fastmcp | stdio; HTTP 8801-8806 | bảng trong schema `agent` | `memory`, `catalog`, `crm`, `order`, `knowledge`, `account` (`mcp/client.py:53-60`) |
+| 7 MCP server | fastmcp | stdio; HTTP 8801-8807 | bảng trong schema `agent` | `memory`, `catalog`, `crm`, `order`, `knowledge`, `account`, `market` (`mcp/client.py:52-60`) |
 | after-call worker | `python -m ai_agent_service.worker` | không có | đọc SQS `JOBS_QUEUE_URL` | chạy `after_call` và sweep |
 | `asr-service` | FastAPI | 8500 (`apps/asr-service/Dockerfile:25`) | trọng số mô hình (volume `voice-models`) | `POST /v1/transcribe`, WS `/v1/stream`, `/v1/models` (`apps/asr-service/src/asr_service/main.py`) |
 | event workers x4 | `python -m src.messaging.worker --service <owner>` | không có | đọc/ghi `improvement.outbox` | `commerce`, `identity`, `sales`, `ai-agent` (`docker-compose.yml:292-307`) |

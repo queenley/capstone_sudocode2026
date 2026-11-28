@@ -77,7 +77,7 @@ Các ADR bên dưới đều theo vài nguyên tắc chung, có thể thấy nga
 ### ADR-03. Tools qua MCP, một client mỗi role, bọc mock của BTC
 
 - **Bối cảnh:** Advisor, harness, MemoryAgent và admin có quyền khác nhau. Đồng thời giá, tồn kho, khuyến mãi phải khớp với cách grader của BTC tính.
-- **Quyết định:** Có 6 MCP server (memory, catalog, crm, order, knowledge, account) và 4 role (`advisor`, `harness`, `memory_writer`, `admin`). Mỗi role có một client riêng. Role được truyền qua biến môi trường `MCP_ROLE` khi dùng stdio, hoặc header `x-role` khi dùng HTTP. `RoleMiddleware` từ chối mọi tool không có role trong danh sách của nó. Catalogue, CRM và order bọc `eval/mock_tools.py` của BTC.
+- **Quyết định:** Có 6 MCP server cho lượt của khách (memory, catalog, crm, order, knowledge, account) và 4 role (`advisor`, `harness`, `memory_writer`, `admin`). Server thứ bảy `market` (Brave/Tavily) chỉ phục vụ role thứ năm `researcher` của vòng nghiên cứu thị trường offline, nên advisor không bao giờ có tool ra internet ([04-tools.md](04-tools.md) mục 11.2). Mỗi role có một client riêng. Role được truyền qua biến môi trường `MCP_ROLE` khi dùng stdio, hoặc header `x-role` khi dùng HTTP. `RoleMiddleware` từ chối mọi tool không có role trong danh sách của nó. Catalogue, CRM và order bọc `eval/mock_tools.py` của BTC.
 - **Lý do:** Quyền do server kiểm tra "whatever the client claims" (`A/mcp/server_base.py:6-11,96-113`). Một role chỉ khởi động những server nó được dùng (`A/mcp/client.py:62-71`). Bọc mock giúp giá và tồn kho đúng với grader "by construction rather than by care" (`A/mcp/servers/btc.py:3-6`).
 - **Vì sao chọn MCP (đề yêu cầu "giải thích lý do chọn"):** các lý do dưới đây đều có trong docstring hoặc code:
   1. **Quyền nằm ở biên tiến trình, không nằm trong prompt.** Mỗi tool khai danh sách role, `RoleMiddleware` từ chối trước khi tool chạy (`A/mcp/server_base.py:6-11`, `98-114`). Dù model của advisor có đòi gọi tool ghi ledger, server `memory` vẫn từ chối vì `memory_commit_facts` chỉ nhận `memory_writer` (`A/mcp/servers/memory.py:355`). Gọi hàm Python trực tiếp thì không có biên này.
@@ -85,10 +85,10 @@ Các ADR bên dưới đều theo vài nguyên tắc chung, có thể thấy nga
   3. **Mỗi role chỉ nạp những gì nó cần.** "a memory writer must not load six Python processes and another embedding model" (`A/mcp/client.py:62-63`); `memory_writer` chỉ nạp server `memory`.
   4. **Đổi transport mà không đổi tool.** stdio (mỗi role một subprocess) cho máy local và lệnh đánh giá; HTTP "when several sessions share one server" (`server_base.py:169-171`, `client.py:1-7`). Trên EKS sáu server là một Deployment riêng, scale riêng ([05-trien-khai.md](05-trien-khai.md), mục 2).
   5. **Khớp hình thức của BTC.** Đề gọi tên `mcp-memory` ("The one server the brief requires by name", `memory.py:3-4`); tên tool có dấu chấm của BTC được giữ nguyên trong trace để grader đối chiếu (`client.py:9-17`); cùng một logic phục vụ cả API lẫn lệnh đánh giá (`btc.py:10-14`).
-  - Ghi chú: docstring `server_base.py:3` ghi "five small FastMCP processes", còn `SERVERS` có 6 server (`client.py:53-60`); theo code là 6.
+  - Ghi chú: docstring `server_base.py:3` ghi "five small FastMCP processes", còn `SERVERS` có 7 server (`client.py:52-60`); theo code là 7, trong đó `market` chỉ nạp cho role `researcher`.
 - **Phương án đã cân nhắc:** Gọi hàm Python trực tiếp, hoặc tự viết lại logic nghiệp vụ. Cách thứ hai dễ lệch so với grader.
 - **Đánh đổi / hệ quả:** Thêm tiến trình và độ trễ IPC. Tên tool có dấu chấm của BTC phải đổi thành gạch dưới khi truyền đi rồi đổi ngược lại (`client.py:9-17`). State của mock nằm trong một dòng Postgres, ghi dưới advisory lock, có idempotency key, và write tool không bao giờ được retry (`btc.py:25-35`).
-- **Role nào khởi động server nào** (`A/mcp/client.py:64-71`). Tool `health` thì role nào cũng gọi được:
+- **Role nào khởi động server nào** (`A/mcp/client.py:62-73`). Tool `health` thì role nào cũng gọi được:
 
   | Server | Role được dùng |
   |---|---|
@@ -96,6 +96,7 @@ Các ADR bên dưới đều theo vài nguyên tắc chung, có thể thấy nga
   | `catalog`, `crm`, `order` | `advisor`, `harness` |
   | `knowledge` | `harness`, `admin` |
   | `account` | `advisor` |
+  | `market` | `researcher` (chỉ vòng nghiên cứu thị trường offline) |
 
 - **Hợp đồng lỗi chung:** mọi tool trả `{"ok": true, "data": ...}` hoặc `{"ok": false, "error": {...}}`. Kết quả nghiệp vụ như quote hết hạn được trả về dưới dạng dữ liệu để mô hình đọc và xử lý, không raise (`A/mcp/server_base.py:12-17`).
 - **Ở đâu trong code:** `A/mcp/client.py`, `A/mcp/server_base.py`, `A/mcp/servers/*.py`.
