@@ -22,6 +22,19 @@ Quivo gồm một **cửa hàng trực tuyến** (web Next.js, các service Fast
 - **Tự cải tiến không cần huấn luyện lại.** Knowledge Gap Loop bổ sung FAQ, Reflection sửa skill; mọi thay đổi có người duyệt và có thể quay lui.
 - **Chuyển cho tư vấn viên khi cần.** Sau khi chuyển, trợ lý chỉ gợi ý câu trả lời cho nhân viên.
 
+### Kiến trúc
+
+<img src="docs/image/quivo-architecture.png" alt="Kiến trúc hệ thống Quivo" width="100%" />
+
+- **Lối vào:** khách chat hoặc gọi qua web; Route53 và ALB (chứng chỉ ACM) đưa yêu cầu vào cụm EKS, nơi chạy web Next.js, API Gateway (rate limit trên ElastiCache), các service identity, commerce, sales, dịch vụ ASR/TTS và AI Agent Service.
+- **Agent system:** AdvisorAgent trả lời khách; PolicyAgent kiểm tra câu trả lời và ý định; MemoryAgent ghi sổ nhớ sau cuộc gọi; QaAgent, ReflectionAgent, ApprovalAgent lo vòng cải tiến; SimulatorAgent đóng vai khách khi đánh giá. Model Factory chọn model theo vai trò (OpenAI, Gemini).
+- **Tools:** agent tra cứu và hành động qua 6 MCP server (memory, catalog, crm, order, knowledge, account); các nhóm tool inventory, pricing, schedule nằm trong catalog và crm. Tìm kiến thức là RAG lai BM25 + embedding, gộp bằng RRF.
+- **Learning loop:** Reflection sửa skill, Gap Loop bổ sung FAQ, đều có người duyệt và có phiên bản.
+- **Lưu trữ:** Aurora PostgreSQL cho dữ liệu nghiệp vụ và bộ nhớ, EFS cho skill và kiến thức, SQS cho hàng đợi `after_call`.
+- **Vận hành:** CI/CD từ GitHub qua Terraform, GitHub Actions, Docker Build tới ECR; quan sát bằng Langfuse và CloudWatch; key nằm trong Secrets Manager.
+
+Chi tiết: [docs/architecture/00-tong-quan.md](docs/architecture/00-tong-quan.md). Vòng xử lý một lượt của khách:
+
 ```mermaid
 flowchart LR
   K["Khách nói hoặc gõ"] --> P["perceive"]
