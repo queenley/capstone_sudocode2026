@@ -34,7 +34,7 @@ Phần này liệt kê những gì báo cáo **chưa** chứng minh được, đ
 | Tool-Call Accuracy (M2) | Chưa có bộ đếm riêng; phần gần nhất là `args_match` trong TSR |
 | TTFA voice p95 (M2) | Không có trong các run 27/11 (khách nói bằng văn bản); thời gian decode ASR báo riêng ở [04-asr.md](04-asr.md) |
 | Số phiên đồng thời ≥ 2 (M2) | Lệnh đo có sẵn (`run_eval.py --performance --sessions 1,3,5`) nhưng chưa có kết quả ngày 27/11 |
-| Recall@k của knowledge base đầy đủ (BM25 + embedding) | Máy chấm không có model embedding `multilingual-e5-small`, nên số Recall@k ngày 28/11 là **chỉ từ khoá** (`evaluation/results/20261127/rag/rag_offline.json`) |
+| Recall@k của knowledge base đầy đủ (BM25 + embedding) | Số trong báo cáo (Recall@3 89,8%, Recall@5 94,9%) là **chỉ từ khoá**, tái lập bằng `EMBEDDING_MODELS_DIR=/tmp/empty HF_HUB_OFFLINE=1 python evaluation/rag_offline.py` (`evaluation/results/20261127/rag/rag_offline.json`). Chế độ lai, đúng cấu hình hệ thống dùng thật, chưa được đo lại ngày 28/11; chạy `python evaluation/rag_offline.py` khi có mạng sẽ tự tải embedding và đo chế độ này |
 | Chi phí theo hoá đơn | Chi phí mỗi cuộc là ước tính từ bộ giới hạn tốc độ, chưa đối chiếu hoá đơn nhà cung cấp |
 
 ## 5. Tái lập

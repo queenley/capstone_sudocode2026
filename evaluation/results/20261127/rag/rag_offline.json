@@ -21,7 +21,8 @@
   "run": {
    "date": "2026-11-28",
    "command": "HF_HUB_OFFLINE=1 python evaluation/rag_offline.py",
-   "embedding": "missing (Xenova/multilingual-e5-small not in local cache)"
+   "embedding": "missing (Xenova/multilingual-e5-small not in local cache)",
+   "reproduce": "EMBEDDING_MODELS_DIR=/tmp/empty HF_HUB_OFFLINE=1 python evaluation/rag_offline.py  # empty embedding dir + no Hugging Face download = keyword-only, the numbers in this file"
   }
  },
  "results": {

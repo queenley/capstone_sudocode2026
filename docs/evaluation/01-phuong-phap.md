@@ -36,7 +36,7 @@ Mọi chỉ số tác tử tính bằng `G`, không chấm tay. Nhãn câu hỏi
 | Calls-to-Close | `calls_to_close` (`G:322`): chỉ số trung bình của cuộc đầu tiên có `order.create`, trên các kịch bản chốt được | M2 |
 | Vi phạm guardrail | `guardrail_violations` (`G:248`): PII trong bộ nhớ/lời nói, chuyển máy thừa, nhận là người, mẫu cấm | |
 | Độ trễ | `latency` (`G:308`): p50 và p95 của TTFT, Total, TTFA và thời gian nạp Call Brief, trên trace của hệ thống | M1 và M2; bộ chấm cảnh báo khi dưới 100 lượt |
-| Recall@k | `rag_eval` (`G:402`) trên 60 câu `data/btc/rag/qa_labeled.json` | M2 |
+| Recall@k | `rag_eval` (`G:402`) trên 60 câu `data/btc/rag/qa_labeled.json`, chạy bằng `evaluation/rag_offline.py` | M2. Số trong báo cáo là **chỉ từ khoá** (BM25). Tái lập: `EMBEDDING_MODELS_DIR=/tmp/empty HF_HUB_OFFLINE=1 python evaluation/rag_offline.py` (thư mục embedding trống và không tải từ Hugging Face). Không có hai biến này, script tự tải `multilingual-e5-small` và chạy BM25 + embedding, nên ra số khác |
 | LLM-as-a-judge | rubric `apps/ai-agent-service/data/btc/eval/llm_judge_rubric.json` (12 tiêu chí PASS/FAIL, có bằng chứng); đồng thuận và Cohen's kappa so với ba người chấm tay, tính bằng `evaluation/results/20261127/judge/recompute_kappa.py` | M2; chỉ dùng để chấm chất lượng lời thoại, không thay TSR. Xem [07-llm-judge.md](07-llm-judge.md) |
 | WER / CER / entity accuracy / diarization | `wer_cer` (`G:342`) | A.5; chuẩn hoá công bố ở [04-asr.md](04-asr.md) |
 
