@@ -64,6 +64,9 @@ export default function CallConsole({
   const [sending, setSending] = useState(false);
   const [warning, setWarning] = useState<Warning | null>(null);
   const [faq, setFaq] = useState<Faq | null>(null);
+  /** A suggestion is being drafted for the open question (POST /suggest); the call it was asked for. */
+  const [drafting, setDrafting] = useState(false);
+  const asked = useRef<string | null>(null);
   // The thumbs up/down the consultant gave the suggestion on screen, keyed by its text so a new suggestion starts unrated.
   const [rated, setRated] = useState<{
     text: string;
@@ -183,6 +186,7 @@ export default function CallConsole({
     setDraftFrom("own");
     setWarning(null);
     setFaq(null);
+    setDrafting(false);
     sendLock.current = false;
     setSending(false);
     if (!connected || selectedId == null) return;
@@ -264,12 +268,38 @@ export default function CallConsole({
   const [search, setSearch] = useState("");
   const turns = detail?.turns ?? [];
   const spoken = turns.filter((t) => t.speaker !== "system");
-  const last = spoken[spoken.length - 1];
   const live = Boolean(detail && !detail.ended_at);
   const copilot =
     live && detail?.handoff_status === "accepted" && detail.held_by_you;
-  const awaitingReply = copilot && last?.speaker === "customer";
+  const lastCustomer = spoken.map((t) => t.speaker).lastIndexOf("customer");
+  const lastStaff = spoken.map((t) => t.speaker).lastIndexOf("human_agent");
+  // The customer is waiting for the consultant: their last message has no consultant answer after it. The
+  // assistant's bridging line ("em chuyển cho nhân viên") after it does not answer it.
+  const awaitingReply = !!copilot && lastCustomer >= 0 && lastCustomer > lastStaff;
   const suggestion = awaitingReply ? detail?.suggestion : null;
+  const openQuestion = awaitingReply && !suggestion?.text ? spoken[lastCustomer] : null;
+
+  // No suggestion for the open question (the one that made the assistant hand over has none): ask for one once.
+  const askSuggestion = useCallback(
+    (id: number) =>
+      run(async (current) => {
+        setDrafting(true);
+        try {
+          await api(`/api/agent/calls/${id}/suggest`, token, {});
+          if (current()) await refreshCall(id);
+        } finally {
+          if (current()) setDrafting(false);
+        }
+      }),
+    [token, refreshCall], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  useEffect(() => {
+    if (!detail || !openQuestion) return;
+    const key = `${detail.id}:${openQuestion.id}`;
+    if (asked.current === key) return;
+    asked.current = key;
+    void askSuggestion(detail.id);
+  }, [detail, openQuestion, askSuggestion]);
   const modeLine = !detail
     ? ""
     : detail.ended_at
@@ -451,36 +481,57 @@ export default function CallConsole({
                     <span className={"call-state" + (live && detail.handoff_status === "pending" ? " is-waiting" : live ? " is-live" : "")}>{modeLine}</span>
                   </p>
                 </div>
-                {live && detail.handoff_status === "pending" && (
-                  <button onClick={() => accept(detail.id)}>Nhận cuộc gọi</button>
-                )}
-              </div>
-              <section className="call-info" aria-label="Thông tin cuộc gọi">
-                <h3>Thông tin cuộc gọi</h3>
-                {sessions.length > 1 && (
-                  <nav className="call-sessions" aria-label="Các phiên của khách này">
-                    {sessions.map((s) => (
+                <div className="call-head__right">
+                  {live && detail.handoff_status === "pending" && (
+                    <button onClick={() => accept(detail.id)}>Nhận cuộc gọi</button>
+                  )}
+                  {live && (
+                    <div className="buttonrow call-head__actions">
+                      {!detail.handoff_status && (
+                        <button
+                          className="secondary"
+                          onClick={() =>
+                            run(async (current) => {
+                              await api(
+                                `/api/agent/calls/${detail.id}/handoff`,
+                                token,
+                                { reason: "Nhân viên chủ động nhận" },
+                              );
+                              if (!current()) return;
+                              await refreshCall(detail.id);
+                            })
+                          }
+                        >
+                          Yêu cầu chuyển cho nhân viên
+                        </button>
+                      )}
                       <button
-                        key={s.id}
-                        type="button"
-                        className={"call-session" + (s.handoff_status === "pending" && !s.ended_at ? " waiting" : "")}
-                        aria-current={s.id === detail.id ? "true" : undefined}
-                        onClick={() => setSelectedId(s.id)}
+                        className="secondary"
+                        onClick={() =>
+                          run(async (current) => {
+                            if (
+                              !window.confirm(
+                                "Kết thúc cuộc gọi và chạy after-call (ghi nhớ, chấm QA)?",
+                              )
+                            )
+                              return;
+                            await api(
+                              `/api/agent/calls/${detail.id}/end`,
+                              token,
+                              {},
+                            );
+                            if (!current()) return;
+                            await refreshCall(detail.id);
+                            await refreshQueue();
+                          })
+                        }
                       >
-                        <span className={"live-dot" + (s.ended_at ? " ended" : "")} />
-                        <span>
-                          <strong>{CHANNEL[s.channel] || s.channel}</strong>
-                          <small>
-                            {when(s.started_at)} · {s.ended_at ? "đã xong" : s.handoff_status === "pending" ? "chờ nhân viên" : "đang mở"} · {s.turn_count} lượt
-                          </small>
-                        </span>
+                        Kết thúc cuộc gọi
                       </button>
-                    ))}
-                  </nav>
-                )}
-                <CallBrief detail={detail} part="info" />
-              </section>
-              <CallBrief detail={detail} part="now" />
+                    </div>
+                  )}
+                </div>
+              </div>
               <div className="messages staff-messages call-turns">
                 {spoken.length === 0 && (
                   <p className="empty">Chưa có lời nào.</p>
@@ -591,6 +642,20 @@ export default function CallConsole({
                       )}
                     </div>
                   )}
+                  {openQuestion && !draft && (
+                    <div className="card suggestion suggestion--pending" role="status">
+                      <small>Trợ lý gợi ý</small>
+                      {drafting ? (
+                        <p>Đang soạn gợi ý cho câu khách đang chờ…</p>
+                      ) : (
+                        <div className="buttonrow">
+                          <button type="button" className="secondary" onClick={() => askSuggestion(detail.id)}>
+                            Gợi ý trả lời
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {suggestion && draftFrom === "own" && !draft && (
                     <div className="card suggestion">
                       <small>Trợ lý gợi ý</small>
@@ -655,6 +720,10 @@ export default function CallConsole({
                       )}
                     </div>
                   )}
+                </div>
+              )}
+              {copilot && (
+                <div className="copilot-reply">
                   <form
                     className="composer"
                     onSubmit={(e) => {
@@ -689,51 +758,6 @@ export default function CallConsole({
                 </div>
               )}
 
-              {live && (
-                <div className="buttonrow">
-                  {!detail.handoff_status && (
-                    <button
-                      className="secondary"
-                      onClick={() =>
-                        run(async (current) => {
-                          await api(
-                            `/api/agent/calls/${detail.id}/handoff`,
-                            token,
-                            { reason: "Nhân viên chủ động nhận" },
-                          );
-                          if (!current()) return;
-                          await refreshCall(detail.id);
-                        })
-                      }
-                    >
-                      Yêu cầu chuyển cho nhân viên
-                    </button>
-                  )}
-                  <button
-                    className="secondary"
-                    onClick={() =>
-                      run(async (current) => {
-                        if (
-                          !window.confirm(
-                            "Kết thúc cuộc gọi và chạy after-call (ghi nhớ, chấm QA)?",
-                          )
-                        )
-                          return;
-                        await api(
-                          `/api/agent/calls/${detail.id}/end`,
-                          token,
-                          {},
-                        );
-                        if (!current()) return;
-                        await refreshCall(detail.id);
-                        await refreshQueue();
-                      })
-                    }
-                  >
-                    Kết thúc cuộc gọi
-                  </button>
-                </div>
-              )}
             </>
           ) : (
             <p className="empty" role="status">
@@ -743,6 +767,34 @@ export default function CallConsole({
         </section>
 
         <aside className="panel call-evidence" aria-label="Bằng chứng">
+          {detail && (
+          <section className="call-info call-info--side" aria-label="Thông tin cuộc gọi">
+            <h3>Thông tin cuộc gọi</h3>
+            {sessions.length > 1 && (
+              <nav className="call-sessions" aria-label="Các phiên của khách này">
+                {sessions.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={"call-session" + (s.handoff_status === "pending" && !s.ended_at ? " waiting" : "")}
+                    aria-current={s.id === detail.id ? "true" : undefined}
+                    onClick={() => setSelectedId(s.id)}
+                  >
+                    <span className={"live-dot" + (s.ended_at ? " ended" : "")} />
+                    <span>
+                      <strong>{CHANNEL[s.channel] || s.channel}</strong>
+                      <small>
+                        {when(s.started_at)} · {s.ended_at ? "đã xong" : s.handoff_status === "pending" ? "chờ nhân viên" : "đang mở"} · {s.turn_count} lượt
+                      </small>
+                    </span>
+                  </button>
+                ))}
+              </nav>
+            )}
+            <CallBrief detail={detail} part="now" />
+            <CallBrief detail={detail} part="info" />
+          </section>
+          )}
           <p className="evidence-eyebrow">Bằng chứng</p>
           {detail ? (
             <CallEvidence key={detail.id} detail={detail} token={token} />
@@ -850,13 +902,14 @@ function CallBrief({ detail, part }: { detail: AgentCallDetail; part: "now" | "i
   return (
     <div className="call-brief-stack">
       {handover && detail.handoff_brief && (
-        <section className={"handoff-card" + (pendingHandoff ? " waiting" : "")} aria-label="Bàn giao từ trợ lý">
-          <header>
+        <details className={"handoff-card" + (pendingHandoff ? " waiting" : "")} aria-label="Bàn giao từ trợ lý"
+          open={pendingHandoff || undefined}>
+          <summary>
             <strong>Bàn giao từ trợ lý</strong>
             {detail.handoff_reason && <span className="badge-warn">{reasonLabel(detail.handoff_reason)}</span>}
-          </header>
+          </summary>
           <HandoffBriefView brief={detail.handoff_brief} turns={detail.turns} />
-        </section>
+        </details>
       )}
       {part === "now" &&
         detail.warnings.map((w, i) => (

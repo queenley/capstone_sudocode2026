@@ -329,6 +329,71 @@ async def accept_handoff(call_id: int, *, actor: Actor) -> dict[str, Any]:
     return row
 
 
+#: The note every drafted suggestion carries: it was written from the conversation, without the tools.
+DRAFTED_NOTE = "Gợi ý soạn từ hội thoại, chưa tra lại tồn kho, giá hay khuyến mãi: kiểm tra trước khi gửi."
+SUGGEST_TURNS = 16
+SUGGEST_PROMPT = """Bạn soạn sẵn câu trả lời cho nhân viên tư vấn của cửa hàng Quivo (gia dụng, thời trang, đồ mẹ bé).
+Trợ lý tự động đã chuyển khách cho nhân viên; nhân viên sẽ đọc, sửa nếu cần, rồi tự gửi.
+- Trả lời đúng câu khách đang chờ (tin nhắn cuối của khách), lịch sự, xưng "em", gọi khách là "anh/chị", 1 đến 3 câu.
+- Chỉ dùng thông tin có trong hội thoại và bản bàn giao. Không bịa giá, tồn kho, khuyến mãi hay thời gian giao; điều chưa
+  chắc thì nói nhân viên sẽ kiểm tra và báo lại.
+- Giữ nguyên các mã như <PHONE_1>, <ADDRESS_1>; không viết số điện thoại, số tài khoản hay địa chỉ ra chữ.
+- Chỉ in câu trả lời, không giải thích."""
+
+
+async def draft_suggestion(call_id: int, *, actor: Actor) -> dict[str, Any]:
+    """A suggestion for the customer's open question, drafted from the conversation when none is waiting.
+
+    The hot graph drafts one only for a customer message that arrives in copilot mode, so the message that made the
+    assistant hand over (and any the assistant answered with its bridging line) had none: the consultant who took
+    the call saw no suggestion until the customer wrote again. This drafts one from the transcript and the handover
+    brief with the advisor's model, checks it with the same hard guard as a reply, and keeps it on the call."""
+    from langchain_core.messages import HumanMessage, SystemMessage
+
+    from ..agents.base import model_for
+
+    row = await call_row(call_id)
+    if row["ended_at"] is not None:
+        raise CallError(409, "This session has ended.")
+    if row["mode"] != "copilot" or row["handoff_status"] != "accepted" or row["accepted_by"] != actor.id:
+        raise CallError(409, "Accept the handoff before asking for a suggestion.")
+    if (row.get("suggestion") or {}).get("text"):
+        return row
+    async with connection() as conn:
+        turns = await (await conn.execute(
+            "SELECT turn_id, speaker, content FROM turns WHERE call_id = %s AND speaker <> 'system' "
+            "ORDER BY created_at DESC, id DESC LIMIT %s", (call_id, SUGGEST_TURNS))).fetchall()
+    turns = list(reversed(turns))
+    last_customer = next((i for i in range(len(turns) - 1, -1, -1) if turns[i]["speaker"] == "customer"), None)
+    if last_customer is None or any(t["speaker"] == "human_agent" for t in turns[last_customer + 1:]):
+        raise CallError(409, "No customer message is waiting for an answer.")
+    llm = model_for("advisor")
+    if llm is None:
+        raise CallError(503, "No model is configured for suggestions.")
+    who = {"customer": "Khách", "agent": "Trợ lý", "human_agent": "Nhân viên"}
+    transcript = "\n".join(f"{who.get(t['speaker'], t['speaker'])}: {t['content']}" for t in turns)
+    brief = json.dumps(row.get("handoff_brief") or {}, ensure_ascii=False)[:2000]
+    answer = await llm.ainvoke([SystemMessage(content=SUGGEST_PROMPT),
+                                HumanMessage(content=f"Bàn giao: {brief}\n\nHội thoại:\n{transcript}\n\nCâu trả lời:")])
+    text = str(getattr(answer, "content", "") or "").strip()
+    if not text:
+        raise CallError(502, "The model returned no suggestion.")
+    vault = await vaults.load(call_id)
+    said = tuple(t["content"] for t in turns if t["speaker"] == "customer")
+    verdict = check(GuardInput(text=text, tool_results=(), tier=row["tier"], tokens=frozenset(vault.entries),
+                               customer_said=said))
+    suggestion = {"text": text, "used_lines": [], "warnings": [DRAFTED_NOTE, *verdict.reasons],
+                  "turn_id": turns[last_customer]["turn_id"], "drafted": True}
+    async with connection() as conn:
+        cursor = await conn.execute(
+            "UPDATE calls SET suggestion = %s WHERE id = %s AND ended_at IS NULL AND accepted_by = %s RETURNING *",
+            (json.dumps(suggestion, ensure_ascii=False), call_id, actor.id))
+        updated = await cursor.fetchone()
+    if updated is None:
+        raise CallError(409, "The conversation is no longer held by you.")
+    return updated
+
+
 async def consultant_reply(call_id: int, *, actor: Actor, content: str, action: str,
                            force: bool) -> tuple[bool, list[str], dict[str, Any]]:
     """The consultant answers in copilot mode; their words pass the same hard check as a draft."""

@@ -9,6 +9,14 @@ const REASON: Record<string, string> = {
   khac: "Lý do khác",
 };
 
+/** The agent stores an assistant's own handoff as "The assistant handed over: <its words>" (harness._reason_label). */
+const HANDED_OVER = "The assistant handed over: ";
+
 export function reasonLabel(reason: string) {
-  return REASON[reason] || reason;
+  if (REASON[reason]) return REASON[reason];
+  if (reason.startsWith(HANDED_OVER)) {
+    const words = reason.slice(HANDED_OVER.length).trim();
+    return REASON[words] || words.charAt(0).toUpperCase() + words.slice(1);
+  }
+  return reason;
 }

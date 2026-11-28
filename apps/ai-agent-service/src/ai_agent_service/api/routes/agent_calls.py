@@ -276,6 +276,15 @@ async def accept_handoff(call_id: int, request: Request) -> dict[str, Any]:
         raise _http(error) from error
 
 
+@router.post("/calls/{call_id}/suggest")
+async def suggest(call_id: int, request: Request) -> dict[str, Any]:
+    """A suggestion for the customer's open question when none is waiting (the one that made the assistant hand over)."""
+    try:
+        return _call(await calls.draft_suggestion(call_id, actor=_actor(request)))
+    except CallError as error:
+        raise _http(error) from error
+
+
 @router.post("/calls/{call_id}/reply")
 async def consultant_reply(call_id: int, body: ConsultantReply, request: Request) -> dict[str, Any]:
     """The consultant's words pass the same hard check as a draft; warnings come back unless forced."""

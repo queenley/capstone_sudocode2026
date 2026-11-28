@@ -21,6 +21,29 @@ Loại: ... · Trạng thái: ... · Chỉ số: TSR / CCR / RQR / HR / latency 
 
 ## Các mục
 
+### 2026-11-28 · Gợi ý copilot cho câu khách đang chờ khi nhân viên nhận cuộc
+
+Loại: sửa lỗi và tính năng (copilot, trang bán hàng) · Trạng thái: đang đo · Chỉ số: tỉ lệ dùng gợi ý (used/edited/own), thời gian tới câu trả lời đầu của nhân viên
+
+- **Vấn đề:**
+  - Nhân viên nhận cuộc chuyển giao nhưng không thấy gợi ý của trợ lý.
+  - Mở phần bàn giao hay thông tin khách thì che gần hết hội thoại và ô nhập.
+- **Bằng chứng:** trên EKS, cuộc 49 được nhận, có tin cuối là câu chuyển máy của trợ lý, và không có gợi ý. Cuộc 56 chỉ có gợi ý sau khi khách nhắn thêm.
+  - Graph chỉ soạn gợi ý cho tin khách đến **sau** khi chuyển sang chế độ copilot, nên câu hỏi khiến trợ lý chuyển máy không bao giờ có gợi ý.
+  - Giao diện chỉ hiện gợi ý khi tin cuối là của khách. Câu chuyển máy của trợ lý đứng sau câu hỏi đó nên gợi ý bị ẩn.
+- **Sửa:**
+  - Thêm `calls.draft_suggestion` và `POST /api/agent/calls/{id}/suggest`. Gợi ý được soạn bằng model của advisor từ hội thoại (tối đa 16 lượt) và bản bàn giao, rồi qua cùng hard guard như một câu trả lời. Gợi ý luôn kèm cảnh báo "chưa tra lại tồn kho, giá hay khuyến mãi".
+  - Console tự gọi khi nhân viên nhận cuộc và câu khách chưa được trả lời. Nếu không tự có thì có nút "Gợi ý trả lời".
+  - "Đang chờ trả lời" giờ được tính là: tin cuối của khách chưa có tin nhân viên nào sau nó.
+  - Bố cục: hàng chờ | hội thoại cao hết màn hình | cột phải. Thông tin cuộc gọi, bàn giao (gập lại sau khi nhận) và thông tin khách chuyển sang cột phải. Copilot chiếm tối đa 42% và ô trả lời luôn thấy. Chữ tin nhắn tăng từ 12px lên 14px.
+  - Nhãn lý do chuyển máy không còn hiện tiếng Anh "The assistant handed over: …".
+- **Đã kiểm:**
+  - `tests/agent/test_copilot_draft.py` (4 test) và `tests/test_agent_turns.py`.
+  - Chạy thật ở local: khách xin gặp nhân viên, nhân viên nhận, gợi ý hiện sau 2,4–5 giây. Khi mở hết các phần, ô trả lời vẫn trong màn hình 1440×900.
+- **Số đo:** chưa đo trên EKS.
+- **Còn lại:**
+  - Gợi ý soạn theo cách này không gọi tool. Bước sau có thể chạy lại graph ở chế độ copilot cho câu đang chờ, để có số liệu từ tool.
+
 ### 2026-11-28 · Xóa dữ liệu theo yêu cầu khách thất bại trên EKS
 
 Loại: sửa lỗi (bộ nhớ, QT-06, hạ tầng) · Trạng thái: đang đo · Chỉ số: không có (tuân thủ)

@@ -1453,3 +1453,82 @@ footer.call-controls button.hangup { background: var(--danger); color: var(--on-
 .steps-error .steps-label { color: var(--danger); }
 @keyframes steps-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .steps-running .steps-mark { animation: none; } }
+
+/* ---- The conversation console, 2026-11-28: the chat is the work. ----
+   Three columns, queue | chat | the call's side, the chat the full height of the screen and holding only the
+   conversation and the reply. The call's info, the handover card and what is known of the customer open in the side
+   column, never over the chat; the copilot under the chat scrolls inside its share, so the reply box stays in view. */
+.call-grid {
+  grid-template-columns: minmax(210px, 250px) minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "queue chat evidence";
+  height: max(600px, calc(100vh - 196px));
+}
+.call-evidence { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.call-evidence > .evidence-part:first-child,
+.call-evidence > .evidence-details { grid-column: 1; }
+.call-evidence .evidence-details .facts { grid-template-columns: minmax(78px, auto) minmax(0, 1fr); }
+.call-transcript-pane { padding: 16px 18px; }
+.call-transcript-pane > .call-head { flex: 0 0 auto; padding-bottom: 10px; }
+.call-info--side { margin: 0 0 18px; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--line); }
+/* In the side column a field's label sits above its value: the column is too narrow for two. */
+.call-info--side .handoff-card .facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.call-info--side .handoff-card .facts dt { margin-top: 8px; color: var(--muted); font-size: 12px; }
+.call-info--side .handoff-card .facts dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.call-info--side .handoff-card .facts dd ul { margin: 0; padding-left: 18px; }
+/* The chat takes what the head, the copilot and the reply box leave; it scrolls inside. */
+.call-transcript-pane > .call-turns { flex: 1 1 0; min-height: 180px; padding: 8px 4px; }
+/* The copilot: its cards shrink and scroll, the reply box under them never leaves the screen. */
+.call-transcript-pane > .copilot { flex: 0 1 auto; min-height: 0; max-height: 44%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.call-transcript-pane > .copilot:empty { display: none; }
+/* The reply box: pinned under the copilot's cards, always on the screen. */
+.call-transcript-pane > .copilot-reply { flex: 0 0 auto; padding-top: 10px; }
+.call-transcript-pane > .copilot-reply .composer { padding: 0; }
+.call-transcript-pane > .copilot > * { flex: 0 0 auto; }
+.call-transcript-pane > .copilot > .card,
+.call-transcript-pane > .copilot > .alert { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+.call-transcript-pane > .copilot .composer { padding: 0; }
+.card.suggestion { padding: 10px 12px; gap: 6px; }
+/* The suggestion keeps its buttons in view: its text scrolls instead. */
+.call-transcript-pane > .copilot > .card.suggestion { flex: 0 0 auto; overflow: visible; }
+.card.suggestion > p { max-height: 4.8em; overflow-y: auto; }
+.call-console .copilot-reply .composer textarea { min-height: 48px; height: 48px; }
+.card.suggestion .alert { display: block; padding: 6px 10px; font-size: 12px; line-height: 1.45; }
+.card.suggestion .alert b { margin-right: 4px; }
+.card.suggestion .buttonrow { margin: 2px 0 0; }
+.card.suggestion .buttonrow button { padding: 7px 14px; font-size: 13px; }
+.call-transcript-pane > .buttonrow { margin: 10px 0 0; }
+.call-turns .message { max-width: min(78%, 640px); }
+.call-turns .message p { font-size: 14px; line-height: 1.55; }
+.call-turns .message small { font-size: 12px; }
+.call-turns .message.incoming { margin-right: auto; }
+.call-turns .message.outgoing { margin-left: auto; }
+.call-console .composer textarea { min-height: 64px; resize: vertical; line-height: 1.5; }
+.card.suggestion p { font-size: 14px; line-height: 1.55; }
+.card.suggestion--pending p { color: var(--muted); }
+/* The handover card folds once a consultant holds the call: its summary is the header. */
+.handoff-card > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.handoff-card > summary::-webkit-details-marker { display: none; }
+.handoff-card > summary strong { font-size: 15px; font-weight: 500; }
+.handoff-card > summary strong::before { content: "▸ "; color: var(--muted); }
+.handoff-card[open] > summary { margin-bottom: 10px; }
+.handoff-card[open] > summary strong::before { content: "▾ "; }
+@media (max-width: 1180px) {
+  .call-grid {
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: max(560px, calc(100vh - 196px)) auto;
+    grid-template-areas: "queue chat" "evidence evidence";
+    height: auto;
+  }
+  .call-evidence { height: auto; max-height: 48vh; }
+}
+@media (max-width: 760px) {
+  .call-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "queue" "chat" "evidence"; }
+  .call-transcript-pane { min-height: 80vh; }
+  .call-turns .message { max-width: 92%; }
+}
+.call-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 12px; }
+.call-head > div:first-child { min-width: 0; flex: 1 1 220px; }
+.call-head__right { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.call-head__right .buttonrow { margin: 0; }
+.call-head__right button { padding: 7px 12px; font-size: 13px; }
