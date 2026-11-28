@@ -264,6 +264,13 @@ class Profile(BaseModel):
 
 #: Names the profile of ``config/models.yaml`` this process runs under; unset runs the file as written.
 PROFILE_ENV = "AGENT_PROFILE"
+#: One chat model for every agent, from the environment: the organisers run the system on their own key and choose
+#: the model without editing a file. Set both or neither; it wins over the file and over ``AGENT_PROFILE``. The
+#: rubric judge keeps its own model (it only runs with ``run_eval.py --judge``), and the policy guard, which calls
+#: OpenAI's Decisions API rather than a chat model, keeps ``evaluators.policy``.
+LLM_PROVIDER_ENV = "LLM_PROVIDER"
+LLM_MODEL_ENV = "LLM_MODEL"
+LLM_ENV_EXEMPT = frozenset({"judge"})
 
 
 class EvaluationProvider(BaseModel):
@@ -399,8 +406,23 @@ class ModelsConfig(BaseModel):
             },
         }
 
+    def env_model(self) -> tuple[str, str] | None:
+        """``(LLM_PROVIDER, LLM_MODEL)`` when both are set, None when neither is; one alone is an error."""
+        provider = os.environ.get(LLM_PROVIDER_ENV, "").strip()
+        model = os.environ.get(LLM_MODEL_ENV, "").strip()
+        if not provider and not model:
+            return None
+        if not provider or not model:
+            raise KeyError(f"Set both {LLM_PROVIDER_ENV} and {LLM_MODEL_ENV}, or neither "
+                           f"({LLM_PROVIDER_ENV}={provider!r}, {LLM_MODEL_ENV}={model!r})")
+        if provider not in self.providers:
+            known = ", ".join(sorted(self.providers))
+            raise KeyError(f"{LLM_PROVIDER_ENV}={provider!r} is not a provider in {MODELS_YAML}. Known: {known}")
+        return provider, model
+
     def agent(self, name: str) -> AgentModel:
-        """The routing of agent *name*, with the active profile's model when the profile lists or overrides it."""
+        """The routing of agent *name*: ``LLM_PROVIDER``/``LLM_MODEL`` when set, else the active profile's model when
+        the profile lists or overrides it, else the file."""
         try:
             routing = self.agents[name]
         except KeyError:
@@ -409,6 +431,9 @@ class ModelsConfig(BaseModel):
                 f"No model configured for agent {name!r} in {MODELS_YAML}. "
                 f"Configured agents: {known}"
             ) from None
+        chosen = self.env_model()
+        if chosen is not None and name not in LLM_ENV_EXEMPT:
+            return routing.model_copy(update={"provider": chosen[0], "model": chosen[1]})
         profile = self.profile()
         if profile is None:
             return routing

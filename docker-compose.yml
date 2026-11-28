@@ -19,8 +19,8 @@ x-runtime: &runtime
     AGENT_TOKEN: ${AGENT_TOKEN:-local-agent-change-me}
     SELLER_TOKEN: ${SELLER_TOKEN:-local-seller-change-me}
     DEVELOPER_TOKEN: ${DEVELOPER_TOKEN:-local-developer-change-me}
-    LLM_API_KEY: ${LLM_API_KEY:-}
-    LLM_URL: ${LLM_URL:-}
+    # One chat model for every agent (config_manager.ModelsConfig.env_model); empty: config/models.yaml.
+    LLM_PROVIDER: ${LLM_PROVIDER:-}
     LLM_MODEL: ${LLM_MODEL:-}
     OTP_DELIVERY_URL: ${OTP_DELIVERY_URL:-}
     OTP_DELIVERY_TOKEN: ${OTP_DELIVERY_TOKEN:-}

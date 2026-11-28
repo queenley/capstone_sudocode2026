@@ -6,7 +6,13 @@
 python run_eval.py --scenarios data/btc-test
 ```
 
-Lệnh chạy cả hai cấu hình (`full` và `baseline_no_memory`) trên cùng bộ kịch bản, rồi dùng `apps/ai-agent-service/data/btc/eval/reference_eval.py` in bảng chỉ số RQR, CCR, TSR, HR so với baseline. Trace và `report.json` được ghi vào `evaluation/runs/<mã run>/`.
+Trên máy chưa cài gì, một lệnh làm luôn phần cài đặt, bật Postgres và chép trace ra `evaluation/runs/<tên>/trace.jsonl`:
+
+```bash
+scripts/evaluation/full.sh --scenarios data/btc-test --only main
+```
+
+Lệnh `run_eval.py` chạy cả hai cấu hình (`full` và `baseline_no_memory`) trên cùng bộ kịch bản, rồi dùng `apps/ai-agent-service/data/btc/eval/reference_eval.py` in bảng chỉ số RQR, CCR, TSR, HR so với baseline. Trace và `report.json` được ghi vào `evaluation/runs/<mã run>/`.
 
 Yêu cầu với file:
 

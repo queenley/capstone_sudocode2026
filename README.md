@@ -120,7 +120,51 @@ Bản ghi màn hình 2 phút 30 giây trên https://quivo.io.vn. Bấm vào ản
 | Chạy riêng web, test web | Node.js 22 |
 | LLM-as-a-judge (tuỳ chọn) | `ANTHROPIC_API_KEY` |
 
-Không có `OPENAI_API_KEY` thì có thể chạy mọi agent trên Gemini: đặt `GOOGLE_API_KEY` và `AGENT_PROFILE=local`.
+### 2.1. API key và model của từng thành phần
+
+Mọi key và endpoint đều đọc từ biến môi trường (file `.env`, chép từ [`.env.example`](.env.example)); code và repo không chứa key nào. Với cấu hình mặc định, **một `OPENAI_API_KEY` chạy được toàn bộ hệ thống**; `ANTHROPIC_API_KEY` chỉ cần cho LLM-as-a-judge.
+
+| Thành phần | Nhà cung cấp | Model chính xác | Chạy ở |
+|---|---|---|---|
+| LLM: advisor (trả lời khách) | OpenAI | `gpt-5.6-luna` (reasoning none) | API |
+| LLM: extractor (gắn nhãn câu hỏi, claim khi chấm) | OpenAI | `gpt-5.6-luna` (reasoning low) | API |
+| LLM: knowledge (viết lại câu tìm kiếm) | OpenAI | `gpt-5.6-luna` (reasoning low) | API |
+| LLM: memory (ghi sổ nhớ sau cuộc gọi), compactor | OpenAI | `gpt-4.1-mini` | API |
+| LLM: qa (vòng cải tiến, chẩn đoán lỗi) | OpenAI | `gpt-5.6-luna` (reasoning medium) | API |
+| LLM: reflection, approval (vòng cải tiến) | OpenAI | `gpt-6.1-terra` (reasoning low) | API |
+| LLM: simulator (chỉ `run_eval.py --simulate`) | OpenAI | `gpt-4.1-mini` | API |
+| LLM: judge (chỉ `run_eval.py --judge`) | Anthropic | `claude-opus-5-5` | API |
+| Policy guard (ý định khách, kiểm tra chính sách) | OpenAI Decisions API | `gpt-6-luna` | API |
+| Embedding (tìm kiến thức) | tự host | `Xenova/multilingual-e5-small`, int8 ONNX | CPU |
+| ASR (giọng nói sang chữ) | tự host | `sherpa-onnx-zipformer-vi-30M-int8-2026-02-09` | CPU |
+| ASR: phân vai người nói (chỉ `run_eval.py --asr`) | tự host | `sherpa-onnx-pyannote-segmentation-3-0` + 3D-Speaker ERes2Net | CPU |
+| Nhận biết lượt nói (chỉ cuộc gọi thoại) | tự host | `silero_vad.onnx`, `smart-turn-v3.2-cpu.onnx` | CPU |
+| TTS (chỉ cuộc gọi thoại) | OpenAI | `gpt-4o-mini-tts`, giọng `coral` | API |
+
+Nguồn: `apps/ai-agent-service/config/models.yaml` và `config/knowledge.yaml`. Đổi model không cần sửa code:
+
+| Biến | Tác dụng |
+|---|---|
+| `LLM_PROVIDER` + `LLM_MODEL` | Một model cho mọi agent LLM trừ judge, ví dụ `LLM_PROVIDER=openai`, `LLM_MODEL=gpt-4.1-mini`. Đặt cả hai hoặc không đặt. Nhà cung cấp: `openai`, `google_genai`, `anthropic`, `groq`, `nvidia`, kèm key tương ứng. Policy guard vẫn dùng OpenAI Decisions API |
+| `OPENAI_BASE_URL` | Endpoint tương thích OpenAI khác. Để trống thì **không ghi dòng này** (một `OPENAI_BASE_URL=` rỗng làm mọi lệnh gọi hỏng) |
+| `JUDGE_MODEL` | Model khác của cùng nhà cung cấp cho judge, ví dụ `claude-haiku-5-5` |
+| `AGENT_PROFILE=local` | Chạy các agent chính trên Gemini `gemini-3.5-flash-lite` bằng `GOOGLE_API_KEY` |
+| `VOICE_TTS` | Giọng đọc: `openai:<giọng>`, `gemini:<giọng>`, `elevenlabs`, `vieneu:` (tự host) |
+| `ASR_URL`, `ASR_API_KEY`, `ASR_LOCAL` | Dùng ASR ở máy khác (ví dụ máy GPU) thay cho container trên máy này |
+
+### 2.2. Model tự host: phần cứng và cách tải trọng số
+
+Không model tự host nào cần GPU. Cấu hình nhóm dùng để chạy cả stack trên một máy (web, các service, Postgres, ASR trên CPU) là **4 vCPU, 16 GB RAM** (`infra/terraform/aws/variables.tf`, `instance_type = t3.xlarge`). Riêng `ai-agent-service` dùng tối đa khoảng 3 GB RAM, thêm khoảng 1,5 GB khi bật thoại; trên Kubernetes pod này đặt request 0,5 CPU / 1 GiB, limit 2 CPU / 3 GiB (`infra/kubernetes/base/workloads.yaml`). Chạy đánh giá bằng chat (`run_eval.py`) chỉ cần embedding, không cần ASR hay TTS.
+
+| Model | Dung lượng | Tải tự động | Tải trước bằng lệnh (ở gốc repo) |
+|---|---|---|---|
+| Embedding `multilingual-e5-small` | 118 MB | lần đầu tìm kiến thức, vào `apps/ai-agent-service/models/embedding/` | `PYTHONPATH=apps/ai-agent-service/src:packages/backend-common python -m ai_agent_service.components.knowledge.semantic` |
+| ASR Zipformer 30M int8 | | khi container `asr-service` khởi động (`ASR_FETCH_MODELS`) | `PYTHONPATH=apps/asr-service/src python -m asr_service.fetch --model zipformer-30m` |
+| Phân vai người nói | | không | thêm `--diarization` vào lệnh trên; file được kiểm sha256 đã ghim trong `apps/asr-service/src/asr_service/fetch.py` |
+| Silero VAD, Smart Turn | | khi `ai-agent-service` bật thoại khởi động | `PYTHONPATH=apps/ai-agent-service/src:packages/backend-common python -m ai_agent_service.components.voice.fetch` |
+| TTS `vieneu:` (tuỳ chọn) | khoảng 1,4 GB | lần đầu đọc câu khi `VOICE_TTS=vieneu:` | |
+
+Trọng số được tải từ Hugging Face (`Xenova/multilingual-e5-small`, `pipecat-ai/smart-turn-v3`) và từ release của `k2-fsa/sherpa-onnx` trên GitHub.
 
 ## 3. Cài đặt và chạy toàn bộ hệ thống (Docker Compose)
 
@@ -233,6 +277,23 @@ python -m src.pipeline.run_all --fresh --output ../runs/<ten-bo-moi>
 
 Bộ chạy đánh giá chạy trực tiếp trên máy (không trong Docker) và dùng bộ chấm `reference_eval.py` của BTC.
 
+**Một lệnh, từ máy chưa cài gì tới trace và bảng chỉ số** (macOS / Linux, cần Docker và Python 3.12):
+
+```bash
+cp .env.example .env
+scripts/evaluation/full.sh --scenarios data/btc-test --only main
+```
+
+Điền `OPENAI_API_KEY` vào `.env` trước khi chạy lệnh thứ hai. Script làm lần lượt:
+
+1. Cài đặt: tạo `.venv` và cài `requirements-dev.txt` nếu Python chưa có thư viện của dự án.
+2. Bật Postgres bằng `docker compose up -d postgres` và đặt `DATABASE_URL` nếu `.env` chưa có.
+3. Nạp catalog: catalog, CRM, khuyến mãi và `mock_tools.py` được đọc từ gói của BTC (`apps/ai-agent-service/data/btc`, hoặc `BTC_DATA_DIR`) và nạp lại vào database `_eval` trước mỗi kịch bản.
+4. Chạy bộ kịch bản ở cả hai cấu hình (`full` và `baseline_no_memory`), in bảng chỉ số.
+5. Xuất trace theo `schemas/trace_log.schema.json` của BTC: `evaluation/runs/<tên>/trace.jsonl` (hệ thống) và `trace_baseline.jsonl` (baseline).
+
+Các mục dưới đây là từng bước làm tay, và phần chạy thêm vòng cải tiến ở [mục 6.5](#65-chạy-trọn-gói-kể-cả-vòng-cải-tiến).
+
 ### 6.1. Chuẩn bị (một lần)
 
 ```bash
@@ -305,6 +366,37 @@ make eval
 ```
 
 Lệnh này chạy `evaluation/rag_offline.py`: knowledge base của trợ lý trả lời 60 câu hỏi có nhãn của BTC, chấm Recall@3 và Recall@5. Lần chạy đầu tải model embedding `multilingual-e5-small` về máy.
+
+### 6.5. Chạy trọn gói, kể cả vòng cải tiến
+
+```bash
+scripts/evaluation/full.sh --scenarios data/btc-test
+```
+
+Không có `--only`, script chạy ba phần sau bước chuẩn bị ở trên. Mỗi phần gọi model thật; script in danh sách việc sẽ làm và hỏi xác nhận trước (bỏ hỏi bằng `--yes`).
+
+| Phần | Làm gì | Kết quả |
+|---|---|---|
+| `main` | Baseline và hệ thống trên bộ kịch bản `--scenarios`, in bảng chỉ số | `evaluation/runs/<tên>/trace.jsonl`, `trace_baseline.jsonl`, `main/report.json` |
+| `ablation` | Bảng 5 cột trên 19 kịch bản đóng băng (`evaluation/results/20261127/scenarios/ab-19`): Baseline, Harness, +GapLoop, +Reflection, Combined, dùng hai phiên bản đã học và đã duyệt có trong repo (kiến thức v9, skill v1) | `evaluation/runs/<tên>/ablation-table.md` |
+| `learning` | Hai vòng cải tiến chạy thật từ agent gốc bằng `improve round`: Knowledge Gap Loop trên `data/gap-loop`, Reflection trên `data/reflection/warranty`. Mỗi vòng đo R0 trên bộ đóng băng, học trên bộ học, công bố, đo R1, so sánh từng ca rồi quay agent về phiên bản 0 | `evaluation/runs/<tên>-gap/`, `evaluation/runs/<tên>-reflection/` (so sánh in ra log, phần đã học trong `learned/`) |
+
+| Tuỳ chọn | Tác dụng |
+|---|---|
+| `--only main,ablation,learning` | Chỉ chạy các phần này |
+| `--name <tên>` | Tên lần chạy (mặc định `full-<ngày giờ>`) |
+| `--reflection-set warranty\|budget\|conduct` | Bộ học của Reflection |
+| `--kb-version N`, `--skills-version N` | Phiên bản dùng cho các cột của phần `ablation` |
+| `--dry-run` | Chỉ in các lệnh sẽ chạy, không gọi model |
+| `--no-setup` | Bỏ bước chuẩn bị khi môi trường đã sẵn sàng |
+
+- Trong vòng `learning`, thay đổi được duyệt tự động (`--scripted`) và được ghi lại là duyệt tự động. Trong sản phẩm, mọi thay đổi chờ admin duyệt ở trang `/admin`.
+- `improve round` chỉ chạy từ agent gốc (phiên bản 0) và khi xong thì chuyển các phiên bản đã học sang thư mục của vòng. Vì vậy script cất tạm `data/kb/v9.jsonl`, `data/skills/v1.yaml` và `config/knowledge.yaml` trước khi chạy, và luôn trả lại khi kết thúc, kể cả khi một vòng dừng giữa chừng.
+- Toàn bộ log ở `evaluation/runs/<tên>/full.log`. In lại bảng 5 cột từ kết quả đã lưu, không gọi model:
+
+```bash
+python run_eval.py --report agent --run router=evaluation/results/20261127/harness/ab-19 --run gaploop=evaluation/results/20261127/gaploop/ab-19 --run reflection=evaluation/results/20261127/reflection/ab-19 --run combined=evaluation/results/20261127/combined/ab-19
+```
 
 ## 7. Chạy test
 
