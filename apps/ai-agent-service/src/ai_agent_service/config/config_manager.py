@@ -95,6 +95,7 @@ def embedding_dir() -> Path:
 # providers it is the one each LangChain integration reads by itself; the
 # Decisions API is outside LangChain, so src/llm/decisions.py reads it through here.
 PROVIDER_ENV_VAR = {
+    "anthropic": "ANTHROPIC_API_KEY",
     "google_genai": "GOOGLE_API_KEY",
     "groq": "GROQ_API_KEY",
     "nvidia": "NVIDIA_API_KEY",
@@ -111,6 +112,7 @@ class Secrets(BaseSettings):
 
     model_config = SettingsConfigDict(extra="ignore", case_sensitive=False)
 
+    anthropic_api_key: str | None = None
     google_api_key: str | None = None
     groq_api_key: str | None = None
     nvidia_api_key: str | None = None

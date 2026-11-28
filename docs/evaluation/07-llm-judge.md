@@ -65,5 +65,18 @@ Mỗi ô ghi κ, kèm tỷ lệ đồng thuận trong ngoặc; n = 160 ô cho m�
 ## 5. Giới hạn và tái lập
 
 - Trace của lần chạy dev-30 không nằm trong repo; repo giữ verdict, trích dẫn và ghi chú của judge và của người (`J/xlsx`, `J/*.csv`).
-- Lượt judge bằng Claude chạy trực tiếp trong Claude, không qua lệnh của repo. Judge có sẵn trong repo (`run_eval.py --judge-run`, `--judge-sample`, `--judge-agreement`) dùng model OpenAI; cùng rubric có thể chạy lại bằng lệnh đó.
-- Tái lập phần thống kê (không cần mạng): `python evaluation/results/20261127/judge/recompute_kappa.py`.
+- Tái lập phần thống kê từ verdict đã lưu (không cần mạng): `python evaluation/results/20261127/judge/recompute_kappa.py`.
+- **Chạy lại judge Claude bằng lệnh của repo**, với key API Claude:
+
+```bash
+pip install -r apps/ai-agent-service/requirements.txt   # gồm langchain-anthropic
+export ANTHROPIC_API_KEY=...                          # key Claude của BTC
+# 1. Judge chấm một run đã xong (chỉ judge chạy; agent và extractor không chạy)
+python run_eval.py --judge-run evaluation/results/20261127/harness/representative-43/r0-c-full --out evaluation/runs/judge-r0-c-full
+# 2. Rút mẫu ≥ 20 cặp (cuộc, tiêu chí) thành phiếu chấm mù cho người, không gọi model
+python run_eval.py --judge-sample evaluation/runs/judge-r0-c-full --sample-size 20
+# 3. Sau khi người điền phiếu: tỷ lệ đồng thuận và Cohen's kappa
+python run_eval.py --judge-agreement evaluation/runs/judge-r0-c-full/human-review
+```
+
+Judge mặc định là `claude-opus-5-5` (`apps/ai-agent-service/config/models.yaml`, agent `judge`, `temperature: 0.0`). `JUDGE_MODEL=claude-haiku-5-5` chạy judge đối chứng.

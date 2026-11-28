@@ -156,7 +156,10 @@ class BtcJudge:
     def __init__(self, llm: Any, quoted: Callable[[str, str], bool] | None = None):
         """*quoted* says whether a verdict's evidence is in the call's words; the evaluation keeps the exact match."""
         self.rubric = json.loads((btc_data_dir() / "eval/llm_judge_rubric.json").read_text(encoding="utf-8"))
-        self.writer = llm.with_structured_output(Judgment)
+        # Claude (the judge's provider, models.yaml agents.judge) takes structured output as a JSON schema, not as a
+        # forced tool call; other providers keep their default method.
+        anthropic = type(llm).__name__ == "ChatAnthropic"
+        self.writer = llm.with_structured_output(Judgment, method="json_schema") if anthropic else llm.with_structured_output(Judgment)
         self.quoted = quoted or (lambda evidence, words: evidence.strip() in words)
 
     async def grade(self, scenario: Mapping[str, Any], call: str, rows: list[dict]) -> dict:

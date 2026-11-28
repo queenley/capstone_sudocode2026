@@ -16,7 +16,7 @@ Phần này liệt kê những gì báo cáo **chưa** chứng minh được, đ
 - Hai vòng học `r1-gap` và `r2-warranty` gắn nhãn bằng `product-extractor-v13`, nên không so trực tiếp với bảng 5 cột (v14) ([03-truoc-sau-cai-tien.md](03-truoc-sau-cai-tien.md) mục 4).
 - **LLM-as-judge đã được đối chiếu với ba người chấm tay** trên 160 ô của bộ dev-30 ([07-llm-judge.md](07-llm-judge.md)). Judge Claude Opus đạt κ 0,896 so với đa số người. Còn ba giới hạn:
   - Trace của lần chạy dev-30 không nằm trong repo, chỉ có verdict và trích dẫn.
-  - Lượt judge bằng Claude không chạy qua lệnh của repo. Judge trong repo (`run_eval.py --judge-run`, `--judge-sample`, `--judge-agreement`) dùng model OpenAI.
+  - Lượt judge trên dev-30 được chạy trước khi repo có judge Claude. Lệnh của repo (`run_eval.py --judge-run`, dùng `ANTHROPIC_API_KEY`) chạy lại được cùng judge và rubric trên một run có trong repo, nhưng không tái tạo đúng transcript dev-30.
   - Các tiêu chí ít mẫu (J03, J04, J09–J12) chưa có kappa ổn định.
 
   Mọi TSR trong báo cáo vẫn là assertion; không con số nào ở trang 00–05 phụ thuộc judge.

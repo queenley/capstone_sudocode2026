@@ -210,6 +210,18 @@ agents:
       temperature: 0.3
       max_tokens: 2048
 
+  # The evaluation's rubric judge (run_eval.py --judge / --judge-run, components/evaluation/judge.py) on the
+  # BTC rubric data/btc/eval/llm_judge_rubric.json. Claude, with ANTHROPIC_API_KEY: the model the team's
+  # hand-scored agreement study used (dev-30, 160 cells, kappa 0.896 against the majority of three people;
+  # evaluation/results/20261127/judge). JUDGE_MODEL=claude-haiku-5-5 runs the weaker comparison judge.
+  # A measuring instrument: no profile moves it.
+  judge:
+    provider: anthropic
+    model: claude-opus-5-5
+    generation:
+      temperature: 0.0
+      max_tokens: 4096
+
 # AGENT_PROFILE=<name> in .env sends every agent listed under the profile to
 # its model, each keeping its own generation block; an agent under
 # `overrides` goes to the model named there instead. `local` is the free key a
@@ -289,6 +301,18 @@ providers:
       requests_per_minute: 40
       input_tokens_per_minute: 100000
       output_tokens_per_minute: 50000
+
+  anthropic:
+    label: Anthropic
+    models_url: https://api.anthropic.com/v1/models
+    models:
+      - claude-opus-5-5
+      - claude-haiku-5-5
+    rate_limits:
+      # The evaluation judge only, a few hundred calls per run; cautious until measured on the team's key.
+      requests_per_minute: 50
+      input_tokens_per_minute: 400000
+      output_tokens_per_minute: 80000
 
   openai:
     label: OpenAI

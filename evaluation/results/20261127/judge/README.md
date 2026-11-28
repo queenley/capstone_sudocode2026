@@ -32,4 +32,10 @@ Kết quả ngày 28/11 trùng khớp với `kappa-ket-qua.xlsx` ở cả 8 cặ
 ## Giới hạn
 
 - Transcript của 30 kịch bản được chấm là một lần chạy hệ thống riêng trên bộ dev-30. File trace của lần chạy đó **không** nằm trong repo; chỉ có verdict, trích dẫn và ghi chú.
-- Lượt chạy judge bằng Claude không tái lập được bằng lệnh của repo (judge có sẵn trong repo, `run_eval.py --judge-run`, dùng model OpenAI). Phần tái lập được là thống kê đồng thuận từ verdict đã lưu, cùng một lần chấm thử bằng rubric (`pipeline-check-SCN-GEN-0024.json`).
+- Chạy lại judge Claude trên một run bằng lệnh của repo (cần `ANTHROPIC_API_KEY`; judge mặc định `claude-opus-5-5`, `JUDGE_MODEL=claude-haiku-5-5` cho judge đối chứng):
+
+  ```bash
+  ANTHROPIC_API_KEY=... python run_eval.py --judge-run <run> --out <out>
+  python run_eval.py --judge-sample <out> --sample-size 20
+  python run_eval.py --judge-agreement <out>/human-review
+  ```

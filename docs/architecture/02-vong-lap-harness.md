@@ -259,6 +259,7 @@ Nguồn: `apps/ai-agent-service/config/models.yaml:81-211`, `:355-359`. Mặc đ
 | `reflection`, `approval` | openai / `gpt-6.1-terra` | Responses API (`:182-201`) |
 | `simulator` | openai / `gpt-4.1-mini` | `temperature: 0.3` (`:206-211`) |
 | `extractor` (chỉ cho eval) | openai / `gpt-5.6-luna` | (`:111-122`) |
+| `judge` (chỉ cho eval, LLM-as-a-judge) | anthropic / `claude-opus-5-5` | `temperature: 0.0`, key `ANTHROPIC_API_KEY`; `JUDGE_MODEL` đổi model (`models.yaml`, agent `judge`) |
 
 `AGENT_PROFILE=local` (`models.yaml:219-237`) chuyển `advisor`, `memory`, `compactor` sang `google_genai / gemini-3.5-flash-lite`, và `simulator` sang `gemini-3.1-flash-lite`. `qa`, `reflection`, `approval` giữ nguyên model.
 

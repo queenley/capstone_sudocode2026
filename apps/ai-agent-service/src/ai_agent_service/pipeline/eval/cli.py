@@ -881,12 +881,25 @@ def _retrieval(into: Path) -> str:
 
 
 def _judge() -> Any:
-    """The rubric judge on the extractor's model (``agents.extractor`` in models.yaml), costed as ``rubric_judge``."""
+    """The rubric judge on ``agents.judge`` in models.yaml (Claude, ANTHROPIC_API_KEY), costed as ``rubric_judge``.
+
+    ``JUDGE_MODEL`` picks another model of the same provider (``claude-haiku-5-5`` for the comparison judge).
+    A config without a ``judge`` agent falls back to the extractor's model, as before.
+    """
+    import os
+
     from ...components.evaluation.judge import BtcJudge
     from ...config.config_manager import get_models_config
     from ...llm.factory import LLMFactory
 
-    return BtcJudge(LLMFactory.create_llm(get_models_config().agent_llm_config("extractor"), agent_name="rubric_judge"))
+    models = get_models_config()
+    name = "judge" if "judge" in models.agents else "extractor"
+    config = models.agent_llm_config(name)
+    override = os.environ.get("JUDGE_MODEL", "").strip()
+    if override and name == "judge":
+        routing = models.agent("judge")
+        config = models.llm_config(routing.provider, override, agent="judge")
+    return BtcJudge(LLMFactory.create_llm(config, agent_name="rubric_judge"))
 
 
 def _extractor() -> Any:

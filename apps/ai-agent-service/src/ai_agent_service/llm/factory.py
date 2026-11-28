@@ -42,6 +42,7 @@ from .rate_limiter import AdvancedTokenRateLimiter
 # Provider ids understood by init_chat_model, mapped to the package that
 # provides each one, so a missing install can be reported usefully.
 SUPPORTED_PROVIDERS = {
+    "anthropic": "langchain-anthropic",
     "google_genai": "langchain-google-genai",
     "groq": "langchain-groq",
     "nvidia": "langchain-nvidia-ai-endpoints",
