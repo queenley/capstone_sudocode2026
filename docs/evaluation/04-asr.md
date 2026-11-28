@@ -7,7 +7,7 @@
 | Thành phần | Giá trị |
 |---|---|
 | Model ASR | `zipformer-30m`: `sherpa-onnx-zipformer-vi-30M-int8-2026-02-09`, greedy search (model mặc định của hệ thống). Tải bằng `python -m asr_service.fetch --model zipformer-30m`, kiểm checksum archive đã ghim trong repo |
-| Diarization | sherpa-onnx `pyannote-segmentation-3-0` (`model.onnx` sha256 `220ad67c…`) + embedding 3D-Speaker ERes2Net (`…eres2net_base_sv_zh-cn_3dspeaker_16k.onnx`, sha256 `f1ee61be…`), hai người nói mỗi cuộc (`apps/ai-agent-service/src/ai_agent_service/pipeline/eval/diarize.py`) |
+| Diarization | sherpa-onnx `pyannote-segmentation-3-0` (`model.onnx` sha256 `220ad67c…`) + embedding 3D-Speaker ERes2Net (`…eres2net_base_sv_zh-cn_3dspeaker_16k.onnx`, sha256 `f1ee61be…`), hai người nói mỗi cuộc (`apps/ai-agent-service/src/ai_agent_service/pipeline/eval/diarize.py`); tải bằng `python -m asr_service.fetch --diarization` |
 | Bộ chấm | `wer_cer` trong `apps/ai-agent-service/data/btc/eval/reference_eval.py` (bộ chấm của BTC), gọi qua `run_eval.py --asr` |
 | Chuẩn hoá trước khi tính | chữ thường, NFC, bỏ dấu câu, gộp khoảng trắng; số tiền và số điện thoại so khớp tuyệt đối sau ITN. **Giữ nguyên dấu thanh tiếng Việt**, không bỏ từ phủ định hay từ lặp |
 | Ba lớp kết quả | `raw` (đầu ra ASR), `corrected` (sau sửa bằng từ điển tên sản phẩm, ví dụ "Xiao Mi" → Xiaomi), `agent_input` (văn bản agent thật sự nhận). Báo riêng từng lớp, không ghi đè `raw` |
@@ -60,13 +60,13 @@ Trên `asr_test`: sạch 6,3%, nhiễu 8,2%. Trên D01–D04: sạch 6,7%, nhi�
 - Audio do TTS đọc (giọng tổng hợp). Kết quả trên giọng người thật có thể kém hơn.
 - `asr_test` không có số điện thoại; số điện thoại chỉ có 1–3 mẫu ở các bộ khác.
 - Mẫu 400 lượt lấy từ 3.616 lượt của `asr_reference` (danh sách id ở `A/asr-reference-sample-ids.json`). Chạy đủ 3.616 lượt bằng cùng lệnh, bỏ bước lọc mẫu.
-- Model diarization không có trong script fetch của repo; nhóm tải từ release của sherpa-onnx và ghi sha256 ở mục 1.
+- Model diarization lấy từ release của sherpa-onnx, tải bằng `python -m asr_service.fetch --diarization` với sha256 ghim trong `apps/asr-service/src/asr_service/fetch.py` (`DIARIZATION`); file sai checksum bị từ chối.
 
 ## 5. Lệnh tái lập
 
 ```bash
 export ASR_MODELS_DIR=<thư mục model> ASR_FETCH=0 HF_HUB_OFFLINE=1 PYTHONPATH=apps/asr-service/src
-python -m asr_service.fetch --model zipformer-30m            # một lần, có kiểm checksum
+python -m asr_service.fetch --model zipformer-30m --diarization   # một lần; mọi file đều kiểm sha256 đã ghim
 python run_eval.py --asr data/dev/asr_test --asr-transcribe --asr-turns --out <out>/asr-test
 python run_eval.py --asr <thư mục có ground_truth.json mẫu 400 + audio -> data/dev/audio> --asr-transcribe --out <out>/asr-reference-sample
 python run_eval.py --asr <thư mục có ground_truth.json BTC + audio D01–D04> --asr-transcribe --asr-turns --out <out>/btc-d01-d04
