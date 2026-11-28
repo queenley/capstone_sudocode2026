@@ -159,8 +159,8 @@ Không model tự host nào cần GPU. Cấu hình nhóm dùng để chạy cả
 | Model | Dung lượng | Tải tự động | Tải trước bằng lệnh (ở gốc repo) |
 |---|---|---|---|
 | Embedding `multilingual-e5-small` | 118 MB | lần đầu tìm kiến thức, vào `apps/ai-agent-service/models/embedding/` | `PYTHONPATH=apps/ai-agent-service/src:packages/backend-common python -m ai_agent_service.components.knowledge.semantic` |
-| ASR Zipformer 30M int8 | | khi container `asr-service` khởi động (`ASR_FETCH_MODELS`) | `PYTHONPATH=apps/asr-service/src python -m asr_service.fetch --model zipformer-30m` |
-| Phân vai người nói | | không | thêm `--diarization` vào lệnh trên; file được kiểm sha256 đã ghim trong `apps/asr-service/src/asr_service/fetch.py` |
+| ASR Zipformer 30M int8 | 33 MB | khi container `asr-service` khởi động (`ASR_FETCH_MODELS`) | `PYTHONPATH=apps/asr-service/src python -m asr_service.fetch --model zipformer-30m` |
+| Phân vai người nói | 46 MB | không | thêm `--diarization` vào lệnh trên; file được kiểm sha256 đã ghim trong `apps/asr-service/src/asr_service/fetch.py` |
 | Silero VAD, Smart Turn | | khi `ai-agent-service` bật thoại khởi động | `PYTHONPATH=apps/ai-agent-service/src:packages/backend-common python -m ai_agent_service.components.voice.fetch` |
 | TTS `vieneu:` (tuỳ chọn) | khoảng 1,4 GB | lần đầu đọc câu khi `VOICE_TTS=vieneu:` | |
 
@@ -373,7 +373,7 @@ Lệnh này chạy `evaluation/rag_offline.py`: knowledge base của trợ lý t
 scripts/evaluation/full.sh --scenarios data/btc-test
 ```
 
-Không có `--only`, script chạy ba phần sau bước chuẩn bị ở trên. Mỗi phần gọi model thật; script in danh sách việc sẽ làm và hỏi xác nhận trước (bỏ hỏi bằng `--yes`).
+Không có `--only`, script chạy ba phần sau bước chuẩn bị ở trên. Đánh giá ASR là lệnh riêng ở [mục 6.6](#66-đánh-giá-asr-lệnh-riêng). Mỗi phần gọi model thật; script in danh sách việc sẽ làm và hỏi xác nhận trước (bỏ hỏi bằng `--yes`).
 
 | Phần | Làm gì | Kết quả |
 |---|---|---|
@@ -397,6 +397,25 @@ Không có `--only`, script chạy ba phần sau bước chuẩn bị ở trên.
 ```bash
 python run_eval.py --report agent --run router=evaluation/results/20261127/harness/ab-19 --run gaploop=evaluation/results/20261127/gaploop/ab-19 --run reflection=evaluation/results/20261127/reflection/ab-19 --run combined=evaluation/results/20261127/combined/ab-19
 ```
+
+### 6.6. Đánh giá ASR (lệnh riêng)
+
+Đánh giá ASR tách riêng khỏi `full.sh`: nó nhận audio thay vì kịch bản chat, chạy hoàn toàn trên CPU của máy và không gọi model trả phí nào. Bộ chấm là `wer_cer` trong `reference_eval.py` của BTC.
+
+Cài thư viện ASR và tải trọng số (một lần, 79 MB, có kiểm sha256 đã ghim; lưu vào `apps/asr-service/models/`, hoặc `ASR_MODELS_DIR`):
+
+```bash
+pip install -r apps/asr-service/requirements.txt
+PYTHONPATH=apps/asr-service/src python -m asr_service.fetch --model zipformer-30m --diarization
+```
+
+Chạy trên bộ 24 cuộc gọi hai người nói có sẵn trong repo:
+
+```bash
+python run_eval.py --asr data/dev/asr_test --asr-transcribe --asr-turns --out evaluation/runs/asr-test
+```
+
+Với bộ audio của BTC, đặt `ground_truth.json` (định dạng `apps/ai-agent-service/data/btc/asr/ground_truth.json`) cạnh thư mục `audio/` chứa các file wav, rồi trỏ `--asr` vào thư mục đó. Lệnh in WER, CER, entity accuracy (số tiền, số điện thoại) và độ chính xác phân vai người nói cho ba lớp: `raw` (đầu ra ASR), `corrected` (sau từ điển tên sản phẩm), `agent_input` (văn bản agent nhận). Kết quả ghi vào `report.json` trong thư mục `--out`. Cách chuẩn hoá trước khi tính và các kết quả đã đo: [docs/evaluation/04-asr.md](docs/evaluation/04-asr.md).
 
 ## 7. Chạy test
 
