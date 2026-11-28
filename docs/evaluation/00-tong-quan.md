@@ -37,6 +37,7 @@ Ba lần chạy cùng code cho RQR 8,6% / 21,4% / 11,6% và TSR 83,7% / 76,7% / 
 | Total latency p50 / p95 | M1 | 1988 / 3147 ms | p95 ≤ 8 s: đạt | [02](02-baseline-va-he-thong.md) |
 | Thời gian nạp Call Brief p50 / p95 | M1 / M2 | 46 / 175 ms | ≤ 5 s / ≤ 3 s: đạt | [02](02-baseline-va-he-thong.md) |
 | Chi phí ước tính mỗi cuộc gọi | M2 | 0,040 USD (baseline 0,039) | | [02](02-baseline-va-he-thong.md) |
+| LLM-as-a-judge so với người chấm tay | M2 | Claude Opus: κ 0,896, đồng thuận 95,0% (160 ô, 30 kịch bản, 3 người) | κ ≥ 0,6: đạt | [07](07-llm-judge.md) |
 | Tool-Call Accuracy | M2 | chưa có bộ đếm riêng | | [06](06-han-che.md) |
 
 ## 3. Trước và sau cải tiến (C.5)
@@ -74,6 +75,7 @@ Chi tiết ở [03-truoc-sau-cai-tien.md](03-truoc-sau-cai-tien.md).
 | C.4: baseline cùng bộ test, cùng model, cùng tham số | [01-phuong-phap.md](01-phuong-phap.md) mục 3 |
 | Phụ lục A: công thức từng chỉ số, chỗ tính khác | [01-phuong-phap.md](01-phuong-phap.md) mục 2 |
 | A.5: chuẩn hoá trước khi tính WER/CER | [04-asr.md](04-asr.md) mục 1 |
+| C.4 (M2): LLM-as-a-judge có rubric, đối chiếu ≥ 20 mẫu chấm tay | [07-llm-judge.md](07-llm-judge.md) (160 ô, κ 0,896) |
 | C.5: chứng minh bằng số, người duyệt, gây hại, rollback | [03-truoc-sau-cai-tien.md](03-truoc-sau-cai-tien.md) |
 | G.8: trung thực về hạn chế | [06-han-che.md](06-han-che.md) |
 | Số liệu tái lập được bằng code | `R/README.md`; [01-phuong-phap.md](01-phuong-phap.md) mục 4 |
@@ -88,5 +90,6 @@ Chi tiết ở [03-truoc-sau-cai-tien.md](03-truoc-sau-cai-tien.md).
 | [04-asr.md](04-asr.md) | WER, CER, entity accuracy, entity theo lượt, diarization, decode |
 | [05-phan-tich-loi.md](05-phan-tich-loi.md) | 17 ca sai |
 | [06-han-che.md](06-han-che.md) | dao động, nhãn extractor, chỉ số còn thiếu |
+| [07-llm-judge.md](07-llm-judge.md) | rubric 12 tiêu chí, judge Claude so với 3 người chấm tay, kappa |
 
 Kiến trúc của hệ thống được đo: [../architecture/00-tong-quan.md](../architecture/00-tong-quan.md).

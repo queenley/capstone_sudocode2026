@@ -132,3 +132,12 @@ Ca trượt bộ 43 (cột: r0-c-full, run2, run3, r0b-c, r0c-latest):
 - `evaluation/runs/base-c/baseline.jsonl` (chưa gắn nhãn lại) cho baseline khác: RQR 17.3%, TSR 67.4%. Đừng trộn với
   bản `v14`.
 - `fix1-a/b`, `fix2-a/b`: 7 + 7 kịch bản chạy lại trong lúc sửa, không dùng làm số báo cáo.
+
+## Bổ sung ngày 28/11
+
+| Thư mục | Nội dung |
+|---|---|
+| `asr/` | đo ASR local (Zipformer 30M): `asr-test` (24 cuộc, diarization), `asr-reference-sample` (400 lượt), `btc-d01-d04`; xem `docs/evaluation/04-asr.md` |
+| `rag/rag_offline.json` | Recall@k offline, chỉ từ khoá (máy không có model embedding) |
+| `learning/` | log hai vòng học `r1-gap` (Knowledge Gap Loop) và `r2-warranty` (Reflection) |
+| `judge/` | LLM-as-a-judge (Claude) so với 3 người chấm tay trên dev-30; `python evaluation/results/20261127/judge/recompute_kappa.py`; xem `docs/evaluation/07-llm-judge.md` |

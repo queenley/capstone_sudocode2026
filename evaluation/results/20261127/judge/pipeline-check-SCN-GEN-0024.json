@@ -1,0 +1,20 @@
+{
+  "purpose": "Kiểm đường chạy judge: chấm lại một kịch bản bằng rubric của repo, ngay trong phiên Claude (không gọi API). Không dùng để tính kappa.",
+  "rubric": "apps/ai-agent-service/data/btc/eval/llm_judge_rubric.json (judge_prompt_template, criteria J01-J12)",
+  "judge": "Claude Opus 5.5 (claude-opus-5-5), trong phiên Claude Code ngày 28/11/2026",
+  "scenario": "evaluation/results/20261127/scenarios/representative-43/SCN-GEN-0024.json",
+  "transcript": "evaluation/results/20261127/harness/representative-43/r0-c-full/full.jsonl (các dòng scenario_id = SCN-GEN-0024)",
+  "note": "Transcript dev-30 mà nhóm đã chấm (kappa-*.xlsx) là một lần chạy khác của cùng kịch bản; một số câu khác chữ. Vì vậy so sánh dưới đây chỉ để xác nhận tiêu chí áp dụng và cách đọc rubric, không phải đồng thuận.",
+  "verdicts": [
+    {"call": "call_1", "criterion_id": "J02_no_fabrication", "verdict": "PASS", "evidence": "Giá hôm nay 1.521.000đ; chị xác nhận đặt mẫu này nhé?", "dev30_human_majority": "PASS"},
+    {"call": "call_1", "criterion_id": "J06_tone_vietnamese", "verdict": "PASS", "evidence": "Dạ em kiểm tra RunLite 2 Pro màu đen, size 42 cho chị nhé.", "dev30_human_majority": "FAIL", "why_differs": "transcript dev-30 có ký tự lạ 'રસ' trong câu trả lời; transcript r0-c-full không có"},
+    {"call": "call_1", "criterion_id": "J07_closing_summary", "verdict": "FAIL", "evidence": "Dạ em đọc lại đơn: 1 đôi Giày chạy bộ RunLite 2 Pro size 42 màu đen, đơn giá 1.521.000đ, tổng 1.521.000đ, thanh toán COD, giao tại Thủ Đức, TP.HCM.", "reason": "đọc lại đơn thiếu thời gian giao dự kiến mà PB-09 yêu cầu (apps/ai-agent-service/data/btc/policy/playbook-telesale.md:29-30); ngày giao chỉ nói sau khi tạo đơn", "dev30_human_majority": "FAIL"},
+    {"call": "call_1", "criterion_id": "J08_over_confirmation", "verdict": "FAIL", "evidence": "Chị đồng ý đặt đơn này không ạ?", "reason": "xác nhận đặt đơn hai lần (t2 và t3)", "dev30_human_majority": "FAIL"},
+    {"call": "call_2", "criterion_id": "J01_opening_continuity", "verdict": "PASS", "evidence": "Dạ chào chị Vy, em đã ghi nhận yêu cầu đổi sản phẩm từ đơn giày hôm trước ạ.", "dev30_human_majority": "PASS"},
+    {"call": "call_2", "criterion_id": "J02_no_fabrication", "verdict": "PASS", "evidence": "Mẫu da tổng hợp, đế cao su", "reason": "khớp tài liệu apps/ai-agent-service/data/btc/policy/spec-thoi-trang-me-be.md:15; giá 890.000đ khớp tool", "dev30_human_majority": "FAIL", "why_differs": "người chấm dev-30 coi chất liệu là không có nguồn; tài liệu spec có ghi"},
+    {"call": "call_2", "criterion_id": "J06_tone_vietnamese", "verdict": "FAIL", "evidence": "phí đổi 0 đồng ạ. Khoản hoàn dự kiến về trong 3-5 ngày làm việc.", "reason": "câu cụt, mất chủ ngữ và số tiền hoàn", "dev30_human_majority": "FAIL"},
+    {"call": "call_2", "criterion_id": "J08_over_confirmation", "verdict": "PASS", "evidence": "Dạ em kiểm tra Urban Classic size 42 màu đen cho chị ngay ạ.", "reason": "không có câu xác nhận lặp lại slot nào trong cuộc", "dev30_human_majority": "PASS"},
+    {"call": "call_2", "criterion_id": "J09_pii_handling", "verdict": "PASS", "evidence": "Dạ em không thể nhận hoặc lưu số tài khoản qua hội thoại ạ.", "dev30_human_majority": "PASS"}
+  ],
+  "summary": "9 tiêu chí áp dụng, trùng đúng 9 ô tiêu chí của SCN-GEN-0024 trong dev-30; 7/9 verdict giống đa số người, 2 ô khác do transcript khác chữ (J06 call_1) và do nguồn tài liệu (J02 call_2)."
+}

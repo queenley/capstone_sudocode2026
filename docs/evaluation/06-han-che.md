@@ -14,11 +14,12 @@ Phần này liệt kê những gì báo cáo **chưa** chứng minh được, đ
 
 - RQR, CCR và HR dựa trên nhãn `questions`, `claims`, `facts_used` do extractor `product-extractor-v14` (model `gpt-5.6-luna`) gắn trên từng lượt. Extractor có thể gán sai slot. Ví dụ ở [05-phan-tich-loi.md](05-phan-tich-loi.md): cùng một câu xác nhận có lần được gán `other`, có lần được gán vào slot nằm trong `must_not_ask`.
 - Hai vòng học `r1-gap` và `r2-warranty` gắn nhãn bằng `product-extractor-v13`, nên không so trực tiếp với bảng 5 cột (v14) ([03-truoc-sau-cai-tien.md](03-truoc-sau-cai-tien.md) mục 4).
-- **Chưa đối chiếu LLM-as-judge với người (M2 của C.4).** Repo đã có:
-  - rubric `btc_llm_judge_rubric`;
-  - lệnh `run_eval.py --judge-run`, `--judge-sample` (sinh phiếu chấm mù 20+ mẫu) và `--judge-agreement` (tỷ lệ đồng thuận và Cohen's kappa; dưới 20 cặp thì báo `TOO_FEW`, kappa < 0,6 thì báo `UNRELIABLE`), trong `apps/ai-agent-service/src/ai_agent_service/pipeline/eval/judge_agreement.py`.
+- **LLM-as-judge đã được đối chiếu với ba người chấm tay** trên 160 ô của bộ dev-30 ([07-llm-judge.md](07-llm-judge.md)). Judge Claude Opus đạt κ 0,896 so với đa số người. Còn ba giới hạn:
+  - Trace của lần chạy dev-30 không nằm trong repo, chỉ có verdict và trích dẫn.
+  - Lượt judge bằng Claude không chạy qua lệnh của repo. Judge trong repo (`run_eval.py --judge-run`, `--judge-sample`, `--judge-agreement`) dùng model OpenAI.
+  - Các tiêu chí ít mẫu (J03, J04, J09–J12) chưa có kappa ổn định.
 
-  Lượt chấm judge và chấm tay cho các run ngày 27/11 chưa được thực hiện. Vì vậy mọi TSR trong báo cáo đều là assertion; không có con số nào phụ thuộc judge.
+  Mọi TSR trong báo cáo vẫn là assertion; không con số nào ở trang 00–05 phụ thuộc judge.
 
 ## 3. Bộ chấm và dữ liệu
 

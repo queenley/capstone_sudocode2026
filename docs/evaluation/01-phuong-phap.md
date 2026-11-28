@@ -37,6 +37,7 @@ Mọi chỉ số tác tử tính bằng `G`, không chấm tay. Nhãn câu hỏi
 | Vi phạm guardrail | `guardrail_violations` (`G:248`): PII trong bộ nhớ/lời nói, chuyển máy thừa, nhận là người, mẫu cấm | |
 | Độ trễ | `latency` (`G:308`): p50 và p95 của TTFT, Total, TTFA và thời gian nạp Call Brief, trên trace của hệ thống | M1 và M2; bộ chấm cảnh báo khi dưới 100 lượt |
 | Recall@k | `rag_eval` (`G:402`) trên 60 câu `data/btc/rag/qa_labeled.json` | M2 |
+| LLM-as-a-judge | rubric `apps/ai-agent-service/data/btc/eval/llm_judge_rubric.json` (12 tiêu chí PASS/FAIL, có bằng chứng); đồng thuận và Cohen's kappa so với ba người chấm tay, tính bằng `evaluation/results/20261127/judge/recompute_kappa.py` | M2; chỉ dùng để chấm chất lượng lời thoại, không thay TSR. Xem [07-llm-judge.md](07-llm-judge.md) |
 | WER / CER / entity accuracy / diarization | `wer_cer` (`G:342`) | A.5; chuẩn hoá công bố ở [04-asr.md](04-asr.md) |
 
 **Chỉ số chưa có:** Tool-Call Accuracy (M2) chưa có bộ đếm riêng; phần gần nhất là `args_match` trong TSR. Xem [06-han-che.md](06-han-che.md).
