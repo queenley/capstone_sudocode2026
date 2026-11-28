@@ -770,7 +770,11 @@ def changed(before: dict[Check, float], after: dict[Check, float], calls: set[tu
 
 # ── a whole round ─────────────────────────────────────────────────────────
 
-REPOSITORY = Path(__file__).resolve().parents[6]
+# The repository's root in a checkout (apps/ai-agent-service/src/ai_agent_service/pipeline/improve/cli.py). Inside the
+# agent's image the code sits at /app/service/ai_agent_service/..., fewer levels deep: there the root is "/", and only
+# the weekly round's evaluation (never the market commands) needs a checkout.
+_PARENTS = Path(__file__).resolve().parents
+REPOSITORY = _PARENTS[6] if len(_PARENTS) > 6 else _PARENTS[-1]
 
 
 def _label(scenarios: Path) -> str:
