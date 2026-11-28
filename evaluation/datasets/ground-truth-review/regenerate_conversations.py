@@ -1,6 +1,6 @@
 """Write the reference conversations again for the calls whose transcript no longer serves (spends model money).
 
-Run from the repository root, after build_dev_r4.py / build_test_r1.py and auto_verify.py:
+Run from the repository root, after build_dev_r4.py and auto_verify.py:
     python evaluation/datasets/ground-truth-review/regenerate_conversations.py --dataset dev --list
     python evaluation/datasets/ground-truth-review/regenerate_conversations.py --dataset dev --only SCN-GEN-0197__call_2
     python evaluation/datasets/ground-truth-review/regenerate_conversations.py --dataset dev
@@ -80,7 +80,7 @@ def clear_approvals(root: Path, ids: set[str]) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dataset", choices=("dev", "test"), required=True)
+    parser.add_argument("--dataset", choices=("dev",), required=True)
     parser.add_argument("--only", default="", help="comma-separated conversation ids (a trial before the cohort)")
     parser.add_argument("--list", action="store_true", help="print the chosen calls and stop (free)")
     args = parser.parse_args()

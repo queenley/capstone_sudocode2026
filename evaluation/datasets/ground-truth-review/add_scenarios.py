@@ -1,4 +1,4 @@
-"""Add newly generated scenarios to data/dev or data/test without replanning (and renumbering) the others.
+"""Add newly generated scenarios to data/dev without replanning (and renumbering) the others.
 
 New scenarios come from one persona planned alone, with ids after the dataset's (``run_all --only-persona
 <id> --id-start <n> --output evaluation/runs/<folder>``). This copies each scenario's files from that output into
@@ -41,7 +41,7 @@ def files_of(root: Path, scenario_id: str) -> list[Path]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--from", dest="source", required=True, type=Path, help="the generated output folder")
-    parser.add_argument("--dataset", required=True, choices=("dev", "test"))
+    parser.add_argument("--dataset", required=True, choices=("dev",))
     parser.add_argument("--only", nargs="+", required=True, help="scenario ids to add")
     parser.add_argument("--reason", required=True)
     parser.add_argument("--replace", action="store_true", help="overwrite ids added before (never a source scenario)")

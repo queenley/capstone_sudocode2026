@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--dataset", required=True, choices=("dev", "test"))
+    parser.add_argument("--dataset", required=True, choices=("dev",))
     parser.add_argument("--reviewer", required=True, help="who signs (a person)")
     parser.add_argument("--accept-suggestions", action="store_true",
                         help="take Claude's suggestion for every row left empty; recorded in the manifest")

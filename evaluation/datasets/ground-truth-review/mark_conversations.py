@@ -1,6 +1,6 @@
 """Mark the reference conversations that must not serve as examples, in <dataset>/review/needs_manual_review.csv.
 
-Run from the repository root after build_dev_r4.py / build_test_r1.py:
+Run from the repository root after build_dev_r4.py:
     python evaluation/datasets/ground-truth-review/mark_conversations.py
 
 The reference conversations (conversations/) are written by a model from the labels. Scoring does not read them, but
@@ -101,5 +101,5 @@ def mark(name: str) -> dict[str, int]:
 
 
 if __name__ == "__main__":
-    for dataset in ("dev", "test"):
+    for dataset in ("dev",):
         print(dataset, mark(dataset))

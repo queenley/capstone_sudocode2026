@@ -56,7 +56,7 @@ def source_tree(name: str, ref: str) -> Path:
 
 
 def install(out: Path, dest: Path) -> None:
-    """Replace the label folders of *dest* (data/dev, data/test) with the built ones; nothing else is touched.
+    """Replace the label folders of *dest* (data/dev) with the built ones; nothing else is touched.
 
     Except the spoken forms of calls whose audio was made again after a label revision (synthesize_scenario_audio
     --changed-only): such an asr_reference/<call>.json in *dest* covers other words than the built one (another

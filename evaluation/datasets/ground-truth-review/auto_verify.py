@@ -1,4 +1,4 @@
-"""Automatic checks on every call of data/dev or data/test, and the review sheet a person signs. Not a golden set.
+"""Automatic checks on every call of data/dev, and the review sheet a person signs. Not a golden set.
 
 Run from the repository root with evaluation/data-generation's venv, after the build scripts, mark_conversations.py
 and validate_rules (reports/validation.json on the current labels):
@@ -236,5 +236,5 @@ def run(name: str) -> dict[str, int]:
 
 
 if __name__ == "__main__":
-    for dataset in sys.argv[1:] or ("dev", "test"):
+    for dataset in sys.argv[1:] or ("dev",):
         print(dataset, run(dataset))
