@@ -131,3 +131,29 @@ def test_nothing_is_started_when_off(monkeypatch):
 
     asyncio.run(book())
     assert not gc._pending
+
+
+def test_without_workspace_the_event_still_goes_on_the_calendar_uninvited(configured, monkeypatch, caplog):
+    monkeypatch.setenv("GOOGLE_CALENDAR_ATTENDEES", "a@shop.vn")
+    responses = [_Response(403, text='{"error":{"errors":[{"reason":"forbiddenForServiceAccounts"}]}}'),
+                 _Response(200, {"id": "abc", "htmlLink": "https://calendar.google.com/x"})]
+    sent = []
+    monkeypatch.setattr(gc, "_token", lambda: "token")
+    monkeypatch.setattr("httpx.post", lambda url, **kw: sent.append(kw) or responses.pop(0))
+    assert gc.add_callback(BOOKED, customer_phone=None) == {"event_id": "abc", "html_link": "https://calendar.google.com/x"}
+    assert "attendees" in sent[0]["json"] and "attendees" not in sent[1]["json"]
+    assert sent[1]["params"] == {"sendUpdates": "none"}
+    assert "GOOGLE_CALENDAR_SUBJECT" in caplog.text
+
+
+@pytest.mark.parametrize("value", ["Khách hẹn gọi lại", "lich", "  "])
+def test_a_subject_that_is_not_an_email_is_ignored(monkeypatch, caplog, value):
+    monkeypatch.setenv("GOOGLE_CALENDAR_SUBJECT", value)
+    assert gc._subject() is None
+    if value.strip():
+        assert "not an e-mail address" in caplog.text
+
+
+def test_a_workspace_user_is_acted_as(monkeypatch):
+    monkeypatch.setenv("GOOGLE_CALENDAR_SUBJECT", "lich@shop.vn")
+    assert gc._subject() == "lich@shop.vn"

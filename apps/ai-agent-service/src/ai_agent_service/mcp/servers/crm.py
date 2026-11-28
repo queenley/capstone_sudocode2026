@@ -115,6 +115,15 @@ async def order_create(
         purchase_authorization: Signed consent supplied by the system; leave it out.
     """
     m = btc.mock()
+    if address:
+        from ...components import location
+
+        where = await asyncio.to_thread(location.lookup, address)
+        if where.get("found") and where.get("in_vietnam") is False:
+            # The shop delivers in Vietnam only (VC-01 has no zone abroad): no order to an address abroad.
+            raise ToolFailure("ADDRESS_ABROAD", where["reason"], retryable=False)
+        # "Thủ Đức" with its city named, so the organisers' delivery rule dates it as TP.HCM, not another province.
+        address = where.get("normalized_address") or address
     # order_group is the team's own: the organisers' mock does not take it (the guard reads it, section 4.4).
     result = await btc.call(
         "order.create", m.order_create, idempotency_key=idempotency_key,

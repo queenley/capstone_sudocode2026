@@ -138,8 +138,21 @@ def _credentials() -> Any:
         credentials = service_account.Credentials.from_service_account_file(
             os.environ["GOOGLE_CALENDAR_CREDENTIALS"].strip(), scopes=SCOPES)
     # Google Workspace only: act as this user (domain-wide delegation), which a service account needs to invite.
-    subject = os.environ.get("GOOGLE_CALENDAR_SUBJECT", "").strip()
+    subject = _subject()
     return credentials.with_subject(subject) if subject else credentials
+
+
+def _subject() -> str | None:
+    """GOOGLE_CALENDAR_SUBJECT when it is an e-mail address. Anything else (an event title typed there by mistake)
+    made Google refuse every token ("Invalid impersonation sub field"), so no call-back reached the calendar."""
+    subject = os.environ.get("GOOGLE_CALENDAR_SUBJECT", "").strip()
+    if not subject:
+        return None
+    if "@" not in subject or " " in subject:
+        logger.warning("GOOGLE_CALENDAR_SUBJECT is not an e-mail address; ignored. It names the Google Workspace "
+                       "user the service account acts as (domain-wide delegation), not the event's title")
+        return None
+    return subject
 
 
 def _token() -> str:
@@ -192,9 +205,17 @@ def add_callback(booked: Mapping[str, Any], *, customer_phone: str | None) -> di
             logger.info("Call-back %s already on the calendar", booked.get("callback_id"))
             return {"event_id": body["id"], "html_link": None}
         if response.status_code == 403 and "forbiddenForServiceAccounts" in response.text:
-            raise RuntimeError("a service account may invite attendees only when it acts as a Google Workspace "
-                               "user: set GOOGLE_CALENDAR_SUBJECT (domain-wide delegation), or empty "
-                               "GOOGLE_CALENDAR_ATTENDEES")
+            # A plain Google account (no Workspace user to act as) cannot invite: the event still goes on the
+            # calendar, whose owner and followers are reminded by their own calendar settings.
+            logger.warning("Call-back %s: a service account may invite attendees only when it acts as a Google "
+                           "Workspace user (GOOGLE_CALENDAR_SUBJECT); putting it on the calendar without inviting",
+                           booked.get("callback_id"))
+            body = {key: value for key, value in body.items() if key != "attendees"}
+            response = httpx.post(f"{API}/calendars/{quote(calendar_id, safe='')}/events", json=body,
+                                  params={"sendUpdates": "none"}, headers={"Authorization": f"Bearer {_token()}"},
+                                  timeout=TIMEOUT_SECONDS)
+            if response.status_code == 409:
+                return {"event_id": body["id"], "html_link": None}
         response.raise_for_status()
         event = response.json()
         logger.info("Call-back %s on the calendar as %s", booked.get("callback_id"), event.get("id"))

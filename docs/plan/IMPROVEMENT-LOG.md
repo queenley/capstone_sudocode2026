@@ -21,6 +21,38 @@ Loại: ... · Trạng thái: ... · Chỉ số: TSR / CCR / RQR / HR / latency 
 
 ## Các mục
 
+### 2026-11-28 · Địa điểm giao hàng theo VC-01, có lý do; từ chối địa chỉ ngoài Việt Nam; lịch Google Calendar
+
+Loại: tính năng và sửa lỗi (giao hàng, lịch gọi lại) · Trạng thái: đang đo · Chỉ số: TSR, HR (sai thời gian giao)
+
+- **Vấn đề:**
+  - Khách nói "giao ở Thủ Đức" thì agent không biết Thủ Đức thuộc TP.HCM.
+  - Hàm `_eta` của BTC chỉ dò chữ "hà nội", "hcm", "hồ chí minh" và "đà nẵng", nên tính Thủ Đức như tỉnh khác (4 ngày). Agent cũng không nói được vì sao giao mất ngần ấy ngày.
+  - Trên EKS, lịch hẹn gọi lại không lên Google Calendar.
+- **Bằng chứng:**
+  - `delivery_estimate("Thủ Đức")` trả 4 ngày, trong khi VC-01 quy định nội thành TP.HCM là 1–2 ngày.
+  - Log của container crm trên EKS: `Invalid impersonation "sub" field: Khách hẹn gọi lại`, nên CB0001 và CB0002 không lên lịch.
+- **Sửa:**
+  - Thêm `components/location.py`:
+    - Danh bạ offline theo VC-01: quận nội thành và ngoại thành của 3 thành phố, các tỉnh lân cận, Tây Nguyên, Tây Bắc, hải đảo, các tỉnh khác.
+    - Google Geocoding cho nơi lạ và nơi ở nước ngoài, chỉ khi có `GOOGLE_MAPS_API_KEY` và không chạy trên DB đánh giá.
+    - Nơi ở nước ngoài thì từ chối: `deliverable: false`.
+  - Thêm tool `location_lookup` (lane NEW và CONTINUITY).
+  - `delivery_estimate` trả thêm `zone`, `policy_days_range`, `reason` và `normalized_address` (đã thêm tên thành phố).
+  - `order_create` dùng địa chỉ đã thêm tên thành phố, và từ chối địa chỉ ngoài Việt Nam (`ADDRESS_ABROAD`).
+  - Skill: khách hỏi vì sao thì nói đúng `reason`; với nơi không rõ thì gọi `location_lookup` trước.
+  - Calendar:
+    - Bỏ qua `GOOGLE_CALENDAR_SUBJECT` không phải email.
+    - Tài khoản không phải Workspace không mời được người, nên vẫn tạo sự kiện nhưng bỏ phần mời.
+- **Đã kiểm:**
+  - `tests/agent/test_location.py`: 16 test, trong đó Thủ Đức được tính 2 ngày thay vì 4.
+  - `tests/agent/test_google_calendar.py`: 16 test.
+  - Bộ `tests/agent` không có lỗi mới. Các lỗi còn lại là ASR và giọng nói thiếu gói `filelock`, `soxr` trên Windows, cộng `test_cache_and_strict_tools`; tất cả đều lỗi y hệt trên HEAD.
+- **Số đo:** chưa đo.
+- **Còn lại:**
+  - Sửa `GOOGLE_CALENDAR_SUBJECT` trong secret (để trống nếu dùng Gmail thường), thêm `GOOGLE_MAPS_API_KEY`, rồi deploy.
+  - VC-01 dùng tên tỉnh trước đợt sáp nhập năm 2025. Tỉnh mới mà Google trả về được xếp vào nhóm "tỉnh thành khác".
+
 ### 2026-11-28 · Gợi ý copilot cho câu khách đang chờ khi nhân viên nhận cuộc
 
 Loại: sửa lỗi và tính năng (copilot, trang bán hàng) · Trạng thái: đang đo · Chỉ số: tỉ lệ dùng gợi ý (used/edited/own), thời gian tới câu trả lời đầu của nhân viên

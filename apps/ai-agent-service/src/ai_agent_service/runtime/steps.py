@@ -36,6 +36,7 @@ LABELS = {
     "pricing_get_quote": "Đang lấy giá và khuyến mãi",
     "pricing_quote_order": "Đang tính giá đơn hàng",
     "delivery_estimate": "Đang ước tính thời gian giao",
+    "location_lookup": "Đang tra địa điểm giao",
     "kb_search": "Đang tra chính sách cửa hàng",
     "kb_upsert": "Đang cập nhật ghi chú",
     "crm_get_customer": "Đang xem thông tin khách hàng",

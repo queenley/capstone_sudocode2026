@@ -170,19 +170,58 @@ async def pricing_quote_order(
     )
 
 
+@server.tool(roles=READERS, name="location_lookup")
+async def location_lookup(place: str) -> dict[str, Any]:
+    """Which city or province a place is in, and its delivery zone under the shop's policy (VC-01), with the reason.
+
+    Use it when the customer names a district, ward or town without its city ("Thủ Đức", "Dĩ An", "Phú Quốc"), a
+    place you do not know, or one that may be abroad, or asks why delivery takes that long. Tell the customer the
+    reason as it is given. ``in_vietnam`` false: the policy has no zone for it, so give no delivery time. Not found:
+    ask the customer for the province or city.
+
+    Args:
+        place: The place or address the customer gave, as they said it.
+    """
+    import asyncio
+
+    from ...components import location
+
+    return await asyncio.to_thread(location.lookup, place)
+
+
 @server.tool(roles=READERS, name="delivery_estimate")
 async def delivery_estimate(address: str | None = None, on: str | None = None) -> dict[str, Any]:
-    """How many working days delivery takes for an order placed today, and the date it arrives.
+    """How many working days delivery takes for an order placed today, the date it arrives, and why.
 
     Sundays and the shop's holidays are not delivery days. Without an
     address the area decides, so the answer gives each area and no single
-    figure: ask for the address, or tell the customer both.
+    figure: ask for the address, or tell the customer both. With one, the
+    place is resolved to its city or province first ("Thủ Đức" is in TP.HCM),
+    and ``reason`` says which zone of the policy it is in: tell it to the
+    customer when they ask why. Pass ``normalized_address`` to order_create.
 
     Args:
         address: The delivery address the customer gave, when known.
         on: The day of the call, YYYY-MM-DD. Set by the system; leave it out.
     """
-    return btc.delivery_estimate(address, on or btc.reference_date())
+    import asyncio
+
+    from ...components import location
+
+    if not address:
+        return btc.delivery_estimate(address, on or btc.reference_date())
+    where = await asyncio.to_thread(location.lookup, address)
+    if where.get("found") and where.get("in_vietnam") is False:
+        # Abroad: VC-01 has no zone for it, so no date is promised.
+        return {"address_known": True, "delivery_days": None, "estimated_delivery": None, "in_vietnam": False,
+                "country": where.get("country"), "reason": where["reason"]}
+    dated = where.get("normalized_address") or address
+    result = btc.delivery_estimate(dated, on or btc.reference_date())
+    if where.get("found"):
+        result = {**result, "zone": where["zone"], "policy_days_range": where["delivery_days_range"],
+                  "city_or_province": where.get("city") or where.get("province"), "reason": where["reason"],
+                  "bulky_goods_ok": where["bulky_goods_ok"], "normalized_address": dated}
+    return result
 
 
 if __name__ == "__main__":

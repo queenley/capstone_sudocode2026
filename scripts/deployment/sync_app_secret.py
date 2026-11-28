@@ -32,6 +32,7 @@ KEYS = {
     "BANK_ACCOUNT_NO": "payments",
     "BANK_ACCOUNT_NAME": "payments",
     # Call-backs on Google Calendar (apps/ai-agent-service/src/ai_agent_service/runtime/google_calendar.py).
+    "GOOGLE_MAPS_API_KEY": "maps",
     "GOOGLE_CALENDAR_ID": "calendar",
     "GOOGLE_CALENDAR_CREDENTIALS_JSON": "calendar",
     "GOOGLE_CALENDAR_SLOT_MINUTES": "calendar",

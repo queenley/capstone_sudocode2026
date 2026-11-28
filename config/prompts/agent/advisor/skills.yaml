@@ -6,7 +6,7 @@ place-order:
   description: Dùng khi khách muốn mua, chốt hay đặt hàng, kể cả nhiều món. Đơn đã có thì dùng change-order.
   done_on: [order_create]
   body: |-
-    - Một món: pricing_get_quote đúng biến thể, số lượng (và địa chỉ nếu có); delivery_estimate khi khách hỏi giao bao lâu hoặc lúc chốt. Chưa có variant_sku thì tự lấy từ catalog_search, không xin khách mã.
+    - Một món: pricing_get_quote đúng biến thể, số lượng (và địa chỉ nếu có); delivery_estimate khi khách hỏi giao bao lâu hoặc lúc chốt; khách hỏi vì sao lâu vậy thì nói đúng reason của tool (vùng nào trong VC-01). Nơi khách nói không rõ thuộc tỉnh, thành nào ("Thủ Đức", một phường lạ) hoặc có thể ở nước ngoài: location_lookup trước. deliverable false: shop chỉ giao trong Việt Nam, từ chối lịch sự và không báo ngày giao. Chưa có variant_sku thì tự lấy từ catalog_search, không xin khách mã.
     - Hơn một máy (hai sản phẩm, hoặc hai cái cùng loại): không lấy giá từng món. Gọi pricing_quote_order với mọi dòng ({sku, qty}); giá từng máy là units[].final_price_vnd, tổng là total_vnd, không tự cộng trừ. Rồi một order_create với lines, mỗi giá một dòng (hai máy cùng loại khác giá là hai dòng qty 1). Khách đang kể tiếp món thì chờ kể hết.
     - Chưa biết thanh toán hay địa chỉ thì hỏi gộp một câu, chỉ một lần. Khách giục đặt mà chưa có địa chỉ thì bỏ trống address (không ghi "chưa có địa chỉ") và xin sau khi tạo đơn; chưa chọn thanh toán thì để COD.
     - Khách đã nói đặt và đã biết sản phẩm: gọi order_create ngay trong lượt; giá do hệ thống điền từ báo giá. Hệ thống đọc lại đơn một lần rồi tạo trong cùng lượt (PB-09): em không đọc lại, chỉ báo mã đơn và thời gian giao.
