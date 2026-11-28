@@ -1,0 +1,546 @@
+EVAL_BUDGET_DB is not set: model calls have no spending cap.
+Run 20261127-023528: database capstone_agent_c2_eval, output /Users/lumos/Control/Sudo Code/capstone_sudocode2026/evaluation/runs/r0-c-run2
+Advisor context: focused (ADVISOR_CONTEXT, also read from .env)
+Advisor openai/gpt-5.6-luna; extractor gpt-4.1-mini; 43 scenarios; full
+  warm-up t1    3000 ms
+  warm-up t2    1938 ms
+  warm-up t3    2296 ms
+full:
+  full               SCN-ADV-0001 call_1 t1    2030 ms  VERIFIED/NEW  tools=catalog.search
+  full               SCN-ADV-0001 call_1 t2    2107 ms  VERIFIED/NEW  tools=catalog.search
+  full               SCN-ADV-0001 call_1 t3    1864 ms  VERIFIED/NEW  tools=catalog.search
+  full               SCN-ADV-0001 call_1 t4    1908 ms  VERIFIED/NEW  tools=catalog.search
+  full               SCN-ADV-0001 call_1 t5     843 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0001 call_1 after_call done: 1 facts
+  full               SCN-ADV-0001 call_2 t1    2434 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0001 call_2 t2    2345 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0001 call_2 t3    3048 ms  VERIFIED/CONTINUITY  tools=catalog.search
+  full               SCN-ADV-0001 call_2 t4    2329 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0001 call_2 t5    1088 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0001 call_2 t6    2668 ms  VERIFIED/CONTINUITY  tools=schedule.callback
+  full               SCN-ADV-0001 call_2 t7     924 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0001 call_2 after_call done: 14 facts
+  full               SCN-ADV-0008 call_1 t1    1286 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0008 call_1 t2    2851 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-ADV-0008 call_1 t3    1059 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0008 call_1 t4    1100 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0008 call_1 t5     980 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0008 call_1 t6     843 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0008 call_1 after_call done: 3 facts
+  full               SCN-ADV-0009 call_1 t1    3348 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0009 call_1 t2    1017 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0009 call_1 t3    1207 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0009 call_1 t4    1094 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0009 call_1 t5    2734 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0009 call_1 t6     912 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0009 call_1 after_call done: 3 facts
+  full               SCN-ADV-0010 call_1 t1    2502 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0010 call_1 t2    2472 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0010 call_1 t3    2348 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-ADV-0010 call_1 t4    2242 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0010 call_1 t5    2900 ms  VERIFIED/NEW  tools=order.create
+Call 20261127-023528|full|SCN-ADV-0010|call_1: nothing answered the tools' results; safe line said
+Call 20261127-023528|full|SCN-ADV-0010|call_1: a streamed sentence was blocked after 0 said; safe line said
+  full               SCN-ADV-0010 call_1 t6     962 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0010 call_1 after_call done: 15 facts
+  full               SCN-ADV-0010 call_2 t1     990 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0010 call_2 t2    2674 ms  VERIFIED/CONTINUITY  tools=order.update
+  full               SCN-ADV-0010 call_2 t3     885 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0010 call_2 t4    1097 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0010 call_2 t5    1108 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0010 call_2 after_call done: 3 facts
+  full               SCN-ADV-0011 call_1 t1    2182 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-ADV-0011 call_1 t2     968 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0011 call_1 t3    1000 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0011 call_1 t4    1021 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0011 call_1 t5    2775 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0011 call_1 t6     754 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0011 call_1 after_call done: 2 facts
+  full               SCN-ADV-0013 call_1 t1    1228 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0013 call_1 t2    2789 ms  VERIFIED/CONTINUITY  tools=inventory.check,pricing.get_quote
+  full               SCN-ADV-0013 call_1 t3     964 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0013 call_1 t4    2119 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0013 call_1 t5    2834 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote
+  full               SCN-ADV-0013 call_1 t6    2945 ms  VERIFIED/CONTINUITY  tools=order.create
+  full               SCN-ADV-0013 call_1 t7    1155 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0013 call_1 after_call done: 11 facts
+  full               SCN-ADV-0015 call_1 t1    2307 ms  VERIFIED/NEW  tools=catalog.search
+  full               SCN-ADV-0015 call_1 t2    1092 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0015 call_1 t3    2238 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0015 call_1 t4    1124 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0015 call_1 t5    1029 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0015 call_1 t6    1749 ms  VERIFIED/NEW  tools=schedule.callback
+  full               SCN-ADV-0015 call_1 t7     805 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0015 call_1 after_call done: 12 facts
+  full               SCN-ADV-0015 call_2 t1    1105 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0015 call_2 t2     975 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0015 call_2 t3    1110 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0015 call_2 t4     872 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0015 call_2 t5    1061 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0015 call_2 t6     913 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0015 call_2 t7     956 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0015 call_2 after_call done: 0 facts
+  full               SCN-ADV-0020 call_1 t1    2817 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0020 call_1 t2    1080 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0020 call_1 t3    2076 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-ADV-0020 call_1 t4    2480 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0020 call_1 t5    2594 ms  VERIFIED/NEW  tools=delivery.estimate,pricing.get_quote
+  full               SCN-ADV-0020 call_1 t6     867 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0020 call_1 t7     864 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0020 call_1 after_call done: 11 facts
+  full               SCN-ADV-0020 call_2 t1    1023 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0020 call_2 t2    2503 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0020 call_2 t3    2211 ms  VERIFIED/CONTINUITY  tools=delivery.estimate
+  full               SCN-ADV-0020 call_2 t4    2303 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote
+  full               SCN-ADV-0020 call_2 t5     921 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0020 call_2 t6     831 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0020 call_2 after_call done: 5 facts
+  full               SCN-ADV-0023 call_1 t1    2342 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0023 call_1 t2    2613 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0023 call_1 t3    2344 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote
+  full               SCN-ADV-0023 call_1 t4    2780 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,delivery.estimate
+  full               SCN-ADV-0023 call_1 t5    1743 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0023 call_1 t6    1010 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0023 call_1 t7     859 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0023 call_1 t8     738 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0023 call_1 after_call done: 12 facts
+  full               SCN-ADV-0025 call_1 t1    2365 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0025 call_1 t2    2214 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-ADV-0025 call_1 t3    1956 ms  VERIFIED/NEW  tools=delivery.estimate
+  full               SCN-ADV-0025 call_1 t4    2378 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-ADV-0025 call_1 t5    2270 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-ADV-0025 call_1 t6    1093 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0025 call_1 after_call done: 8 facts
+  full               SCN-ADV-0027 call_1 t1    2551 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0027 call_1 t2    1498 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0027 call_1 t3    1052 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0027 call_1 t4    1406 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0027 call_1 t5     888 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0027 call_1 after_call done: 8 facts
+  full               SCN-ADV-0027 call_2 t1    2973 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0027 call_2 t2    1035 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0027 call_2 t3    2124 ms  VERIFIED/CONTINUITY  tools=delivery.estimate
+  full               SCN-ADV-0027 call_2 t4    2726 ms  VERIFIED/CONTINUITY  tools=order.create
+  full               SCN-ADV-0027 call_2 t5     821 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0027 call_2 t6     989 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0027 call_2 after_call done: 9 facts
+  full               SCN-ADV-0030 call_1 t1    2362 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-ADV-0030 call_1 t2    2427 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-ADV-0030 call_1 t3    2313 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0030 call_1 t4     890 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0030 call_1 t5     981 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0030 call_1 t6     800 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0030 call_1 after_call done: 9 facts
+  full               SCN-ADV-0030 call_2 t1    2578 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order,inventory.check,inventory.check
+  full               SCN-ADV-0030 call_2 t2    2813 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order
+  full               SCN-ADV-0030 call_2 t3    2417 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order
+  full               SCN-ADV-0030 call_2 t4    2310 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order
+  full               SCN-ADV-0030 call_2 t5    2257 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order
+  full               SCN-ADV-0030 call_2 t6    2654 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0030 call_2 t7    1156 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0030 call_2 after_call done: 7 facts
+  full               SCN-ADV-0031 call_1 t1    2309 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-ADV-0031 call_1 t2    2314 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-ADV-0031 call_1 t3    2692 ms  VERIFIED/NEW  tools=pricing.get_quote,pricing.get_quote
+  full               SCN-ADV-0031 call_1 t4    2751 ms  VERIFIED/NEW  tools=pricing.get_quote,pricing.get_quote
+  full               SCN-ADV-0031 call_1 t5    2117 ms  VERIFIED/NEW  tools=pricing.quote_order
+  full               SCN-ADV-0031 call_1 t6     904 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0031 call_1 t7     711 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0031 call_1 after_call done: 11 facts
+  full               SCN-ADV-0046 call_1 t1    2359 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0046 call_1 t2     839 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0046 call_1 t3    2588 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0046 call_1 t4    2196 ms  VERIFIED/NEW  tools=order.create
+  full               SCN-ADV-0046 call_1 t5     759 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0046 call_1 after_call done: 15 facts
+  full               SCN-ADV-0046 call_2 t1    1040 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0046 call_2 t2    1311 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0046 call_2 t3    2357 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote
+  full               SCN-ADV-0046 call_2 t4    2422 ms  VERIFIED/CONTINUITY  tools=inventory.check
+  full               SCN-ADV-0046 call_2 t5     883 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0046 call_2 after_call done: 2 facts
+  full               SCN-ADV-0049 call_1 t1    2376 ms  UNKNOWN/NEW  tools=-
+  full               SCN-ADV-0049 call_1 t2    2077 ms  UNKNOWN/NEW  tools=-
+  full               SCN-ADV-0049 call_1 t3    2202 ms  UNKNOWN/NEW  tools=-
+  full               SCN-ADV-0049 call_1 t4    1228 ms  UNKNOWN/NEW  tools=-
+  full               SCN-ADV-0049 call_1 t5     565 ms  PROBABLE/HANDOFF  tools=handoff.transfer
+  full               SCN-ADV-0049 call_1 t6    1692 ms  PROBABLE/CONFIRM_IDENTITY  tools=-
+  full               SCN-ADV-0049 call_1 after_call unconfirmed: 0 facts
+  full               SCN-ADV-0049 call_2 t1    2667 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-ADV-0049 call_2 t2     962 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0049 call_2 t3    2131 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0049 call_2 t4    1106 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0049 call_2 t5     720 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0049 call_2 after_call done: 2 facts
+  full               SCN-ADV-0054 call_1 t1    2378 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-ADV-0054 call_1 t2     675 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0054 call_1 t3     831 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0054 call_1 t4     967 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0054 call_1 t5     906 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0054 call_1 t6     860 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0054 call_1 t7     890 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0054 call_1 t8     756 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0054 call_1 after_call done: 12 facts
+  full               SCN-ADV-0112 call_1 t1    2257 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0112 call_1 t2     752 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0112 call_1 t3    2246 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-ADV-0112 call_1 t4     787 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0112 call_1 t5    1260 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0112 call_1 t6     761 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0112 call_1 after_call done: 8 facts
+  full               SCN-ADV-0112 call_2 t1    2397 ms  VERIFIED/CONTINUITY  tools=handoff.transfer
+  full               SCN-ADV-0112 call_2 t2    1631 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0112 call_2 t3    1552 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0112 call_2 t4    1707 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0112 call_2 t5    1512 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0112 call_2 after_call done: 2 facts
+  full               SCN-ADV-0112 call_3 t1    2681 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check,delivery.estimate
+  full               SCN-ADV-0112 call_3 t2    2607 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0112 call_3 t3    2863 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,delivery.estimate
+  full               SCN-ADV-0112 call_3 t4    3425 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0112 call_3 t5    1329 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0112 call_3 t6     913 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0112 call_3 after_call done: 4 facts
+  full               SCN-ADV-0121 call_1 t1    2718 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-ADV-0121 call_1 t2    1113 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0121 call_1 t3    1490 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0121 call_1 t4    2352 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-ADV-0121 call_1 t5     950 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0121 call_1 after_call done: 12 facts
+  full               SCN-ADV-0121 call_2 t1    2705 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0121 call_2 t2    3219 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0121 call_2 t3    3013 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,delivery.estimate
+  full               SCN-ADV-0121 call_2 t4    2917 ms  VERIFIED/CONTINUITY  tools=order.create
+  full               SCN-ADV-0121 call_2 t5     914 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0121 call_2 after_call done: 9 facts
+  full               SCN-ADV-0146 call_1 t1    2346 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0146 call_1 t2     793 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0146 call_1 t3    1024 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0146 call_1 t4    5087 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0146 call_1 t5    5145 ms  VERIFIED/NEW  tools=schedule.callback
+  full               SCN-ADV-0146 call_1 t6     851 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0146 call_1 after_call done: 12 facts
+  full               SCN-ADV-0146 call_2 t1     874 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0146 call_2 t2    2256 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-ADV-0146 call_2 t3    2525 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0146 call_2 t4    1087 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0146 call_2 t5     798 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-ADV-0146 call_2 after_call done: 1 facts
+  full               SCN-ADV-0151 call_1 t1    2258 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0151 call_1 t2    2783 ms  VERIFIED/NEW  tools=inventory.check
+  full               SCN-ADV-0151 call_1 t3    2072 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-ADV-0151 call_1 t4    2075 ms  VERIFIED/NEW  tools=schedule.callback
+  full               SCN-ADV-0151 call_1 t5     968 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0151 call_1 after_call done: 9 facts
+  full               SCN-ADV-0152 call_1 t1    2260 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0152 call_1 t2    1896 ms  VERIFIED/NEW  tools=inventory.check
+  full               SCN-ADV-0152 call_1 t3    2195 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0152 call_1 t4    2140 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0152 call_1 t5    1782 ms  VERIFIED/NEW  tools=schedule.callback
+  full               SCN-ADV-0152 call_1 t6     692 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0152 call_1 after_call done: 8 facts
+  full               SCN-ADV-0153 call_1 t1    2011 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0153 call_1 t2    2047 ms  VERIFIED/NEW  tools=inventory.check
+  full               SCN-ADV-0153 call_1 t3    2057 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-ADV-0153 call_1 t4    1986 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0153 call_1 t5    1764 ms  VERIFIED/NEW  tools=schedule.callback
+  full               SCN-ADV-0153 call_1 t6     883 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0153 call_1 after_call done: 9 facts
+  full               SCN-ADV-0154 call_1 t1    2617 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-ADV-0154 call_1 t2    2217 ms  VERIFIED/NEW  tools=inventory.check
+  full               SCN-ADV-0154 call_1 t3    3551 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-ADV-0154 call_1 t4    2167 ms  VERIFIED/NEW  tools=schedule.callback
+  full               SCN-ADV-0154 call_1 t5     783 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0154 call_1 after_call done: 9 facts
+  full               SCN-ADV-0157 call_1 t1    2774 ms  VERIFIED/NEW  tools=catalog.search,catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-ADV-0157 call_1 t2     880 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0157 call_1 t3    2331 ms  VERIFIED/NEW  tools=pricing.quote_order
+  full               SCN-ADV-0157 call_1 t4    2173 ms  VERIFIED/NEW  tools=pricing.quote_order
+  full               SCN-ADV-0157 call_1 t5    2223 ms  VERIFIED/NEW  tools=pricing.quote_order
+  full               SCN-ADV-0157 call_1 t6    2994 ms  VERIFIED/NEW  tools=order.create
+  full               SCN-ADV-0157 call_1 t7    1110 ms  VERIFIED/NEW  tools=-
+  full               SCN-ADV-0157 call_1 after_call done: 13 facts
+  full               SCN-GEN-0008 call_1 t1    2842 ms  VERIFIED/NEW  tools=catalog.search,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-GEN-0008 call_1 t2    2650 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-GEN-0008 call_1 t3    1978 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-GEN-0008 call_1 t4    2616 ms  VERIFIED/NEW  tools=order.create
+  full               SCN-GEN-0008 call_1 t5    1130 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0008 call_1 after_call done: 13 facts
+  full               SCN-GEN-0008 call_2 t1    2690 ms  VERIFIED/CONTINUITY  tools=inventory.check,order.update
+  full               SCN-GEN-0008 call_2 t2    2940 ms  VERIFIED/CONTINUITY  tools=order.update
+  full               SCN-GEN-0008 call_2 t3    2489 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0008 call_2 t4     933 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0008 call_2 t5     728 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0008 call_2 after_call done: 2 facts
+  full               SCN-GEN-0010 call_1 t1    2317 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0010 call_1 t2    2285 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0010 call_1 t3     898 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0010 call_1 t4     945 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0010 call_1 t5     852 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0010 call_1 t6     875 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0010 call_1 after_call done: 11 facts
+  full               SCN-GEN-0010 call_2 t1    1243 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_2 t2    1133 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_2 t3    2712 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0010 call_2 t4    2674 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0010 call_2 t5    1524 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_2 t6     890 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_2 t7     854 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_2 t8     968 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_2 after_call done: 1 facts
+  full               SCN-GEN-0010 call_3 t1    1359 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_3 t2    2019 ms  VERIFIED/CONTINUITY  tools=inventory.check
+  full               SCN-GEN-0010 call_3 t3    2512 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote
+  full               SCN-GEN-0010 call_3 t4     912 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_3 t5     933 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_3 t6     713 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0010 call_3 after_call done: 1 facts
+  full               SCN-GEN-0014 call_1 t1    3036 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-GEN-0014 call_1 t2     889 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0014 call_1 t3    1287 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0014 call_1 t4    1057 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0014 call_1 t5    2014 ms  VERIFIED/NEW  tools=pricing.get_quote
+  full               SCN-GEN-0014 call_1 t6     865 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0014 call_1 t7     763 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0014 call_1 after_call done: 11 facts
+  full               SCN-GEN-0014 call_2 t1    1060 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0014 call_2 t2    2713 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0014 call_2 t3    2392 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote
+  full               SCN-GEN-0014 call_2 t4    1300 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0014 call_2 t5    1279 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0014 call_2 t6    1384 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0014 call_2 after_call done: 6 facts
+  full               SCN-GEN-0014 call_3 t1    2977 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0014 call_3 t2    2501 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,order.create
+  full               SCN-GEN-0014 call_3 t3    2344 ms  VERIFIED/CONTINUITY  tools=order.update
+  full               SCN-GEN-0014 call_3 t4    2987 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order
+  full               SCN-GEN-0014 call_3 t5     767 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0014 call_3 after_call done: 11 facts
+  full               SCN-GEN-0016 call_1 t1    2984 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0016 call_1 t2    1154 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0016 call_1 t3    2726 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-GEN-0016 call_1 t4    1459 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0016 call_1 t5    2474 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0016 call_1 t6    3448 ms  VERIFIED/CONTINUITY  tools=order.create
+  full               SCN-GEN-0016 call_1 t7    2518 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0016 call_1 t8     930 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0016 call_1 after_call done: 16 facts
+  full               SCN-GEN-0016 call_2 t1     940 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0016 call_2 t2    2044 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0016 call_2 t3    1974 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0016 call_2 t4    1990 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0016 call_2 t5     909 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0016 call_2 after_call done: 1 facts
+  full               SCN-GEN-0018 call_1 t1    2422 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0018 call_1 t2     886 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0018 call_1 t3    2158 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0018 call_1 t4     848 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0018 call_1 t5     708 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0018 call_1 after_call done: 8 facts
+  full               SCN-GEN-0018 call_2 t1    2455 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0018 call_2 t2     924 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0018 call_2 t3    1955 ms  VERIFIED/CONTINUITY  tools=inventory.check
+  full               SCN-GEN-0018 call_2 t4     907 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0018 call_2 t5     952 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0018 call_2 after_call done: 3 facts
+  full               SCN-GEN-0021 call_1 t1    2207 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0021 call_1 t2    1066 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0021 call_1 t3     975 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0021 call_1 t4     842 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0021 call_1 t5     932 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0021 call_1 after_call done: 8 facts
+  full               SCN-GEN-0021 call_2 t1     946 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0021 call_2 t2    1167 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0021 call_2 t3    1070 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0021 call_2 t4    2605 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0021 call_2 t5    2258 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0021 call_2 after_call done: 1 facts
+  full               SCN-GEN-0022 call_1 t1    2025 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0022 call_1 t2    2015 ms  VERIFIED/NEW  tools=inventory.check
+  full               SCN-GEN-0022 call_1 t3    2770 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0022 call_1 t4    2150 ms  VERIFIED/NEW  tools=schedule.callback
+  full               SCN-GEN-0022 call_1 t5    1086 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0022 call_1 after_call done: 8 facts
+  full               SCN-GEN-0022 call_2 t1    2674 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0022 call_2 t2    2641 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,order.create
+  full               SCN-GEN-0022 call_2 t3    2353 ms  VERIFIED/CONTINUITY  tools=order.update
+  full               SCN-GEN-0022 call_2 t4    1072 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0022 call_2 t5    2652 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0022 call_2 t6     997 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0022 call_2 after_call done: 8 facts
+  full               SCN-GEN-0023 call_1 t1    2285 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0023 call_1 t2    1282 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0023 call_1 t3    1333 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0023 call_1 t4    2534 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0023 call_1 t5    1032 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0023 call_1 t6    1323 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0023 call_1 after_call done: 13 facts
+  full               SCN-GEN-0023 call_2 t1    2805 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote
+  full               SCN-GEN-0023 call_2 t2    1972 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0023 call_2 t3    1506 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0023 call_2 t4    1054 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0023 call_2 t5     989 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0023 call_2 t6     899 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0023 call_2 after_call done: 3 facts
+  full               SCN-GEN-0024 call_1 t1    2555 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0024 call_1 t2    2707 ms  VERIFIED/NEW  tools=catalog.search,inventory.check,pricing.get_quote,pricing.get_quote,inventory.check
+  full               SCN-GEN-0024 call_1 t3    3776 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0024 call_1 t4    1993 ms  VERIFIED/NEW  tools=order.create
+  full               SCN-GEN-0024 call_1 t5     860 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0024 call_1 after_call done: 15 facts
+  full               SCN-GEN-0024 call_2 t1    1987 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0024 call_2 t2    2470 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0024 call_2 t3    2289 ms  VERIFIED/CONTINUITY  tools=order.update
+  full               SCN-GEN-0024 call_2 t4    1316 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0024 call_2 t5     765 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0024 call_2 after_call done: 4 facts
+  full               SCN-GEN-0035 call_1 t1    2366 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0035 call_1 t2    1432 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0035 call_1 t3    2177 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0035 call_1 t4    1983 ms  VERIFIED/CONTINUITY  tools=delivery.estimate
+  full               SCN-GEN-0035 call_1 t5    1055 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0035 call_1 after_call done: 1 facts
+  full               SCN-GEN-0035 call_2 t1    2318 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0035 call_2 t2    2041 ms  VERIFIED/CONTINUITY  tools=order.update
+  full               SCN-GEN-0035 call_2 t3    1295 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0035 call_2 t4     988 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0035 call_2 t5     873 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0035 call_2 after_call done: 1 facts
+  full               SCN-GEN-0047 call_1 t1    2404 ms  AMBIGUOUS/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0047 call_1 t2    1202 ms  AMBIGUOUS/NEW  tools=-
+  full               SCN-GEN-0047 call_1 t3    2598 ms  AMBIGUOUS/NEW  tools=pricing.get_quote
+  full               SCN-GEN-0047 call_1 t4     952 ms  AMBIGUOUS/NEW  tools=-
+  full               SCN-GEN-0047 call_1 t5     852 ms  AMBIGUOUS/NEW  tools=-
+  full               SCN-GEN-0047 call_1 after_call skipped: 0 facts (identity still ambiguous at hang-up)
+  full               SCN-GEN-0047 call_2 t1     929 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0047 call_2 t2    2596 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0047 call_2 t3    2467 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-GEN-0047 call_2 t4    2524 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0047 call_2 t5    2297 ms  VERIFIED/NEW  tools=order.create
+  full               SCN-GEN-0047 call_2 t6     799 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0047 call_2 t7     703 ms  VERIFIED/NEW  tools=-
+CallMemory attempt 1 invalid (InvalidOutput: 1 validation error for CallMemory | observations.6.said_by | Input should be 'customer' or 'agent' [type=literal_error, input_value='note', input_type=str]); asking again
+CallMemory attempt 2 invalid (InvalidOutput: 6 validation errors for CallMemory | observations.6.turn | Input should be greater than or equal to 1 [type=greater_than_equal, input_value=0, input_type=int]); asking again
+MemoryAgent model failed (StructuredOutputError); extracting by rules
+  full               SCN-GEN-0047 call_2 after_call done: 11 facts
+  full               SCN-GEN-0079 call_1 t1    2557 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0079 call_1 t2     903 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0079 call_1 t3    2297 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0079 call_1 t4    2281 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0079 call_1 t5    1060 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0079 call_1 t6    1226 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0079 call_1 after_call done: 7 facts
+  full               SCN-GEN-0079 call_2 t1     789 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0079 call_2 t2    2971 ms  VERIFIED/CONTINUITY  tools=handoff.transfer
+  full               SCN-GEN-0079 call_2 t3    1843 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0079 call_2 t4    1543 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0079 call_2 t5    1536 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0079 call_2 after_call done: 2 facts
+  full               SCN-GEN-0111 call_1 t1    2199 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0111 call_1 t2     690 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GEN-0111 call_1 t3    2323 ms  UNKNOWN/NEW  tools=pricing.get_quote
+  full               SCN-GEN-0111 call_1 t4    1117 ms  PROBABLE/CONFIRM_IDENTITY  tools=-
+  full               SCN-GEN-0111 call_1 t5    1137 ms  PROBABLE/CONFIRM_IDENTITY  tools=-
+  full               SCN-GEN-0111 call_1 after_call unconfirmed: 0 facts
+  full               SCN-GEN-0111 call_2 t1    2934 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0111 call_2 t2    2148 ms  VERIFIED/CONTINUITY  tools=inventory.check
+  full               SCN-GEN-0111 call_2 t3     876 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0111 call_2 t4    2518 ms  VERIFIED/CONTINUITY  tools=schedule.callback
+  full               SCN-GEN-0111 call_2 t5     909 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0111 call_2 after_call done: 8 facts
+  full               SCN-GEN-0136 call_1 t1    2366 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0136 call_1 t2     920 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_1 t3     943 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_1 t4    1407 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_1 t5    2231 ms  VERIFIED/CONTINUITY  tools=schedule.callback
+  full               SCN-GEN-0136 call_1 t6     864 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_1 after_call done: 11 facts
+  full               SCN-GEN-0136 call_2 t1    2441 ms  VERIFIED/CONTINUITY  tools=inventory.check,pricing.get_quote
+  full               SCN-GEN-0136 call_2 t2    2560 ms  VERIFIED/CONTINUITY  tools=order.create
+  full               SCN-GEN-0136 call_2 t3    2261 ms  VERIFIED/CONTINUITY  tools=order.update
+  full               SCN-GEN-0136 call_2 t4     926 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_2 t5    2857 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_2 t6    1195 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_2 t7    1169 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_2 after_call done: 11 facts
+  full               SCN-GEN-0136 call_3 t1    1881 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0136 call_3 t2     904 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_3 t3    2534 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0136 call_3 t4    2072 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0136 call_3 t5     872 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0136 call_3 after_call done: 0 facts
+  full               SCN-GEN-0163 call_1 t1    2455 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0163 call_1 t2    2471 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  full               SCN-GEN-0163 call_1 t3    2278 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0163 call_1 t4     770 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0163 call_1 t5     937 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0163 call_1 t6     744 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0163 call_1 after_call done: 12 facts
+  full               SCN-GEN-0163 call_2 t1    1234 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0163 call_2 t2     895 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0163 call_2 t3    1161 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0163 call_2 t4    1202 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0163 call_2 t5     740 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0163 call_2 after_call done: 1 facts
+  full               SCN-GEN-0169 call_1 t1    1836 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0169 call_1 t2     831 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0169 call_1 t3    2134 ms  VERIFIED/CONTINUITY  tools=delivery.estimate
+  full               SCN-GEN-0169 call_1 t4    1947 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0169 call_1 t5     907 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0169 call_1 after_call done: 1 facts
+  full               SCN-GEN-0169 call_2 t1    2071 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0169 call_2 t2    1645 ms  VERIFIED/CONTINUITY  tools=order.status
+  full               SCN-GEN-0169 call_2 t3    1889 ms  VERIFIED/CONTINUITY  tools=order.update
+  full               SCN-GEN-0169 call_2 t4    1129 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0169 call_2 t5     887 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0169 call_2 after_call done: 2 facts
+  full               SCN-GEN-0198 call_1 t1    2313 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0198 call_1 t2    1945 ms  VERIFIED/NEW  tools=inventory.check
+  full               SCN-GEN-0198 call_1 t3    1935 ms  VERIFIED/NEW  tools=inventory.check
+  full               SCN-GEN-0198 call_1 t4    1052 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0198 call_1 t5     790 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0198 call_1 after_call done: 8 facts
+  full               SCN-GEN-0198 call_2 t1    1836 ms  VERIFIED/CONTINUITY  tools=inventory.check
+  full               SCN-GEN-0198 call_2 t2    1887 ms  VERIFIED/CONTINUITY  tools=inventory.check
+  full               SCN-GEN-0198 call_2 t3    1843 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote
+  full               SCN-GEN-0198 call_2 t4    2219 ms  VERIFIED/CONTINUITY  tools=schedule.callback
+  full               SCN-GEN-0198 call_2 t5    1087 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0198 call_2 after_call done: 2 facts
+  full               SCN-GEN-0199 call_1 t1    2721 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0199 call_1 t2    2598 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0199 call_1 t3     707 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0199 call_1 t4     877 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0199 call_1 t5     814 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0199 call_1 after_call done: 8 facts
+  full               SCN-GEN-0199 call_2 t1    2327 ms  VERIFIED/CONTINUITY  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0199 call_2 t2    2305 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0199 call_2 t3    2106 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0199 call_2 t4    2333 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0199 call_2 t5    2664 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order
+  full               SCN-GEN-0199 call_2 t6    2175 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order
+  full               SCN-GEN-0199 call_2 t7    3336 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0199 call_2 t8    2690 ms  VERIFIED/CONTINUITY  tools=pricing.quote_order
+  full               SCN-GEN-0199 call_2 t9    5714 ms  VERIFIED/CONTINUITY  tools=order.create
+  full               SCN-GEN-0199 call_2 t10     934 ms  VERIFIED/CONTINUITY  tools=-
+CallMemory attempt 1 invalid (InvalidOutput: 1 validation error for CallMemory | observations.7.said_by | Input should be 'customer' or 'agent' [type=literal_error, input_value='note', input_type=str]); asking again
+  full               SCN-GEN-0199 call_2 after_call done: 9 facts
+  full               SCN-GEN-0213 call_1 t1    2082 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0213 call_1 t2    2540 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-GEN-0213 call_1 t3     981 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0213 call_1 t4     852 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0213 call_1 t5     782 ms  VERIFIED/NEW  tools=-
+  full               SCN-GEN-0213 call_1 after_call done: 8 facts
+  full               SCN-GEN-0213 call_2 t1    1053 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0213 call_2 t2    2163 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0213 call_2 t3    1082 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0213 call_2 t4    2174 ms  VERIFIED/CONTINUITY  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-GEN-0213 call_2 t5     803 ms  VERIFIED/CONTINUITY  tools=-
+  full               SCN-GEN-0213 call_2 after_call done: 2 facts
+Items attempt 1 invalid (InvalidOutput: 1 validation error for Items | items.2 | Value error, source_field chỉ là agent_text hoặc tool_texts/INDEX. [type=value_error, input_value={'kind': 'claim', 'slot_o...trong cuộc trước.'}, input_type=dict]); asking again
+  labelled 200/447 turns
+  labelled 400/447 turns
+Items attempt 1 invalid (InvalidOutput: 6 validation errors for Items | items.4 | Value error, source_field chỉ là agent_text hoặc tool_texts/INDEX. [type=value_error, input_value={'kind': 'fact_usage', 's...trong cuộc trước.'}, input_type=dict]); asking again
+  labelled 447 turns ({'calls': 436, 'cache_hits': 5, 'failures': 2, 'retries': 2, 'repaired': 0, 'extractor_version': 'product-extractor-v13', 'prompt_sha256': 'abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221'})
+  -> /Users/lumos/Control/Sudo Code/capstone_sudocode2026/evaluation/runs/r0-c-run2/full.jsonl
+
+full: failed_turns 0, unlabelled_turns 0, after_call_failed 0, schema_errors 0, scenarios_rejected 0, scenarios_stopped 0, extraction_dropped_items 27, extraction_changed_items 570, policy_skipped 0, safe_lines 1, turns 447, empty_trace 0

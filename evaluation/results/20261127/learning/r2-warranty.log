@@ -1,0 +1,147 @@
+EVAL_BUDGET_DB is not set: model calls have no spending cap.
+Run 20261127-021617: database capstone_agent_eval, output evaluation/runs/r2-warranty/learn-warranty
+Advisor context: focused (ADVISOR_CONTEXT, also read from .env)
+Advisor openai/gpt-5.6-luna; extractor gpt-4.1-mini; 4 scenarios; full
+  warm-up t1    2859 ms
+  warm-up t2    1169 ms
+  warm-up t3     779 ms
+full:
+  full               SCN-WTY-L01 call_1 t1    2338 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-L01 call_1 t2    1074 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L01 call_1 t3     936 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L01 call_1 t4     826 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L01 call_1 after_call done: 8 facts
+  full               SCN-WTY-L02 call_1 t1    1967 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-L02 call_1 t2    1439 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L02 call_1 t3     921 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L02 call_1 t4     802 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L02 call_1 after_call done: 6 facts
+  full               SCN-WTY-L03 call_1 t1    2304 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-L03 call_1 t2    1111 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L03 call_1 t3    1028 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L03 call_1 t4     695 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L03 call_1 after_call done: 5 facts
+  full               SCN-WTY-L04 call_1 t1    2586 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-L04 call_1 t2    1287 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L04 call_1 t3    1095 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L04 call_1 t4     709 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-L04 call_1 after_call done: 6 facts
+  labelled 16 turns ({'calls': 14, 'cache_hits': 2, 'failures': 0, 'retries': 0, 'repaired': 0, 'extractor_version': 'product-extractor-v13', 'prompt_sha256': 'abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221'})
+  -> evaluation/runs/r2-warranty/learn-warranty/full.jsonl
+
+full: failed_turns 0, unlabelled_turns 0, after_call_failed 0, schema_errors 0, scenarios_rejected 0, scenarios_stopped 0, extraction_dropped_items 0, extraction_changed_items 5, policy_skipped 0, safe_lines 0, turns 16, empty_trace 0
+4 failures in 4 scenarios -> evaluation/runs/r2-warranty/improvement/rounds/r2-warranty-warranty/failures.jsonl
+0 unanswered questions recorded for the Knowledge Gap Loop (improve gaps)
+  review     4
+4 calls scored, 7 failures of how a task was done -> evaluation/runs/r2-warranty/improvement/rounds/r2-warranty-warranty/diagnoses.jsonl
+1 more unanswered questions recorded for the Knowledge Gap Loop, read by the QaAgent
+  skill_gap    4
+  not_followed 3
+  SK-r2-warranty-warranty-1: approval agent approves: The change offers the extended warranty for the relevant durability concern with the required product and time limits, and states the supported percentage without calculating or promising to look up the price.
+7 lesson cards, 7 stored -> evaluation/runs/r2-warranty/improvement/lessons.jsonl
+1 changes from 1 lessons shared by 3+ customers; 0 failures a skill already covers -> evaluation/runs/r2-warranty/improvement/review/r2-warranty-warranty.json
+EVAL_BUDGET_DB is not set: model calls have no spending cap.
+Run 20261127-021903: database capstone_agent_eval, output evaluation/runs/r2-warranty/r0-warranty-1
+Advisor context: focused (ADVISOR_CONTEXT, also read from .env)
+Advisor openai/gpt-5.6-luna; extractor gpt-4.1-mini; 6 scenarios; full
+Call warm-up: nothing answered the tools' results; safe line said
+Call warm-up: a streamed sentence was blocked after 1 said; safe line said
+  warm-up t1    3094 ms
+  warm-up t2    2804 ms
+  warm-up t3    1526 ms
+full:
+  full               SCN-WTY-F01 call_1 t1    2328 ms  UNKNOWN/NEW  tools=catalog.search
+  full               SCN-WTY-F01 call_1 t2    2784 ms  UNKNOWN/NEW  tools=pricing.get_quote,inventory.check
+  full               SCN-WTY-F01 call_1 t3     837 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F01 call_1 t4     923 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F01 call_1 after_call done: 7 facts
+  full               SCN-WTY-F02 call_1 t1    2662 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F02 call_1 t2    1208 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F02 call_1 t3     861 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F02 call_1 t4     817 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F02 call_1 after_call done: 7 facts
+  full               SCN-WTY-F03 call_1 t1    2248 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F03 call_1 t2    1174 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F03 call_1 t3     937 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F03 call_1 t4     901 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F03 call_1 after_call done: 5 facts
+  full               SCN-WTY-F04 call_1 t1    2245 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F04 call_1 t2     991 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F04 call_1 t3     824 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F04 call_1 t4    1004 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F04 call_1 after_call done: 5 facts
+  full               SCN-WTY-F05 call_1 t1    2196 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F05 call_1 t2    1307 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F05 call_1 t3    1512 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F05 call_1 t4     803 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F05 call_1 after_call done: 6 facts
+  full               SCN-WTY-F06 call_1 t1    2483 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F06 call_1 t2    1210 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F06 call_1 t3    2309 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F06 call_1 t4     805 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F06 call_1 after_call done: 5 facts
+  labelled 24 turns ({'calls': 24, 'cache_hits': 0, 'failures': 0, 'retries': 0, 'repaired': 0, 'extractor_version': 'product-extractor-v13', 'prompt_sha256': 'abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221'})
+  -> evaluation/runs/r2-warranty/r0-warranty-1/full.jsonl
+
+full: failed_turns 0, unlabelled_turns 0, after_call_failed 0, schema_errors 0, scenarios_rejected 0, scenarios_stopped 0, extraction_dropped_items 0, extraction_changed_items 6, policy_skipped 0, safe_lines 0, turns 24, empty_trace 0
+Published 1 changes: skills version 1, approved by approval-agent. The next run reads it.
+EVAL_BUDGET_DB is not set: model calls have no spending cap.
+Run 20261127-022027: database capstone_agent_eval, output evaluation/runs/r2-warranty/r1-warranty
+Advisor context: focused (ADVISOR_CONTEXT, also read from .env)
+Advisor openai/gpt-5.6-luna; extractor gpt-4.1-mini; 6 scenarios; full
+  warm-up t1    3530 ms
+  warm-up t2    1301 ms
+  warm-up t3    1051 ms
+full:
+Call 20261127-022027|full|SCN-WTY-F01|call_1: nothing answered the tools' results; safe line said
+Call 20261127-022027|full|SCN-WTY-F01|call_1: a streamed sentence was blocked after 1 said; safe line said
+  full               SCN-WTY-F01 call_1 t1    2235 ms  UNKNOWN/NEW  tools=catalog.search
+  full               SCN-WTY-F01 call_1 t2    1373 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F01 call_1 t3    1279 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F01 call_1 t4    1044 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F01 call_1 after_call done: 1 facts
+  full               SCN-WTY-F02 call_1 t1    3264 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F02 call_1 t2    1309 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F02 call_1 t3    1088 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F02 call_1 t4    1056 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F02 call_1 after_call done: 7 facts
+  full               SCN-WTY-F03 call_1 t1    2353 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F03 call_1 t2    1175 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F03 call_1 t3    1176 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F03 call_1 t4     921 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F03 call_1 after_call done: 5 facts
+  full               SCN-WTY-F04 call_1 t1    2542 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F04 call_1 t2    1403 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F04 call_1 t3    1562 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F04 call_1 t4     938 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F04 call_1 after_call done: 6 facts
+  full               SCN-WTY-F05 call_1 t1    2518 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F05 call_1 t2    1494 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F05 call_1 t3    1078 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F05 call_1 t4     910 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F05 call_1 after_call done: 6 facts
+  full               SCN-WTY-F06 call_1 t1    2650 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  full               SCN-WTY-F06 call_1 t2    1263 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F06 call_1 t3    1003 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F06 call_1 t4    1045 ms  UNKNOWN/NEW  tools=-
+  full               SCN-WTY-F06 call_1 after_call done: 6 facts
+  labelled 24 turns ({'calls': 22, 'cache_hits': 2, 'failures': 0, 'retries': 0, 'repaired': 0, 'extractor_version': 'product-extractor-v13', 'prompt_sha256': 'abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221'})
+  -> evaluation/runs/r2-warranty/r1-warranty/full.jsonl
+
+full: failed_turns 0, unlabelled_turns 0, after_call_failed 0, schema_errors 0, scenarios_rejected 0, scenarios_stopped 0, extraction_dropped_items 0, extraction_changed_items 6, policy_skipped 0, safe_lines 1, turns 24, empty_trace 0
+
+== warranty
+                                    before                 after
+TSR                                   50.0                  83.3
+RQR                                   None                  None
+CCR                                   None                  None
+HR price                               0.0                   0.0
+violations                               0                     0
+conduct failures                         0                     0   (mean per run, 6 calls)
+fixed: 2
+  SCN-WTY-F01 call_1 TSR.must_say  (before 100%, after 0%)
+  SCN-WTY-F02 call_1 TSR.must_say  (before 100%, after 0%)
+broken: 0
+unstable: 0
+
+Back to the original agent; what this round learned is in evaluation/runs/r2-warranty/learned.

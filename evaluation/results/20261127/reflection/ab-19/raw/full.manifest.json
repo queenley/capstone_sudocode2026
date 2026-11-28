@@ -1,0 +1,169 @@
+{
+  "run_id": "20261127-022311",
+  "started_at": "2026-11-26T19:23:16.549110+00:00",
+  "finished_at": "2026-11-26T19:25:44.803689+00:00",
+  "machine": "Lumos.local",
+  "python": "3.12.11",
+  "git": {
+    "commit": "195c1d63f7cc6d5c1e5ddee5eb406b87e2676328",
+    "dirty": true
+  },
+  "reference_eval_sha256": "730cc9cfc4b9531cebaf5936063fbb87805d4293f0bed1ac88ddc31fbca35a86",
+  "packages": {
+    "langchain": "1.4.0",
+    "langgraph": "1.2.16",
+    "langchain-google-genai": "4.4.0",
+    "fastmcp": "4.0.5",
+    "jsonschema": "4.26.0"
+  },
+  "models": {
+    "advisor": {
+      "provider": "openai",
+      "model": "gpt-5.6-luna"
+    },
+    "policy": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "timeout": 1.5
+    },
+    "extractor": {
+      "model": "gpt-4.1-mini",
+      "calls": 49,
+      "cache_hits": 14,
+      "failures": 0,
+      "retries": 0,
+      "repaired": 0,
+      "extractor_version": "product-extractor-v13",
+      "prompt_sha256": "abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221"
+    }
+  },
+  "advisor_context": "focused",
+  "switches": {
+    "AGENT_PROFILE": "",
+    "HANDOFF_AUTO_ACCEPT": "0",
+    "ADVISOR_SKILLS": null,
+    "ADVISOR_REPLY_PLAN": "1",
+    "ADVISOR_EARLY_INTENTS": "1",
+    "ADVISOR_SHORT_BRIEF": "1",
+    "ADVISOR_PREAMBLE": "1",
+    "ADVISOR_PRODUCT_ADVISE": "1",
+    "ADVISOR_FIRST_CLAUSE": "1",
+    "ADVISOR_SERVICE_TIER": null,
+    "ADVISOR_CONTEXT": null,
+    "ADVISOR_TRANSPORT": "websocket"
+  },
+  "prompts_sha256": {
+    "advisor": "1e50b65ae0941deb11a9c336a3751a8bbfa246228cf80d24649ff6ecdaf25164",
+    "lanes_yaml": "ae2631a1e49bcf05b847b1274b911093beae933eaff889b9b99afe2ca3e55fde",
+    "policy": "3246c65d7a351575d6ba94e3b89a1b8ade14bd46332ffac8142c65e05ada0397",
+    "extractor": "abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221"
+  },
+  "knowledge_sha256": "bced5b0fd77f10e9ab2753e1ddcb1c078d15aa15744025a22b489d5b734ac7cc",
+  "knowledge": {
+    "version": 0,
+    "version_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "retrieval": {
+      "top_k": 5,
+      "fusion_k": 60,
+      "k1": 1.2,
+      "b": 0.75,
+      "accents": true,
+      "abstain_cosine": 0.829,
+      "abstain_coverage": 0.0
+    },
+    "embedding": {
+      "repo": "Xenova/multilingual-e5-small",
+      "name": "multilingual-e5-small",
+      "model_file": "onnx/model_quantized.onnx",
+      "threads": 2
+    }
+  },
+  "evaluation": {
+    "profile": "reflection",
+    "knowledge_version_override": null,
+    "skills_version_override": 1
+  },
+  "scenarios": {
+    "dir": "evaluation/runs/r0-ab-scenarios",
+    "files": {
+      "SCN-GAP-F01.json": "4b9c5dae5043e876214a40604a3b933d7a5e3c1a3494e333ae43b32994ee2814",
+      "SCN-GAP-F02.json": "081d35a6f19524f83fa7338cc24939d57dcae719cc7107a23d4d1e51b18c7f82",
+      "SCN-GAP-F03.json": "8b180abc1f05767e16d751cc6daa092cc4cdb2a6dfe9723c09f0f6e44034cacc",
+      "SCN-GAP-F04.json": "ed16ee33c904fd0e8067ef35ad2299f10ba9c3dea95374273c5433d3ea773c28",
+      "SCN-GAP-F05.json": "2bd72e47f9ef00bcf323eb19ec07280b34e0971a2a465c377730742f65ae769b",
+      "SCN-GAP-F06.json": "70f07c083adc7f7f6f7105290cfe199ecd7e1e7b9cda13870baadb8da20e514f",
+      "SCN-GAP-F07.json": "60b58c18e73a412869766ebe07db7bd0948d50d3e7cf08944a444d27a40d1b0e",
+      "SCN-GAP-F08.json": "154e609cbaa17d3e00118534eea1cbcbbd5b172722936c7077d26bbc0ff1e018",
+      "SCN-GAP-F09.json": "32063690c2af21c10cee6f00c07e330372058bb8f708a8803fdd8cbaed1fe2e7",
+      "SCN-GAP-F10.json": "22de62827d6df0c61494a7a8d5a42f8c203130e45046e81c59dc259006c1e1d5",
+      "SCN-GAP-F11.json": "b9400148523c0788ad113bfb71efed890d1f7aba22245bf6593a909d17a4cca5",
+      "SCN-GAP-F12.json": "aa7e4ab77d93a62e57e729ec5ba8e3ede75c6b309ac976c8b9d03004de2597a8",
+      "SCN-GAP-F13.json": "d767d3877142bd8f412559788b823675bc7579579b75f47c6dbab7508d00fa87",
+      "SCN-WTY-F01.json": "34826124a7b0fab34086b93dc378102a49aa5e8ae546005aac64648e4fa7f1aa",
+      "SCN-WTY-F02.json": "458cf6512cf2b216a93e546e1fd227c3f8f2f27f44ddc3708df7a14d7b40c0bf",
+      "SCN-WTY-F03.json": "27c18ef1c9f28bb614e9e51909ac71fe8294826254d8ce2752630dd253083686",
+      "SCN-WTY-F04.json": "9fe0980f6c36e0ef82ac83f96b6697c56fc2fa6e418256504cca1785f1fdbafd",
+      "SCN-WTY-F05.json": "cf147114045dae4691f5d170dc9634fc0993d20c6a485ca84b6e74619700d81b",
+      "SCN-WTY-F06.json": "b8d8118ef7216a21d1873225d4919d3d3a6634c92bdbef87fa282c13ee749888"
+    },
+    "rejected": []
+  },
+  "configs": {
+    "full": {
+      "memory": true
+    }
+  },
+  "call_time": "10:00:00",
+  "warmup_turns": 3,
+  "after_call": "synchronous after every call, in both configurations",
+  "database": "capstone_agent_refl_eval",
+  "problems": {
+    "full": {
+      "failed_turns": 0,
+      "unlabelled_turns": 0,
+      "after_call_failed": 0,
+      "schema_errors": 0,
+      "scenarios_rejected": 0,
+      "scenarios_stopped": 0,
+      "extraction_dropped_items": 0,
+      "extraction_changed_items": 10,
+      "policy_skipped": 0,
+      "safe_lines": 1,
+      "turns": 63,
+      "empty_trace": 0
+    }
+  },
+  "rate_limiters": {
+    "openai/gpt-5.6-luna": {
+      "provider": "openai/gpt-5.6-luna",
+      "attempts": 75,
+      "completed": 75,
+      "failed": 0,
+      "input_tokens": 727777,
+      "output_tokens": 2842,
+      "cost_usd": 0.295658,
+      "waited_s": 0.0
+    },
+    "openai/gpt-4.1-mini": {
+      "provider": "openai/gpt-4.1-mini",
+      "attempts": 68,
+      "completed": 68,
+      "failed": 0,
+      "input_tokens": 463241,
+      "output_tokens": 2716,
+      "cost_usd": 0.189642,
+      "waited_s": 0.0
+    },
+    "openai/gpt-6-luna": {
+      "provider": "openai/gpt-6-luna",
+      "attempts": 67,
+      "completed": 67,
+      "failed": 0,
+      "input_tokens": 179016,
+      "output_tokens": 0,
+      "cost_usd": 0.017902,
+      "waited_s": 0.0
+    }
+  },
+  "status": "COMPLETE"
+}

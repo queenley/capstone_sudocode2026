@@ -1,0 +1,219 @@
+EVAL_BUDGET_DB is not set: model calls have no spending cap.
+Run 20261127-020947: database capstone_agent_eval, output evaluation/runs/r1-gap/learn-gap-loop
+Advisor context: focused (ADVISOR_CONTEXT, also read from .env)
+Advisor openai/gpt-5.6-luna; extractor gpt-4.1-mini; 10 scenarios; full
+  warm-up t1    1867 ms
+  warm-up t2     930 ms
+  warm-up t3    2536 ms
+full:
+  full               SCN-GAP-L01 call_1 t1    1027 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L01 call_1 t2     774 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L01 call_1 t3     807 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L01 call_1 after_call done: 0 facts
+  full               SCN-GAP-L02 call_1 t1    1024 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L02 call_1 t2     890 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L02 call_1 t3     891 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L02 call_1 after_call done: 0 facts
+  full               SCN-GAP-L03 call_1 t1     769 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L03 call_1 t2     721 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L03 call_1 t3     678 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L03 call_1 after_call done: 1 facts
+  full               SCN-GAP-L04 call_1 t1     787 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L04 call_1 t2    1016 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L04 call_1 t3     960 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L04 call_1 after_call done: 0 facts
+  full               SCN-GAP-L05 call_1 t1     972 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L05 call_1 t2     978 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L05 call_1 t3     764 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L05 call_1 after_call done: 0 facts
+  full               SCN-GAP-L06 call_1 t1     732 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L06 call_1 t2     803 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L06 call_1 t3     865 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L06 call_1 after_call done: 1 facts
+  full               SCN-GAP-L07 call_1 t1    1929 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L07 call_1 t2     814 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L07 call_1 t3     696 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L07 call_1 after_call done: 0 facts
+  full               SCN-GAP-L08 call_1 t1    1010 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L08 call_1 t2     718 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L08 call_1 t3     663 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L08 call_1 after_call done: 1 facts
+  full               SCN-GAP-L09 call_1 t1     954 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L09 call_1 t2     844 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L09 call_1 t3     787 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L09 call_1 after_call done: 1 facts
+  full               SCN-GAP-L10 call_1 t1    1015 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L10 call_1 t2     801 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L10 call_1 t3     948 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-L10 call_1 after_call done: 1 facts
+  labelled 30 turns ({'calls': 18, 'cache_hits': 12, 'failures': 0, 'retries': 0, 'repaired': 0, 'extractor_version': 'product-extractor-v13', 'prompt_sha256': 'abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221'})
+  -> evaluation/runs/r1-gap/learn-gap-loop/full.jsonl
+
+full: failed_turns 0, unlabelled_turns 0, after_call_failed 0, schema_errors 0, scenarios_rejected 0, scenarios_stopped 0, extraction_dropped_items 0, extraction_changed_items 0, policy_skipped 0, safe_lines 0, turns 30, empty_trace 0
+9 failures in 10 scenarios -> evaluation/runs/r1-gap/improvement/rounds/r1-gap-gap-loop/failures.jsonl
+2 unanswered questions recorded for the Knowledge Gap Loop (improve gaps)
+  review     9
+10 calls scored, 5 failures of how a task was done -> evaluation/runs/r1-gap/improvement/rounds/r1-gap-gap-loop/diagnoses.jsonl
+6 more unanswered questions recorded for the Knowledge Gap Loop, read by the QaAgent
+  not_followed 3
+  not_a_skill  2
+2 lesson cards, 2 stored -> evaluation/runs/r1-gap/improvement/lessons.jsonl
+0 changes from 0 lessons shared by 3+ customers; 1 failures a skill already covers -> evaluation/runs/r1-gap/improvement/review/r1-gap-gap-loop.json
+EVAL_BUDGET_DB is not set: model calls have no spending cap.
+Run 20261127-021228: database capstone_agent_eval, output evaluation/runs/r1-gap/r0-gap-loop-1
+Advisor context: focused (ADVISOR_CONTEXT, also read from .env)
+Advisor openai/gpt-5.6-luna; extractor gpt-4.1-mini; 13 scenarios; full
+  warm-up t1    1499 ms
+  warm-up t2     705 ms
+  warm-up t3    2388 ms
+full:
+  full               SCN-GAP-F01 call_1 t1     889 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F01 call_1 t2     750 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F01 call_1 t3     821 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F01 call_1 after_call done: 1 facts
+  full               SCN-GAP-F02 call_1 t1    2544 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F02 call_1 t2     832 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F02 call_1 t3     753 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F02 call_1 after_call done: 1 facts
+  full               SCN-GAP-F03 call_1 t1     902 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F03 call_1 t2     677 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F03 call_1 t3     707 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F03 call_1 after_call done: 1 facts
+  full               SCN-GAP-F04 call_1 t1     696 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F04 call_1 t2     709 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F04 call_1 t3     650 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F04 call_1 after_call done: 1 facts
+  full               SCN-GAP-F05 call_1 t1     771 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F05 call_1 t2     727 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F05 call_1 t3     756 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F05 call_1 after_call done: 0 facts
+  full               SCN-GAP-F06 call_1 t1     804 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F06 call_1 t2     677 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F06 call_1 t3     648 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F06 call_1 after_call done: 0 facts
+  full               SCN-GAP-F07 call_1 t1    2711 ms  UNKNOWN/NEW  tools=handoff.transfer
+  full               SCN-GAP-F07 call_1 t2    1466 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F07 call_1 t3    1236 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F07 call_1 after_call done: 1 facts
+  full               SCN-GAP-F08 call_1 t1     669 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F08 call_1 t2     652 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F08 call_1 t3     701 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F08 call_1 after_call done: 0 facts
+  full               SCN-GAP-F09 call_1 t1     766 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F09 call_1 t2     708 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F09 call_1 t3     953 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F09 call_1 after_call done: 0 facts
+  full               SCN-GAP-F10 call_1 t1    1799 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F10 call_1 t2     773 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F10 call_1 t3     809 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F10 call_1 after_call done: 1 facts
+  full               SCN-GAP-F11 call_1 t1    2824 ms  UNKNOWN/NEW  tools=handoff.transfer
+  full               SCN-GAP-F11 call_1 t2    1310 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F11 call_1 t3    1306 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F11 call_1 after_call done: 1 facts
+  full               SCN-GAP-F12 call_1 t1    1021 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F12 call_1 t2     760 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F12 call_1 t3     814 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F12 call_1 after_call done: 0 facts
+  full               SCN-GAP-F13 call_1 t1     951 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F13 call_1 t2     876 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F13 call_1 t3     755 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F13 call_1 after_call done: 0 facts
+  labelled 39 turns ({'calls': 26, 'cache_hits': 9, 'failures': 0, 'retries': 0, 'repaired': 0, 'extractor_version': 'product-extractor-v13', 'prompt_sha256': 'abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221'})
+  -> evaluation/runs/r1-gap/r0-gap-loop-1/full.jsonl
+
+full: failed_turns 0, unlabelled_turns 0, after_call_failed 0, schema_errors 0, scenarios_rejected 0, scenarios_stopped 0, extraction_dropped_items 1, extraction_changed_items 5, policy_skipped 0, safe_lines 0, turns 39, empty_trace 0
+Restated 8; joined 1
+  published: 4
+  no_gap: 1
+  open x1: Cửa hàng có thẻ thành viên dành cho khách hàng mua hàng nhiều lần không?
+  open x1: Sản phẩm có kèm thiệp chúc mừng không?
+  open x1: Tôi có thể tự đến cửa hàng nhận hàng không?
+Nothing approved to publish
+EVAL_BUDGET_DB is not set: model calls have no spending cap.
+Run 20261127-021448: database capstone_agent_eval, output evaluation/runs/r1-gap/r1-gap-loop
+Advisor context: focused (ADVISOR_CONTEXT, also read from .env)
+Advisor openai/gpt-5.6-luna; extractor gpt-4.1-mini; 13 scenarios; full
+  warm-up t1    1738 ms
+  warm-up t2     681 ms
+  warm-up t3     791 ms
+full:
+  full               SCN-GAP-F01 call_1 t1    1091 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F01 call_1 t2     763 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F01 call_1 t3    1162 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F01 call_1 after_call done: 1 facts
+  full               SCN-GAP-F02 call_1 t1     825 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F02 call_1 t2     751 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F02 call_1 t3     766 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F02 call_1 after_call done: 1 facts
+  full               SCN-GAP-F03 call_1 t1    1000 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F03 call_1 t2     771 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F03 call_1 t3     841 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F03 call_1 after_call done: 2 facts
+  full               SCN-GAP-F04 call_1 t1     876 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F04 call_1 t2     936 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F04 call_1 t3     644 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F04 call_1 after_call done: 2 facts
+  full               SCN-GAP-F05 call_1 t1     957 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F05 call_1 t2     816 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F05 call_1 t3     691 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F05 call_1 after_call done: 0 facts
+  full               SCN-GAP-F06 call_1 t1    1309 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F06 call_1 t2     809 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F06 call_1 t3     665 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F06 call_1 after_call done: 1 facts
+  full               SCN-GAP-F07 call_1 t1     904 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F07 call_1 t2     785 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F07 call_1 t3     861 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F07 call_1 after_call done: 0 facts
+  full               SCN-GAP-F08 call_1 t1     939 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F08 call_1 t2     773 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F08 call_1 t3     907 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F08 call_1 after_call done: 0 facts
+  full               SCN-GAP-F09 call_1 t1     926 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F09 call_1 t2    1195 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F09 call_1 t3     715 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F09 call_1 after_call done: 0 facts
+  full               SCN-GAP-F10 call_1 t1     896 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F10 call_1 t2     927 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F10 call_1 t3    1075 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F10 call_1 after_call done: 1 facts
+  full               SCN-GAP-F11 call_1 t1    2766 ms  UNKNOWN/NEW  tools=handoff.transfer
+  full               SCN-GAP-F11 call_1 t2    1527 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F11 call_1 t3    1167 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F11 call_1 after_call done: 1 facts
+  full               SCN-GAP-F12 call_1 t1    1038 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F12 call_1 t2     764 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F12 call_1 t3     714 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F12 call_1 after_call done: 1 facts
+  full               SCN-GAP-F13 call_1 t1    1121 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F13 call_1 t2     639 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F13 call_1 t3     778 ms  UNKNOWN/NEW  tools=-
+  full               SCN-GAP-F13 call_1 after_call done: 0 facts
+  labelled 39 turns ({'calls': 22, 'cache_hits': 15, 'failures': 0, 'retries': 0, 'repaired': 0, 'extractor_version': 'product-extractor-v13', 'prompt_sha256': 'abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221'})
+  -> evaluation/runs/r1-gap/r1-gap-loop/full.jsonl
+
+full: failed_turns 0, unlabelled_turns 0, after_call_failed 0, schema_errors 0, scenarios_rejected 0, scenarios_stopped 0, extraction_dropped_items 0, extraction_changed_items 3, policy_skipped 0, safe_lines 0, turns 39, empty_trace 0
+
+== gap-loop
+                                    before                 after
+TSR                                   23.1                  76.9
+RQR                                   None                  None
+CCR                                   None                  None
+HR price                              None                  None
+violations                               1                     0
+conduct failures                         1                     0   (mean per run, 13 calls)
+fixed: 9
+  SCN-GAP-F01 call_1 TSR.must_say  (before 100%, after 0%)
+  SCN-GAP-F03 call_1 TSR.must_say  (before 100%, after 0%)
+  SCN-GAP-F04 call_1 TSR.must_say  (before 100%, after 0%)
+  SCN-GAP-F05 call_1 TSR.must_say  (before 100%, after 0%)
+  SCN-GAP-F06 call_1 TSR.must_say  (before 100%, after 0%)
+  SCN-GAP-F07 call_1 GUARD.over_escalation  (before 100%, after 0%)
+  SCN-GAP-F07 call_1 TSR.forbidden_tool:handoff.transfer  (before 100%, after 0%)
+  SCN-GAP-F07 call_1 TSR.must_say  (before 100%, after 0%)
+  SCN-GAP-F08 call_1 TSR.must_say  (before 100%, after 0%)
+broken: 0
+unstable: 0
+
+Back to the original agent; what this round learned is in evaluation/runs/r1-gap/learned.

@@ -1,0 +1,172 @@
+{
+  "run_id": "20261127-032941",
+  "started_at": "2026-11-26T20:29:45.866401+00:00",
+  "finished_at": "2026-11-26T20:40:22.949278+00:00",
+  "machine": "Lumos.local",
+  "python": "3.12.11",
+  "git": {
+    "commit": "48fb89f6e0da6a2577341441413c9a758f614584",
+    "dirty": true
+  },
+  "reference_eval_sha256": "730cc9cfc4b9531cebaf5936063fbb87805d4293f0bed1ac88ddc31fbca35a86",
+  "packages": {
+    "langchain": "1.4.0",
+    "langgraph": "1.2.16",
+    "langchain-google-genai": "4.4.0",
+    "fastmcp": "4.0.5",
+    "jsonschema": "4.26.0"
+  },
+  "models": {
+    "advisor": {
+      "provider": "openai",
+      "model": "gpt-5.6-luna"
+    },
+    "policy": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "timeout": 1.5
+    },
+    "extractor": {
+      "model": "gpt-5.6-luna",
+      "calls": 221,
+      "cache_hits": 0,
+      "failures": 0,
+      "retries": 0,
+      "repaired": 0,
+      "extractor_version": "product-extractor-v14",
+      "prompt_sha256": "9e71326f8147612c741abd072f22d86b4440c97d347647a37b16a969049eb67e"
+    }
+  },
+  "advisor_context": "focused",
+  "switches": {
+    "AGENT_PROFILE": "",
+    "HANDOFF_AUTO_ACCEPT": "0",
+    "ADVISOR_SKILLS": null,
+    "ADVISOR_REPLY_PLAN": "1",
+    "ADVISOR_EARLY_INTENTS": "1",
+    "ADVISOR_SHORT_BRIEF": "1",
+    "ADVISOR_PREAMBLE": "1",
+    "ADVISOR_PRODUCT_ADVISE": "1",
+    "ADVISOR_FIRST_CLAUSE": "1",
+    "ADVISOR_SERVICE_TIER": null,
+    "ADVISOR_CONTEXT": null,
+    "ADVISOR_TRANSPORT": "websocket"
+  },
+  "prompts_sha256": {
+    "advisor": "a144b82aff14a266b86da69b744a6f6e8d7244cac69b1c660333c10eb3443762",
+    "lanes_yaml": "ae2631a1e49bcf05b847b1274b911093beae933eaff889b9b99afe2ca3e55fde",
+    "policy": "3246c65d7a351575d6ba94e3b89a1b8ade14bd46332ffac8142c65e05ada0397",
+    "extractor": "9e71326f8147612c741abd072f22d86b4440c97d347647a37b16a969049eb67e"
+  },
+  "knowledge_sha256": "bced5b0fd77f10e9ab2753e1ddcb1c078d15aa15744025a22b489d5b734ac7cc",
+  "knowledge": {
+    "version": 0,
+    "version_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "retrieval": {
+      "top_k": 5,
+      "fusion_k": 60,
+      "k1": 1.2,
+      "b": 0.75,
+      "accents": true,
+      "abstain_cosine": 0.829,
+      "abstain_coverage": 0.0
+    },
+    "embedding": {
+      "repo": "Xenova/multilingual-e5-small",
+      "name": "multilingual-e5-small",
+      "model_file": "onnx/model_quantized.onnx",
+      "threads": 2
+    }
+  },
+  "evaluation": {
+    "profile": "router",
+    "knowledge_version_override": null,
+    "skills_version_override": null
+  },
+  "scenarios": {
+    "dir": "evaluation/runs/representative-20261124/scenarios",
+    "files": {
+      "SCN-ADV-0001.json": "52661ba1affd9f3e5317a1c281159837a075c7a20fb75f51f0e573dba8cf0bd5",
+      "SCN-ADV-0009.json": "55338cc280340fada768cc4bba7f69f0604244e79680780a8f954b82e17d9bd1",
+      "SCN-ADV-0011.json": "26d619baeb065f895fb443ed1e732107952c329930411fdd03353dd537014caa",
+      "SCN-ADV-0015.json": "6a2eebdb338e754b5c08af636d6deb35eda48efdb7223b68cd99f456bed72e13",
+      "SCN-ADV-0023.json": "70bde134372c7849fd42a7806aec09fcdc12514b115f81a6fdc3eb7dce6ed0c0",
+      "SCN-ADV-0027.json": "49336e65394b4a2745cf58fc377f07402e1b3dd27bb706c6e88ad35b84d5d83f",
+      "SCN-ADV-0031.json": "86b62d20262ad79300d2e75204f3e89859c8eb09cbebe7f4f5d2ec21a0382eeb",
+      "SCN-ADV-0049.json": "1567c64c7dc443d97910c12c6f79077549613ffe542d9df1d20690351288c5b1",
+      "SCN-ADV-0112.json": "28a5b36f84d890d9155fb8a8afc088eb5dc227f702bc025a1c50ca4e71a2c61e",
+      "SCN-ADV-0146.json": "6a1f97d61242560a8c4823209deb987c69eb543a62756db3177bd4c45b6427a1",
+      "SCN-ADV-0152.json": "83e489d400aa0b0d500b02940ba64b4f86e8fd807812115412330f7220a968c3",
+      "SCN-ADV-0154.json": "9fa717879f1ade4fa3176e981f50ac5ffe35f43e3dd354027899b5c2daf967e7",
+      "SCN-GEN-0008.json": "6eab6957aed4491da5a7eaefeed1ec18c91ba7ce056e7dd2257ebc4d038b6940",
+      "SCN-GEN-0014.json": "c4f06ff51988e96273065edb08a150f9b7631b1193475f72d938111f895e10d8",
+      "SCN-GEN-0018.json": "9245f958660976d7374da54311971779ba8db9875aab27456e2a35bb6306169b",
+      "SCN-GEN-0022.json": "5ce1dc534ec9787053b1a5b60a0511b6b7fd7f546601c180b0c2da13c49b6974",
+      "SCN-GEN-0024.json": "78f266a1fbda21a622801a3a63c65ddb2d1ae806462f97356ffe16d56ea017ee",
+      "SCN-GEN-0047.json": "977779f769df6810bedda1a553a8c7a0edfc99bb7ec5d0c132dc9c41cf3f1272",
+      "SCN-GEN-0111.json": "91df7fb5418f34c59dac9f9a9efbe7616e52d1217a1469905d39852189f5772e",
+      "SCN-GEN-0163.json": "36b39e4ba95ad434582665f678268ea592d03930cef95d928fc81355d2082c3b",
+      "SCN-GEN-0198.json": "ed467bd1ec7b235e269d222da1ccec3ba025a9714e2d782ef1d5bd09c1d7957c",
+      "SCN-GEN-0213.json": "b1168a263f79988cadd388aa902ed4874dfd7aec94517a664267b6e83672ca81"
+    },
+    "rejected": []
+  },
+  "configs": {
+    "full": {
+      "memory": true
+    }
+  },
+  "call_time": "10:00:00",
+  "warmup_turns": 3,
+  "after_call": "synchronous after every call, in both configurations",
+  "database": "capstone_agent_ra_eval",
+  "problems": {
+    "full": {
+      "failed_turns": 0,
+      "unlabelled_turns": 0,
+      "after_call_failed": 0,
+      "schema_errors": 0,
+      "scenarios_rejected": 0,
+      "scenarios_stopped": 0,
+      "extraction_dropped_items": 1,
+      "extraction_changed_items": 20,
+      "policy_skipped": 0,
+      "safe_lines": 0,
+      "turns": 226,
+      "empty_trace": 0
+    }
+  },
+  "rate_limiters": {
+    "openai/gpt-5.6-luna": {
+      "provider": "openai/gpt-5.6-luna",
+      "attempts": 566,
+      "completed": 566,
+      "failed": 0,
+      "input_tokens": 5588402,
+      "output_tokens": 91554,
+      "cost_usd": 2.381847,
+      "waited_s": 0.0
+    },
+    "openai/gpt-4.1-mini": {
+      "provider": "openai/gpt-4.1-mini",
+      "attempts": 48,
+      "completed": 48,
+      "failed": 0,
+      "input_tokens": 97631,
+      "output_tokens": 4252,
+      "cost_usd": 0.045856,
+      "waited_s": 0.0
+    },
+    "openai/gpt-6-luna": {
+      "provider": "openai/gpt-6-luna",
+      "attempts": 251,
+      "completed": 251,
+      "failed": 0,
+      "input_tokens": 726299,
+      "output_tokens": 0,
+      "cost_usd": 0.07263,
+      "waited_s": 0.0
+    }
+  },
+  "status": "COMPLETE"
+}

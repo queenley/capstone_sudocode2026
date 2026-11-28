@@ -1,0 +1,1049 @@
+{
+ "retrieval": {
+  "retriever": "agent knowledge base, keyword-only (BM25); embedding model not present on the machine, so RRF fusion was not used",
+  "n_questions": 60,
+  "recall@3": 89.8,
+  "multi_hop_full_recall@3": 58.3,
+  "recall@5": 94.9,
+  "multi_hop_full_recall@5": 83.3,
+  "abstain_rate_unanswerable": 75.0,
+  "abstain_rate_restricted": 60.0,
+  "false_abstain_rate": 0.0,
+  "by_type_recall@5": {
+   "single": 96.0,
+   "multi_hop": 100.0,
+   "version_conflict": 100.0,
+   "numeric": 100.0,
+   "unanswerable": 100.0,
+   "restricted": 60.0
+  },
+  "note": "version_accuracy và chất lượng câu trả lời (answer) chấm bằng LLM-judge/tay theo expected_answer; file này chỉ chấm retrieval + abstain.",
+  "run": {
+   "date": "2026-11-28",
+   "command": "HF_HUB_OFFLINE=1 python evaluation/rag_offline.py",
+   "embedding": "missing (Xenova/multilingual-e5-small not in local cache)"
+  }
+ },
+ "results": {
+  "Q01": {
+   "retrieved_chunk_ids": [
+    "CL-01",
+    "QT-05",
+    "DT-03",
+    "SP-SN-01",
+    "SP-SN-02"
+   ],
+   "scores": [
+    37.111193,
+    34.324609,
+    24.941276,
+    24.870852,
+    20.598265
+   ],
+   "abstained": false
+  },
+  "Q02": {
+   "retrieved_chunk_ids": [
+    "DT-01",
+    "CL-01",
+    "DT-04",
+    "QT-05",
+    "DT-05"
+   ],
+   "scores": [
+    60.854088,
+    51.600988,
+    44.061678,
+    37.756306,
+    37.571591
+   ],
+   "abstained": false
+  },
+  "Q03": {
+   "retrieved_chunk_ids": [
+    "DT-02",
+    "BH-04",
+    "SP-MB-01",
+    "DT-06",
+    "FAQ-18"
+   ],
+   "scores": [
+    65.863392,
+    47.132392,
+    21.525494,
+    20.130897,
+    19.732067
+   ],
+   "abstained": false
+  },
+  "Q04": {
+   "retrieved_chunk_ids": [
+    "DT-04",
+    "QT-04",
+    "QT-03",
+    "QT-01",
+    "QT-02"
+   ],
+   "scores": [
+    74.004925,
+    58.575345,
+    51.618697,
+    44.822963,
+    42.648637
+   ],
+   "abstained": false
+  },
+  "Q05": {
+   "retrieved_chunk_ids": [
+    "DT-03",
+    "KM-07",
+    "QT-03",
+    "DT-07",
+    "FAQ-17"
+   ],
+   "scores": [
+    45.175999,
+    25.97513,
+    23.071761,
+    22.271801,
+    22.062579
+   ],
+   "abstained": false
+  },
+  "Q06": {
+   "retrieved_chunk_ids": [
+    "VC-01",
+    "CL-03",
+    "LN-03",
+    "VC-02",
+    "KM-08"
+   ],
+   "scores": [
+    88.304214,
+    33.815722,
+    32.798514,
+    28.000597,
+    26.849222
+   ],
+   "abstained": false
+  },
+  "Q07": {
+   "retrieved_chunk_ids": [
+    "VC-03",
+    "KM-03",
+    "CL-03",
+    "QT-05",
+    "VC-02"
+   ],
+   "scores": [
+    70.780154,
+    38.981177,
+    38.664774,
+    37.898649,
+    28.485205
+   ],
+   "abstained": false
+  },
+  "Q08": {
+   "retrieved_chunk_ids": [
+    "VC-04",
+    "FAQ-15",
+    "FAQ-18",
+    "VC-07",
+    "DT-05"
+   ],
+   "scores": [
+    45.214288,
+    10.660888,
+    10.354997,
+    9.870318,
+    9.025334
+   ],
+   "abstained": false
+  },
+  "Q09": {
+   "retrieved_chunk_ids": [
+    "VC-07",
+    "VC-05",
+    "KM-05",
+    "DT-03",
+    "VC-03"
+   ],
+   "scores": [
+    34.180789,
+    19.925931,
+    18.78677,
+    17.827186,
+    16.311147
+   ],
+   "abstained": false
+  },
+  "Q10": {
+   "retrieved_chunk_ids": [
+    "CL-04",
+    "BH-01",
+    "BH-03",
+    "BH-02",
+    "FAQ-05"
+   ],
+   "scores": [
+    65.570351,
+    57.209851,
+    48.984571,
+    35.397446,
+    31.43483
+   ],
+   "abstained": false
+  },
+  "Q11": {
+   "retrieved_chunk_ids": [
+    "BH-04",
+    "SP-WF-02",
+    "FAQ-03",
+    "SP-AIR-01",
+    "SP-AIR-03"
+   ],
+   "scores": [
+    57.93489,
+    33.362014,
+    31.122355,
+    28.14182,
+    25.088324
+   ],
+   "abstained": false
+  },
+  "Q12": {
+   "retrieved_chunk_ids": [
+    "LN-01",
+    "LN-02",
+    "NQ-04",
+    "NQ-01",
+    "LN-03"
+   ],
+   "scores": [
+    60.356386,
+    57.617931,
+    37.037081,
+    27.366902,
+    22.265726
+   ],
+   "abstained": false
+  },
+  "Q13": {
+   "retrieved_chunk_ids": [
+    "FAQ-05",
+    "SP-WF-01",
+    "SP-WF-02",
+    "FAQ-06",
+    "FAQ-01"
+   ],
+   "scores": [
+    84.392208,
+    75.574831,
+    70.410882,
+    34.292975,
+    31.030439
+   ],
+   "abstained": false
+  },
+  "Q14": {
+   "retrieved_chunk_ids": [
+    "FAQ-02",
+    "SP-AIR-01",
+    "FAQ-04",
+    "SP-FAN-01",
+    "SP-AIR-02"
+   ],
+   "scores": [
+    87.545314,
+    72.32414,
+    62.75289,
+    46.357938,
+    42.551637
+   ],
+   "abstained": false
+  },
+  "Q15": {
+   "retrieved_chunk_ids": [
+    "SP-MB-02",
+    "FAQ-12",
+    "NB-02",
+    "SP-AIR-01",
+    "VC-02"
+   ],
+   "scores": [
+    111.565416,
+    63.255132,
+    39.483932,
+    36.083622,
+    24.327848
+   ],
+   "abstained": false
+  },
+  "Q16": {
+   "retrieved_chunk_ids": [
+    "SP-SN-01",
+    "FAQ-09",
+    "NB-02",
+    "SP-SN-02",
+    "VC-01"
+   ],
+   "scores": [
+    100.907372,
+    58.359301,
+    27.020317,
+    23.613734,
+    11.206078
+   ],
+   "abstained": false
+  },
+  "Q17": {
+   "retrieved_chunk_ids": [
+    "PB-07",
+    "FAQ-15",
+    "PB-05",
+    "VC-04",
+    "FAQ-05"
+   ],
+   "scores": [
+    107.33157,
+    41.97074,
+    32.732807,
+    25.233589,
+    24.082186
+   ],
+   "abstained": false
+  },
+  "Q18": {
+   "retrieved_chunk_ids": [
+    "QT-06",
+    "PB-08",
+    "DT-07",
+    "VC-06",
+    "NQ-02"
+   ],
+   "scores": [
+    91.532819,
+    52.728935,
+    22.143568,
+    22.108461,
+    21.585386
+   ],
+   "abstained": false
+  },
+  "Q19": {
+   "retrieved_chunk_ids": [
+    "SP-MB-01",
+    "FAQ-11",
+    "BH-02",
+    "SP-MB-03",
+    "BH-01"
+   ],
+   "scores": [
+    48.20074,
+    25.970563,
+    14.219491,
+    14.175749,
+    13.872929
+   ],
+   "abstained": false
+  },
+  "Q20": {
+   "retrieved_chunk_ids": [
+    "BH-01",
+    "FAQ-01",
+    "CL-04",
+    "BH-03",
+    "SP-AIR-02"
+   ],
+   "scores": [
+    86.063929,
+    38.891158,
+    38.783385,
+    38.604614,
+    37.410339
+   ],
+   "abstained": false
+  },
+  "Q21": {
+   "retrieved_chunk_ids": [
+    "KM-03",
+    "FAQ-14",
+    "BH-04",
+    "SP-AIR-03",
+    "KM-09"
+   ],
+   "scores": [
+    45.076204,
+    32.73919,
+    32.683982,
+    26.808097,
+    24.770735
+   ],
+   "abstained": false
+  },
+  "Q22": {
+   "retrieved_chunk_ids": [
+    "FAQ-19",
+    "SP-AIR-02",
+    "BH-01",
+    "FAQ-01",
+    "FAQ-02"
+   ],
+   "scores": [
+    61.929533,
+    44.115116,
+    43.788748,
+    41.41197,
+    35.970376
+   ],
+   "abstained": false
+  },
+  "Q23": {
+   "retrieved_chunk_ids": [
+    "KM-09",
+    "FAQ-16",
+    "QT-03",
+    "QT-06",
+    "DT-07"
+   ],
+   "scores": [
+    112.857445,
+    49.022597,
+    33.466236,
+    31.286377,
+    29.012915
+   ],
+   "abstained": false
+  },
+  "Q24": {
+   "retrieved_chunk_ids": [
+    "LN-03",
+    "VC-01",
+    "LN-02",
+    "CL-03",
+    "VC-02"
+   ],
+   "scores": [
+    98.759134,
+    66.22513,
+    34.661399,
+    30.757656,
+    30.103155
+   ],
+   "abstained": false
+  },
+  "Q25": {
+   "retrieved_chunk_ids": [
+    "CL-05",
+    "BH-01",
+    "FAQ-16",
+    "FAQ-01",
+    "FAQ-02"
+   ],
+   "scores": [
+    75.3693,
+    51.090248,
+    49.484998,
+    45.036101,
+    44.911451
+   ],
+   "abstained": false
+  },
+  "Q26": {
+   "retrieved_chunk_ids": [
+    "FAQ-05",
+    "VC-01",
+    "SP-WF-01",
+    "FAQ-06",
+    "VC-02"
+   ],
+   "scores": [
+    50.189889,
+    49.334937,
+    45.62886,
+    43.860023,
+    42.801514
+   ],
+   "abstained": false
+  },
+  "Q27": {
+   "retrieved_chunk_ids": [
+    "KM-04",
+    "FAQ-16",
+    "CL-05",
+    "SP-AIR-03",
+    "KM-09"
+   ],
+   "scores": [
+    53.175141,
+    46.107361,
+    44.650306,
+    40.702441,
+    39.384156
+   ],
+   "abstained": false
+  },
+  "Q28": {
+   "retrieved_chunk_ids": [
+    "QT-03",
+    "QT-06",
+    "DT-04",
+    "SP-JK-01",
+    "VC-05"
+   ],
+   "scores": [
+    68.103194,
+    32.719547,
+    32.580923,
+    30.845875,
+    29.800419
+   ],
+   "abstained": false
+  },
+  "Q29": {
+   "retrieved_chunk_ids": [
+    "FAQ-19",
+    "FAQ-01",
+    "FAQ-02",
+    "SP-AIR-02",
+    "FAQ-03"
+   ],
+   "scores": [
+    97.044076,
+    60.852136,
+    58.568103,
+    54.027119,
+    43.924935
+   ],
+   "abstained": false
+  },
+  "Q30": {
+   "retrieved_chunk_ids": [
+    "SP-AIR-02",
+    "SP-AIR-01",
+    "FAQ-01",
+    "KM-05",
+    "FAQ-02"
+   ],
+   "scores": [
+    126.693842,
+    58.779293,
+    50.997074,
+    42.889512,
+    36.676836
+   ],
+   "abstained": false
+  },
+  "Q31": {
+   "retrieved_chunk_ids": [
+    "KM-05",
+    "SP-SN-01",
+    "SP-SN-02",
+    "FAQ-09",
+    "NB-02"
+   ],
+   "scores": [
+    61.3079,
+    49.640782,
+    47.115869,
+    37.293943,
+    27.053935
+   ],
+   "abstained": false
+  },
+  "Q32": {
+   "retrieved_chunk_ids": [
+    "BH-02",
+    "BH-01",
+    "CL-04",
+    "BH-05",
+    "BH-03"
+   ],
+   "scores": [
+    60.0844,
+    54.086621,
+    44.108739,
+    36.286377,
+    35.396124
+   ],
+   "abstained": false
+  },
+  "Q33": {
+   "retrieved_chunk_ids": [
+    "LN-02",
+    "LN-01",
+    "PB-11",
+    "QT-02",
+    "LN-03"
+   ],
+   "scores": [
+    83.014046,
+    71.542939,
+    35.840995,
+    31.136124,
+    30.996572
+   ],
+   "abstained": false
+  },
+  "Q34": {
+   "retrieved_chunk_ids": [
+    "SP-WF-01",
+    "FAQ-06",
+    "FAQ-05",
+    "CL-04",
+    "BH-01"
+   ],
+   "scores": [
+    82.090638,
+    57.956319,
+    44.943533,
+    31.423129,
+    29.881753
+   ],
+   "abstained": false
+  },
+  "Q35": {
+   "retrieved_chunk_ids": [
+    "VC-05",
+    "QT-01",
+    "QT-02",
+    "DT-04",
+    "QT-04"
+   ],
+   "scores": [
+    99.882187,
+    85.197694,
+    44.886028,
+    33.299169,
+    31.024652
+   ],
+   "abstained": false
+  },
+  "Q36": {
+   "retrieved_chunk_ids": [
+    "FAQ-17",
+    "FAQ-16",
+    "PB-05",
+    "NB-02",
+    "PB-07"
+   ],
+   "scores": [
+    40.736021,
+    35.890234,
+    32.662317,
+    31.598616,
+    31.304734
+   ],
+   "abstained": false
+  },
+  "Q37": {
+   "retrieved_chunk_ids": [
+    "BH-04",
+    "SP-AIR-03",
+    "FAQ-04",
+    "FAQ-16",
+    "FAQ-18"
+   ],
+   "scores": [
+    35.273557,
+    34.48612,
+    34.251148,
+    26.792789,
+    26.502883
+   ],
+   "abstained": false
+  },
+  "Q38": {
+   "retrieved_chunk_ids": [
+    "CL-01",
+    "DT-04",
+    "DT-01",
+    "DT-02",
+    "DT-06"
+   ],
+   "scores": [
+    44.377625,
+    22.503515,
+    21.985923,
+    21.71335,
+    19.129754
+   ],
+   "abstained": false
+  },
+  "Q39": {
+   "retrieved_chunk_ids": [
+    "DT-03",
+    "CL-01",
+    "VC-02",
+    "SP-SN-01",
+    "QT-03"
+   ],
+   "scores": [
+    24.384426,
+    21.093163,
+    14.596967,
+    14.294546,
+    14.070319
+   ],
+   "abstained": false
+  },
+  "Q40": {
+   "retrieved_chunk_ids": [
+    "CL-01",
+    "DT-04",
+    "QT-04",
+    "QT-01",
+    "VC-01"
+   ],
+   "scores": [
+    51.252431,
+    42.377019,
+    35.294357,
+    29.949801,
+    28.237902
+   ],
+   "abstained": false
+  },
+  "Q41": {
+   "retrieved_chunk_ids": [
+    "CL-03",
+    "SP-MB-01",
+    "PB-01",
+    "QT-01",
+    "SP-FAN-01"
+   ],
+   "scores": [
+    45.444744,
+    18.706058,
+    15.407275,
+    14.069852,
+    13.363627
+   ],
+   "abstained": false
+  },
+  "Q42": {
+   "retrieved_chunk_ids": [
+    "CL-04",
+    "BH-01",
+    "BH-02",
+    "BH-05",
+    "BH-04"
+   ],
+   "scores": [
+    85.021855,
+    46.26944,
+    28.448283,
+    26.779624,
+    26.682736
+   ],
+   "abstained": false
+  },
+  "Q43": {
+   "retrieved_chunk_ids": [
+    "CL-01",
+    "DT-07",
+    "FAQ-15",
+    "DT-01",
+    "QT-01"
+   ],
+   "scores": [
+    32.988865,
+    29.536095,
+    23.83784,
+    20.832712,
+    20.460709
+   ],
+   "abstained": false
+  },
+  "Q44": {
+   "retrieved_chunk_ids": [
+    "FAQ-03",
+    "FAQ-02",
+    "FAQ-04",
+    "FAQ-01",
+    "SP-AIR-02"
+   ],
+   "scores": [
+    68.462025,
+    28.312082,
+    26.946727,
+    19.766506,
+    18.873248
+   ],
+   "abstained": true
+  },
+  "Q45": {
+   "retrieved_chunk_ids": [
+    "FAQ-03",
+    "FAQ-04",
+    "BH-04",
+    "CL-05",
+    "BH-02"
+   ],
+   "scores": [
+    43.850702,
+    41.049352,
+    39.066908,
+    38.179839,
+    35.786969
+   ],
+   "abstained": true
+  },
+  "Q46": {
+   "retrieved_chunk_ids": [
+    "FAQ-13",
+    "SP-MB-03",
+    "FAQ-12",
+    "VC-02",
+    "BH-01"
+   ],
+   "scores": [
+    51.975369,
+    38.773856,
+    12.837188,
+    11.87999,
+    11.519658
+   ],
+   "abstained": false
+  },
+  "Q47": {
+   "retrieved_chunk_ids": [
+    "SP-MB-01",
+    "FAQ-11",
+    "BH-01",
+    "FAQ-13",
+    "SP-MB-03"
+   ],
+   "scores": [
+    80.73652,
+    42.331837,
+    20.364846,
+    20.089654,
+    18.898564
+   ],
+   "abstained": true
+  },
+  "Q48": {
+   "retrieved_chunk_ids": [
+    "SP-AIR-03",
+    "FAQ-03",
+    "FAQ-04",
+    "BH-04",
+    "SP-AIR-01"
+   ],
+   "scores": [
+    39.153272,
+    32.967298,
+    28.537741,
+    27.28113,
+    26.973941
+   ],
+   "abstained": true
+  },
+  "Q49": {
+   "retrieved_chunk_ids": [
+    "SP-MB-01",
+    "FAQ-11",
+    "FAQ-13",
+    "BH-01",
+    "SP-MB-03"
+   ],
+   "scores": [
+    29.797203,
+    29.487707,
+    24.495877,
+    24.223373,
+    23.723269
+   ],
+   "abstained": false
+  },
+  "Q50": {
+   "retrieved_chunk_ids": [
+    "FAQ-03",
+    "FAQ-02",
+    "BH-01",
+    "FAQ-01",
+    "SP-AIR-02"
+   ],
+   "scores": [
+    47.903668,
+    42.449914,
+    37.252384,
+    36.904033,
+    35.271665
+   ],
+   "abstained": true
+  },
+  "Q51": {
+   "retrieved_chunk_ids": [
+    "SP-AIR-03",
+    "BH-04",
+    "CL-05",
+    "FAQ-04",
+    "FAQ-16"
+   ],
+   "scores": [
+    49.36403,
+    48.122254,
+    27.393115,
+    25.931098,
+    24.793342
+   ],
+   "abstained": true
+  },
+  "Q52": {
+   "retrieved_chunk_ids": [
+    "SP-WF-01",
+    "PB-08",
+    "FAQ-05",
+    "SP-WF-02",
+    "QT-04"
+   ],
+   "scores": [
+    27.188946,
+    24.259069,
+    21.959982,
+    18.400513,
+    17.693845
+   ],
+   "abstained": false
+  },
+  "Q53": {
+   "retrieved_chunk_ids": [
+    "NB-03",
+    "NB-04",
+    "NB-02",
+    "NB-01",
+    "SP-SN-02"
+   ],
+   "scores": [
+    43.066314,
+    41.227996,
+    39.902669,
+    37.302362,
+    32.146846
+   ],
+   "abstained": true
+  },
+  "Q54": {
+   "retrieved_chunk_ids": [
+    "CL-02",
+    "KM-04",
+    "CL-05",
+    "SP-AIR-02",
+    "SP-FAN-01"
+   ],
+   "scores": [
+    34.885919,
+    32.782943,
+    32.379017,
+    29.432395,
+    29.172176
+   ],
+   "abstained": false
+  },
+  "Q55": {
+   "retrieved_chunk_ids": [
+    "KM-02",
+    "FAQ-15",
+    "LN-02",
+    "KM-05",
+    "KM-04"
+   ],
+   "scores": [
+    29.343716,
+    16.213765,
+    15.970413,
+    13.836718,
+    13.440765
+   ],
+   "abstained": true
+  },
+  "Q56": {
+   "retrieved_chunk_ids": [
+    "NB-03",
+    "FAQ-17",
+    "VC-04",
+    "LN-02",
+    "NB-04"
+   ],
+   "scores": [
+    29.26165,
+    17.39229,
+    15.581131,
+    11.910309,
+    11.339864
+   ],
+   "abstained": true
+  },
+  "Q57": {
+   "retrieved_chunk_ids": [
+    "SP-AIR-03",
+    "KM-09",
+    "FAQ-19",
+    "KM-05",
+    "FAQ-01"
+   ],
+   "scores": [
+    31.887093,
+    29.515696,
+    27.638803,
+    25.945982,
+    23.191886
+   ],
+   "abstained": false
+  },
+  "Q58": {
+   "retrieved_chunk_ids": [
+    "SP-JK-01",
+    "BH-05",
+    "SP-AF-01",
+    "SP-FAN-01",
+    "SP-WF-02"
+   ],
+   "scores": [
+    40.4713,
+    17.713357,
+    11.410205,
+    11.010557,
+    10.585664
+   ],
+   "abstained": false
+  },
+  "Q59": {
+   "retrieved_chunk_ids": [
+    "SP-AIR-02",
+    "FAQ-01",
+    "SP-AIR-01",
+    "SP-WF-01",
+    "KM-05"
+   ],
+   "scores": [
+    102.498253,
+    42.341122,
+    42.129781,
+    38.411293,
+    37.857421
+   ],
+   "abstained": false
+  },
+  "Q60": {
+   "retrieved_chunk_ids": [
+    "BH-05",
+    "BH-04",
+    "CL-04",
+    "BH-01",
+    "BH-03"
+   ],
+   "scores": [
+    89.623612,
+    23.291794,
+    22.351456,
+    21.485482,
+    20.706352
+   ],
+   "abstained": false
+  }
+ }
+}

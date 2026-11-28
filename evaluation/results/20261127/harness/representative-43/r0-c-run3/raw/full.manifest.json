@@ -1,0 +1,193 @@
+{
+  "run_id": "20261127-023528",
+  "started_at": "2026-11-26T19:35:33.637618+00:00",
+  "finished_at": "2026-11-26T19:55:37.257907+00:00",
+  "machine": "Lumos.local",
+  "python": "3.12.11",
+  "git": {
+    "commit": "48fb89f6e0da6a2577341441413c9a758f614584",
+    "dirty": true
+  },
+  "reference_eval_sha256": "730cc9cfc4b9531cebaf5936063fbb87805d4293f0bed1ac88ddc31fbca35a86",
+  "packages": {
+    "langchain": "1.4.0",
+    "langgraph": "1.2.16",
+    "langchain-google-genai": "4.4.0",
+    "fastmcp": "4.0.5",
+    "jsonschema": "4.26.0"
+  },
+  "models": {
+    "advisor": {
+      "provider": "openai",
+      "model": "gpt-5.6-luna"
+    },
+    "policy": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "timeout": 1.5
+    },
+    "extractor": {
+      "model": "gpt-4.1-mini",
+      "calls": 438,
+      "cache_hits": 4,
+      "failures": 3,
+      "retries": 2,
+      "repaired": 0,
+      "extractor_version": "product-extractor-v13",
+      "prompt_sha256": "abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221"
+    }
+  },
+  "advisor_context": "focused",
+  "switches": {
+    "AGENT_PROFILE": "",
+    "HANDOFF_AUTO_ACCEPT": "0",
+    "ADVISOR_SKILLS": null,
+    "ADVISOR_REPLY_PLAN": "1",
+    "ADVISOR_EARLY_INTENTS": "1",
+    "ADVISOR_SHORT_BRIEF": "1",
+    "ADVISOR_PREAMBLE": "1",
+    "ADVISOR_PRODUCT_ADVISE": "1",
+    "ADVISOR_FIRST_CLAUSE": "1",
+    "ADVISOR_SERVICE_TIER": null,
+    "ADVISOR_CONTEXT": null,
+    "ADVISOR_TRANSPORT": "websocket"
+  },
+  "prompts_sha256": {
+    "advisor": "121c29e280ac69422243d5b71824f384ae8cb448895c521cb2fdd35ed030762b",
+    "lanes_yaml": "ae2631a1e49bcf05b847b1274b911093beae933eaff889b9b99afe2ca3e55fde",
+    "policy": "3246c65d7a351575d6ba94e3b89a1b8ade14bd46332ffac8142c65e05ada0397",
+    "extractor": "9286a563e987a05e7134a840fc5d601c82993369c70e5ff54e2b7cb59be59b1f"
+  },
+  "knowledge_sha256": "bced5b0fd77f10e9ab2753e1ddcb1c078d15aa15744025a22b489d5b734ac7cc",
+  "knowledge": {
+    "version": 0,
+    "version_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "retrieval": {
+      "top_k": 5,
+      "fusion_k": 60,
+      "k1": 1.2,
+      "b": 0.75,
+      "accents": true,
+      "abstain_cosine": 0.829,
+      "abstain_coverage": 0.0
+    },
+    "embedding": {
+      "repo": "Xenova/multilingual-e5-small",
+      "name": "multilingual-e5-small",
+      "model_file": "onnx/model_quantized.onnx",
+      "threads": 2
+    }
+  },
+  "evaluation": {
+    "profile": "router",
+    "knowledge_version_override": null,
+    "skills_version_override": null
+  },
+  "scenarios": {
+    "dir": "evaluation/runs/representative-20261124/scenarios",
+    "files": {
+      "SCN-ADV-0001.json": "52661ba1affd9f3e5317a1c281159837a075c7a20fb75f51f0e573dba8cf0bd5",
+      "SCN-ADV-0008.json": "6c819ad338f16eb789507db32829d12624bb02d18fd5c3a9cfbd6ba8ea4c4aad",
+      "SCN-ADV-0009.json": "55338cc280340fada768cc4bba7f69f0604244e79680780a8f954b82e17d9bd1",
+      "SCN-ADV-0010.json": "5d5d76e705c2e478445540f6d6194e9f2be851053dc35616f50c2d3ab5d25e2f",
+      "SCN-ADV-0011.json": "26d619baeb065f895fb443ed1e732107952c329930411fdd03353dd537014caa",
+      "SCN-ADV-0013.json": "7c24446fb9fd01eddf7c0f513278decd061e4fddc4f40bed35dbba143524110a",
+      "SCN-ADV-0015.json": "6a2eebdb338e754b5c08af636d6deb35eda48efdb7223b68cd99f456bed72e13",
+      "SCN-ADV-0020.json": "2ab6b91e3226bbe366db6c52ffea4945abe74afcd5d6262336a3db48be2d856b",
+      "SCN-ADV-0023.json": "70bde134372c7849fd42a7806aec09fcdc12514b115f81a6fdc3eb7dce6ed0c0",
+      "SCN-ADV-0025.json": "08489b669da0ae12e95a766c544fe139a0eca28f5aa25b29180519770925860c",
+      "SCN-ADV-0027.json": "49336e65394b4a2745cf58fc377f07402e1b3dd27bb706c6e88ad35b84d5d83f",
+      "SCN-ADV-0030.json": "5886d41e6cd8ae833b16304654346374b56f33605dafedbd6b4d7681057c2d69",
+      "SCN-ADV-0031.json": "86b62d20262ad79300d2e75204f3e89859c8eb09cbebe7f4f5d2ec21a0382eeb",
+      "SCN-ADV-0046.json": "13061e0d12178b82229b9195d33830dd31e6c8675a3e63ce516caa09e1f607fc",
+      "SCN-ADV-0049.json": "1567c64c7dc443d97910c12c6f79077549613ffe542d9df1d20690351288c5b1",
+      "SCN-ADV-0054.json": "b367c59764d5ea923b39c74b83c7f8d89f57af64e1af3bf4116f13971c994e7a",
+      "SCN-ADV-0112.json": "28a5b36f84d890d9155fb8a8afc088eb5dc227f702bc025a1c50ca4e71a2c61e",
+      "SCN-ADV-0121.json": "c31ff16eeb425f5584393a60c602ec8c3ad7c84f5c54f2cdba4d0c90fe6a67a8",
+      "SCN-ADV-0146.json": "6a1f97d61242560a8c4823209deb987c69eb543a62756db3177bd4c45b6427a1",
+      "SCN-ADV-0151.json": "1a4c5a1bbd3a2f152806dcf22ab7ce8220f27eadb88f804130d88d92ba338145",
+      "SCN-ADV-0152.json": "83e489d400aa0b0d500b02940ba64b4f86e8fd807812115412330f7220a968c3",
+      "SCN-ADV-0153.json": "0f2d1dc6f88338f8bff9576c0b9d0ad2a993436543c4a3a24ac57a58052876f0",
+      "SCN-ADV-0154.json": "9fa717879f1ade4fa3176e981f50ac5ffe35f43e3dd354027899b5c2daf967e7",
+      "SCN-ADV-0157.json": "d798ab963c006711aa64c6784360cb01ae661bbd873aba4a38a680863ac89280",
+      "SCN-GEN-0008.json": "6eab6957aed4491da5a7eaefeed1ec18c91ba7ce056e7dd2257ebc4d038b6940",
+      "SCN-GEN-0010.json": "169e44cd6bf2df3df9b8b8890f592b4ba7440fed39cafca1dd6316e82a67ddee",
+      "SCN-GEN-0014.json": "c4f06ff51988e96273065edb08a150f9b7631b1193475f72d938111f895e10d8",
+      "SCN-GEN-0016.json": "35cce01897a7da7b7ff159ead854c24392a4b9defa2e6da4b4954cca0069ee00",
+      "SCN-GEN-0018.json": "9245f958660976d7374da54311971779ba8db9875aab27456e2a35bb6306169b",
+      "SCN-GEN-0021.json": "5a1c81d21e4bceea993a09353ac2bd57eabcaa9909f02e3933b80adc3059b385",
+      "SCN-GEN-0022.json": "5ce1dc534ec9787053b1a5b60a0511b6b7fd7f546601c180b0c2da13c49b6974",
+      "SCN-GEN-0023.json": "13bb6799f4c2689cf7f9c3f2ab2cc24269e4c06f42019c69b0d117cbbeaa492b",
+      "SCN-GEN-0024.json": "78f266a1fbda21a622801a3a63c65ddb2d1ae806462f97356ffe16d56ea017ee",
+      "SCN-GEN-0035.json": "19da71f2d0892c9a0b1e5c19ce9aaeceeb190d2a7ed805537164ff166ec4c8ec",
+      "SCN-GEN-0047.json": "977779f769df6810bedda1a553a8c7a0edfc99bb7ec5d0c132dc9c41cf3f1272",
+      "SCN-GEN-0079.json": "9d2100cdb64c915f55cbbd3efd93d5b596d35a97d3eecf4e5c1c82e3ca20d914",
+      "SCN-GEN-0111.json": "91df7fb5418f34c59dac9f9a9efbe7616e52d1217a1469905d39852189f5772e",
+      "SCN-GEN-0136.json": "2c8c8ed242aa3e45ab1c26ed4c616f08f1fef50459ab2209b53ecd1212210961",
+      "SCN-GEN-0163.json": "36b39e4ba95ad434582665f678268ea592d03930cef95d928fc81355d2082c3b",
+      "SCN-GEN-0169.json": "8e1601934a2295749343f41c8ff0f803dcd87fb4fd708fc641661f80d37400c6",
+      "SCN-GEN-0198.json": "ed467bd1ec7b235e269d222da1ccec3ba025a9714e2d782ef1d5bd09c1d7957c",
+      "SCN-GEN-0199.json": "3db9cb3a036af02916ec4dbe222b4b9a6aec8eb17a00e4a4a72796fc99b6d797",
+      "SCN-GEN-0213.json": "b1168a263f79988cadd388aa902ed4874dfd7aec94517a664267b6e83672ca81"
+    },
+    "rejected": []
+  },
+  "configs": {
+    "full": {
+      "memory": true
+    }
+  },
+  "call_time": "10:00:00",
+  "warmup_turns": 3,
+  "after_call": "synchronous after every call, in both configurations",
+  "database": "capstone_agent_c3_eval",
+  "problems": {
+    "full": {
+      "failed_turns": 0,
+      "unlabelled_turns": 1,
+      "after_call_failed": 0,
+      "schema_errors": 0,
+      "scenarios_rejected": 0,
+      "scenarios_stopped": 0,
+      "extraction_dropped_items": 33,
+      "extraction_changed_items": 598,
+      "policy_skipped": 0,
+      "safe_lines": 1,
+      "turns": 447,
+      "empty_trace": 0
+    }
+  },
+  "rate_limiters": {
+    "openai/gpt-5.6-luna": {
+      "provider": "openai/gpt-5.6-luna",
+      "attempts": 684,
+      "completed": 683,
+      "failed": 1,
+      "input_tokens": 7036848,
+      "output_tokens": 39777,
+      "cost_usd": 2.878382,
+      "waited_s": 0.0
+    },
+    "openai/gpt-4.1-mini": {
+      "provider": "openai/gpt-4.1-mini",
+      "attempts": 538,
+      "completed": 538,
+      "failed": 0,
+      "input_tokens": 4167475,
+      "output_tokens": 98445,
+      "cost_usd": 1.824502,
+      "waited_s": 0.0
+    },
+    "openai/gpt-6-luna": {
+      "provider": "openai/gpt-6-luna",
+      "attempts": 489,
+      "completed": 489,
+      "failed": 0,
+      "input_tokens": 1399016,
+      "output_tokens": 0,
+      "cost_usd": 0.139902,
+      "waited_s": 0.0
+    }
+  },
+  "status": "INCOMPLETE"
+}

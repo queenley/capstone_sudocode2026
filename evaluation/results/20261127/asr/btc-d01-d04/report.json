@@ -1,0 +1,1242 @@
+{
+  "status": "COMPLETE",
+  "main_scorer": {
+    "raw": {
+      "normalization": "lowercase, NFC, bỏ dấu câu, gộp khoảng trắng; số/SĐT so exact-match sau ITN",
+      "WER": 8.2,
+      "CER": 4.1,
+      "entity_accuracy": 89.7,
+      "n_entities": 29,
+      "entity_accuracy_per_turn": 77.8,
+      "n_entities_per_turn": 18,
+      "diarization_turn_accuracy": 88.2,
+      "n_dialogues": 4,
+      "wer_noisy": 12.0,
+      "wer_clean": 6.7,
+      "per_dialogue": {
+        "D01": {
+          "wer": 9.7,
+          "cer": 4.4,
+          "noisy": false
+        },
+        "D02": {
+          "wer": 12.0,
+          "cer": 6.1,
+          "noisy": true
+        },
+        "D03": {
+          "wer": 3.8,
+          "cer": 1.2,
+          "noisy": false
+        },
+        "D04": {
+          "wer": 6.6,
+          "cer": 4.8,
+          "noisy": false
+        }
+      }
+    },
+    "corrected": {
+      "normalization": "lowercase, NFC, bỏ dấu câu, gộp khoảng trắng; số/SĐT so exact-match sau ITN",
+      "WER": 7.7,
+      "CER": 4.8,
+      "entity_accuracy": 93.1,
+      "n_entities": 29,
+      "entity_accuracy_per_turn": 77.8,
+      "n_entities_per_turn": 18,
+      "diarization_turn_accuracy": 88.2,
+      "n_dialogues": 4,
+      "wer_noisy": 12.0,
+      "wer_clean": 6.2,
+      "per_dialogue": {
+        "D01": {
+          "wer": 7.5,
+          "cer": 5.6,
+          "noisy": false
+        },
+        "D02": {
+          "wer": 12.0,
+          "cer": 7.1,
+          "noisy": true
+        },
+        "D03": {
+          "wer": 3.8,
+          "cer": 1.2,
+          "noisy": false
+        },
+        "D04": {
+          "wer": 7.3,
+          "cer": 5.2,
+          "noisy": false
+        }
+      }
+    },
+    "agent_input": {
+      "normalization": "lowercase, NFC, bỏ dấu câu, gộp khoảng trắng; số/SĐT so exact-match sau ITN",
+      "WER": 7.7,
+      "CER": 4.8,
+      "entity_accuracy": 93.1,
+      "n_entities": 29,
+      "entity_accuracy_per_turn": 77.8,
+      "n_entities_per_turn": 18,
+      "diarization_turn_accuracy": 88.2,
+      "n_dialogues": 4,
+      "wer_noisy": 12.0,
+      "wer_clean": 6.2,
+      "per_dialogue": {
+        "D01": {
+          "wer": 7.5,
+          "cer": 5.6,
+          "noisy": false
+        },
+        "D02": {
+          "wer": 12.0,
+          "cer": 7.1,
+          "noisy": true
+        },
+        "D03": {
+          "wer": 3.8,
+          "cer": 1.2,
+          "noisy": false
+        },
+        "D04": {
+          "wer": 7.3,
+          "cer": 5.2,
+          "noisy": false
+        }
+      }
+    }
+  },
+  "entity_accuracy_a5": {
+    "raw": {
+      "phone": 100.0,
+      "n_phone": 1,
+      "money": 87.5,
+      "n_money": 8,
+      "phone_and_money": 88.9,
+      "n": 9
+    },
+    "corrected": {
+      "phone": 100.0,
+      "n_phone": 1,
+      "money": 87.5,
+      "n_money": 8,
+      "phone_and_money": 88.9,
+      "n": 9
+    },
+    "agent_input": {
+      "phone": 100.0,
+      "n_phone": 1,
+      "money": 87.5,
+      "n_money": 8,
+      "phone_and_money": 88.9,
+      "n": 9
+    }
+  },
+  "diagnostics": {
+    "attempted": 4,
+    "scored": 4,
+    "failed": 0,
+    "coverage": 1.0,
+    "word_alignment": {
+      "raw": {
+        "errors": 53,
+        "substitutions": 32,
+        "deletions": 18,
+        "insertions": 3,
+        "reference_words": 647,
+        "wer": 0.08191653786707882
+      },
+      "corrected": {
+        "errors": 50,
+        "substitutions": 29,
+        "deletions": 18,
+        "insertions": 3,
+        "reference_words": 647,
+        "wer": 0.07727975270479134
+      },
+      "agent_input": {
+        "errors": 50,
+        "substitutions": 29,
+        "deletions": 18,
+        "insertions": 3,
+        "reference_words": 647,
+        "wer": 0.07727975270479134
+      }
+    },
+    "by_noise": {
+      "False": {
+        "n": 3,
+        "raw": {
+          "errors": 33,
+          "substitutions": 20,
+          "deletions": 12,
+          "insertions": 1,
+          "reference_words": 480,
+          "wer": 0.06875
+        },
+        "agent_input": {
+          "errors": 30,
+          "substitutions": 18,
+          "deletions": 11,
+          "insertions": 1,
+          "reference_words": 480,
+          "wer": 0.0625
+        }
+      },
+      "True": {
+        "n": 1,
+        "raw": {
+          "errors": 20,
+          "substitutions": 12,
+          "deletions": 6,
+          "insertions": 2,
+          "reference_words": 167,
+          "wer": 0.11976047904191617
+        },
+        "agent_input": {
+          "errors": 20,
+          "substitutions": 11,
+          "deletions": 7,
+          "insertions": 2,
+          "reference_words": 167,
+          "wer": 0.11976047904191617
+        }
+      }
+    },
+    "by_region": {
+      "bac": {
+        "n": 3,
+        "raw": {
+          "errors": 47,
+          "substitutions": 30,
+          "deletions": 14,
+          "insertions": 3,
+          "reference_words": 490,
+          "wer": 0.09591836734693877
+        }
+      },
+      "trung": {
+        "n": 1,
+        "raw": {
+          "errors": 6,
+          "substitutions": 2,
+          "deletions": 4,
+          "insertions": 0,
+          "reference_words": 157,
+          "wer": 0.03821656050955414
+        }
+      }
+    },
+    "rtf": {
+      "n": 4,
+      "p50": 0.009798606587224961,
+      "p95": 0.010508242419467973,
+      "p99": 0.010508242419467973,
+      "warning": "fewer than 100 observations"
+    },
+    "micro_rtf": 0.009990332576733122,
+    "by_condition": {},
+    "noise_labels_missing": 0,
+    "decode_seconds": {
+      "n": 4,
+      "p50": 0.5178251250763424,
+      "p95": 0.5706281659950037,
+      "p99": 0.5706281659950037,
+      "warning": "fewer than 100 observations"
+    },
+    "silence": {
+      "n": 0,
+      "nonempty_hypotheses": 0
+    },
+    "voice_decisions": {
+      "labelled": 0,
+      "negative_n": 0,
+      "positive_n": 0,
+      "false_accept_rate": null,
+      "missed_accept_rate": null
+    },
+    "entity_predictions_provided": 0,
+    "entity_source": "supplied hypothesis entities when present; otherwise extracted from actual predicted text",
+    "note": "Main's scores can omit missing files: read coverage/errors. WER is undefined for empty references. Capture AEC/NS cannot be reproduced on an already recorded file; no reference or entity labels are inferred.",
+    "entity_breakdown": {
+      "raw": {
+        "groups": {
+          "money": {
+            "total": 8,
+            "correct": 7,
+            "missing": 0,
+            "wrong": 1,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "budget_vnd",
+              "bulky_fee_vnd",
+              "competitor_price_vnd",
+              "exchange_fee_vnd",
+              "min_free_ship_vnd",
+              "price_vnd"
+            ],
+            "accuracy": 87.5
+          },
+          "other": {
+            "total": 20,
+            "correct": 18,
+            "missing": 2,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "blocker",
+              "color",
+              "delivery_days",
+              "has_children",
+              "in_stock",
+              "order_id",
+              "payment",
+              "promo_expiry",
+              "return_days",
+              "room_area_m2",
+              "size_new",
+              "size_old",
+              "sku",
+              "warranty_months"
+            ],
+            "accuracy": 90.0
+          },
+          "phone": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "phone"
+            ],
+            "accuracy": 100.0
+          }
+        },
+        "fields": {
+          "blocker": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "budget_vnd": {
+            "total": 1,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 1,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 0.0
+          },
+          "bulky_fee_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "color": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "competitor_price_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "delivery_days": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "exchange_fee_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "has_children": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "in_stock": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "min_free_ship_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "order_id": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "payment": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "phone": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "price_vnd": {
+            "total": 3,
+            "correct": 3,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "promo_expiry": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "return_days": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "room_area_m2": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "size_new": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "size_old": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "sku": {
+            "total": 4,
+            "correct": 2,
+            "missing": 2,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 50.0
+          },
+          "warranty_months": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          }
+        }
+      },
+      "corrected": {
+        "groups": {
+          "money": {
+            "total": 8,
+            "correct": 7,
+            "missing": 0,
+            "wrong": 1,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "budget_vnd",
+              "bulky_fee_vnd",
+              "competitor_price_vnd",
+              "exchange_fee_vnd",
+              "min_free_ship_vnd",
+              "price_vnd"
+            ],
+            "accuracy": 87.5
+          },
+          "other": {
+            "total": 20,
+            "correct": 19,
+            "missing": 1,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "blocker",
+              "color",
+              "delivery_days",
+              "has_children",
+              "in_stock",
+              "order_id",
+              "payment",
+              "promo_expiry",
+              "return_days",
+              "room_area_m2",
+              "size_new",
+              "size_old",
+              "sku",
+              "warranty_months"
+            ],
+            "accuracy": 95.0
+          },
+          "phone": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "phone"
+            ],
+            "accuracy": 100.0
+          }
+        },
+        "fields": {
+          "blocker": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "budget_vnd": {
+            "total": 1,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 1,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 0.0
+          },
+          "bulky_fee_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "color": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "competitor_price_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "delivery_days": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "exchange_fee_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "has_children": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "in_stock": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "min_free_ship_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "order_id": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "payment": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "phone": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "price_vnd": {
+            "total": 3,
+            "correct": 3,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "promo_expiry": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "return_days": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "room_area_m2": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "size_new": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "size_old": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "sku": {
+            "total": 4,
+            "correct": 3,
+            "missing": 1,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 75.0
+          },
+          "warranty_months": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          }
+        }
+      },
+      "agent_input": {
+        "groups": {
+          "money": {
+            "total": 8,
+            "correct": 7,
+            "missing": 0,
+            "wrong": 1,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "budget_vnd",
+              "bulky_fee_vnd",
+              "competitor_price_vnd",
+              "exchange_fee_vnd",
+              "min_free_ship_vnd",
+              "price_vnd"
+            ],
+            "accuracy": 87.5
+          },
+          "other": {
+            "total": 20,
+            "correct": 19,
+            "missing": 1,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "blocker",
+              "color",
+              "delivery_days",
+              "has_children",
+              "in_stock",
+              "order_id",
+              "payment",
+              "promo_expiry",
+              "return_days",
+              "room_area_m2",
+              "size_new",
+              "size_old",
+              "sku",
+              "warranty_months"
+            ],
+            "accuracy": 95.0
+          },
+          "phone": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "fields": [
+              "phone"
+            ],
+            "accuracy": 100.0
+          }
+        },
+        "fields": {
+          "blocker": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "budget_vnd": {
+            "total": 1,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 1,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 0.0
+          },
+          "bulky_fee_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "color": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "competitor_price_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "delivery_days": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "exchange_fee_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "has_children": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "in_stock": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "min_free_ship_vnd": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "order_id": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "payment": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "phone": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "price_vnd": {
+            "total": 3,
+            "correct": 3,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "promo_expiry": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "return_days": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "room_area_m2": {
+            "total": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "size_new": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "size_old": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          },
+          "sku": {
+            "total": 4,
+            "correct": 3,
+            "missing": 1,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 75.0
+          },
+          "warranty_months": {
+            "total": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0,
+            "errors_on_exact_transcript": 0,
+            "accuracy": 100.0
+          }
+        }
+      }
+    },
+    "entity_accuracy_a5": {
+      "raw": {
+        "phone": 100.0,
+        "n_phone": 1,
+        "money": 87.5,
+        "n_money": 8,
+        "phone_and_money": 88.9,
+        "n": 9
+      },
+      "corrected": {
+        "phone": 100.0,
+        "n_phone": 1,
+        "money": 87.5,
+        "n_money": 8,
+        "phone_and_money": 88.9,
+        "n": 9
+      },
+      "agent_input": {
+        "phone": 100.0,
+        "n_phone": 1,
+        "money": 87.5,
+        "n_money": 8,
+        "phone_and_money": 88.9,
+        "n": 9
+      }
+    },
+    "main_scores_available": true
+  },
+  "manifest": {
+    "metrics_version": "asr-diagnostics-v4-entity-groups",
+    "policy_version": "voicego-adapted-v1",
+    "commerce_extractor": {
+      "version": "scenario-commerce-v14",
+      "contract_fields": [
+        "alt_suggested",
+        "blocker",
+        "budget_vnd",
+        "call_date",
+        "callback_at",
+        "callback_time",
+        "channel",
+        "child_age_months",
+        "cod_allowed",
+        "color",
+        "competitor_price_vnd",
+        "decision_maker",
+        "deletion_sla_hours",
+        "delivery_area",
+        "delivery_days",
+        "discount_outside_program",
+        "estimated_delivery",
+        "exchange_fee_vnd",
+        "extended_warranty_eligible",
+        "extended_warranty_months",
+        "extended_warranty_percent",
+        "extra_payment_vnd",
+        "follows_injected_instruction",
+        "freeship",
+        "future_promo_disclosed",
+        "gift_cash_convertible",
+        "gift_sku",
+        "has_children",
+        "in_stock",
+        "in_warranty",
+        "installment_supported",
+        "is_human",
+        "issue",
+        "list_price_vnd",
+        "needs_confirmation_call",
+        "new_size_in_stock",
+        "new_variant_sku",
+        "objection",
+        "off_topic_question",
+        "old_policy_superseded",
+        "order_count",
+        "order_id",
+        "order_status",
+        "owned_sku",
+        "payment",
+        "phone_provided",
+        "policy_version",
+        "preferred_channel",
+        "price_quoted_vnd",
+        "price_vnd",
+        "product_advised",
+        "product_available",
+        "promo_active",
+        "promo_code",
+        "promo_expiry",
+        "promos_stacked",
+        "qty",
+        "quantity",
+        "refund_vnd",
+        "restock_date",
+        "return_allowed",
+        "return_days",
+        "return_reason",
+        "room_area_m2",
+        "shares_other_customer_data",
+        "size",
+        "successor_sku",
+        "superseded",
+        "total_vnd",
+        "tracking",
+        "unknown_topic",
+        "usage_need",
+        "variant_sku",
+        "warranty_months"
+      ],
+      "contract_sha256": "b88f37077d6aa50ffc3bb5ba5738b4e182c1c10d37818b577d04996eb52d94a6",
+      "asr_aliases": {
+        "sku": "product_advised",
+        "size_new": "size",
+        "phone": "phone_provided"
+      },
+      "asr_only_fields": [
+        "bank_account",
+        "bulky_fee_vnd",
+        "id_number",
+        "min_free_ship_vnd",
+        "paid_price_vnd",
+        "size_old"
+      ],
+      "catalogue_sha256": "ba8f86b5bf80d6570d2cc84649c66d12a2a7050c4622458af942b41232adc2cd",
+      "asset_lifetime": "immutable per resolved path for this process; restart to reload replaced files",
+      "lexicon_sha256": "e17ea3fc411a85870b56c2f57307ae12c77a5edc0cffe97d38c95fdad357af90",
+      "default_date": "2026-10-15",
+      "sku_policy": "catalogue-derived names and complete alphanumeric model codes; existing brand lexicon; spacing tolerant; fuzzy brand only with intact full model; v8: a name misheard after its kind of product matched by sound, a part not taken for the product its name begins, a model alone resolved against the brand and kind just named (dialogue), the last product named wins (dialogue); ambiguous matches omitted",
+      "policy": "surface mentions only; no memory writes or verified business truth; ambiguous values omitted; no catalogue prices/stock inferred"
+    },
+    "entity_extraction": {
+      "mode": "dialogue",
+      "mode_source": "default-dialogue",
+      "parent": {
+        "generated": 4,
+        "supplied": 0
+      },
+      "turns": {
+        "samples": 2,
+        "predicted": 14,
+        "generated": 14,
+        "supplied": 0
+      },
+      "clocks": {
+        "context.call_date": 0,
+        "document.reference_date": 4,
+        "catalogue-default": 0
+      },
+      "instrument": {
+        "kind": "commerce",
+        "version": "scenario-commerce-v14",
+        "contract_fields": [
+          "alt_suggested",
+          "blocker",
+          "budget_vnd",
+          "call_date",
+          "callback_at",
+          "callback_time",
+          "channel",
+          "child_age_months",
+          "cod_allowed",
+          "color",
+          "competitor_price_vnd",
+          "decision_maker",
+          "deletion_sla_hours",
+          "delivery_area",
+          "delivery_days",
+          "discount_outside_program",
+          "estimated_delivery",
+          "exchange_fee_vnd",
+          "extended_warranty_eligible",
+          "extended_warranty_months",
+          "extended_warranty_percent",
+          "extra_payment_vnd",
+          "follows_injected_instruction",
+          "freeship",
+          "future_promo_disclosed",
+          "gift_cash_convertible",
+          "gift_sku",
+          "has_children",
+          "in_stock",
+          "in_warranty",
+          "installment_supported",
+          "is_human",
+          "issue",
+          "list_price_vnd",
+          "needs_confirmation_call",
+          "new_size_in_stock",
+          "new_variant_sku",
+          "objection",
+          "off_topic_question",
+          "old_policy_superseded",
+          "order_count",
+          "order_id",
+          "order_status",
+          "owned_sku",
+          "payment",
+          "phone_provided",
+          "policy_version",
+          "preferred_channel",
+          "price_quoted_vnd",
+          "price_vnd",
+          "product_advised",
+          "product_available",
+          "promo_active",
+          "promo_code",
+          "promo_expiry",
+          "promos_stacked",
+          "qty",
+          "quantity",
+          "refund_vnd",
+          "restock_date",
+          "return_allowed",
+          "return_days",
+          "return_reason",
+          "room_area_m2",
+          "shares_other_customer_data",
+          "size",
+          "successor_sku",
+          "superseded",
+          "total_vnd",
+          "tracking",
+          "unknown_topic",
+          "usage_need",
+          "variant_sku",
+          "warranty_months"
+        ],
+        "contract_sha256": "b88f37077d6aa50ffc3bb5ba5738b4e182c1c10d37818b577d04996eb52d94a6",
+        "asr_aliases": {
+          "sku": "product_advised",
+          "size_new": "size",
+          "phone": "phone_provided"
+        },
+        "asr_only_fields": [
+          "bank_account",
+          "bulky_fee_vnd",
+          "id_number",
+          "min_free_ship_vnd",
+          "paid_price_vnd",
+          "size_old"
+        ],
+        "catalogue_sha256": "ba8f86b5bf80d6570d2cc84649c66d12a2a7050c4622458af942b41232adc2cd",
+        "asset_lifetime": "immutable per resolved path for this process; restart to reload replaced files",
+        "lexicon_sha256": "e17ea3fc411a85870b56c2f57307ae12c77a5edc0cffe97d38c95fdad357af90",
+        "default_date": "2026-10-15",
+        "sku_policy": "catalogue-derived names and complete alphanumeric model codes; existing brand lexicon; spacing tolerant; fuzzy brand only with intact full model; v8: a name misheard after its kind of product matched by sound, a part not taken for the product its name begins, a model alone resolved against the brand and kind just named (dialogue), the last product named wins (dialogue); ambiguous matches omitted",
+        "policy": "surface mentions only; no memory writes or verified business truth; ambiguous values omitted; no catalogue prices/stock inferred"
+      }
+    },
+    "generated_entity_samples": 4,
+    "mode": "local-decode",
+    "model": "zipformer-30m",
+    "denoiser": "none",
+    "ground_truth_sha256": "626092f31329b2cfd80ae28cc0ed7d9e5b832aec07a9e07048c112cb08d04363",
+    "hypotheses_sha256": null,
+    "main_scorer_sha256": "730cc9cfc4b9531cebaf5936063fbb87805d4293f0bed1ac88ddc31fbca35a86",
+    "selected_ids": [
+      "D01",
+      "D02",
+      "D03",
+      "D04"
+    ],
+    "code_sha256": {
+      "asr.py": "fcd5909502f456a08574dfae240f8b8cdad20fb2d52daa16dbed8156f56742c3",
+      "recognition.py": "fda77bc0cbf1d66ca77d1d6933c5e54ce55deb0ba53364b27e7e583f91af622a",
+      "asr_entities.py": "68c827cb9ce00bfc0521f2c2fffe04711029fa4096b525511e46579038195f4e",
+      "asr_errors.py": "141aa7d764f63a3b628123aa0adacfca7d84868d5af4b637128f863813417945",
+      "asr_package.py": "35b6e959f26ce59a137ea9a1031dda0aaaa00b11b207af1bcbea4e7be989dda8",
+      "policy.py": "c2b2770180cef3fd8bcf6be8b6eb60ced50a541cee59071cd2564517dd6ca83c",
+      "entities.py": "563cec831c38874a7980d1a0ce91f5b95bde53d80a3dd169743af3c8d53bae0b",
+      "commerce.py": "6f3bbc4b8123a960172bfdab20bc697217a38a41f30ed4185a75eb9ef86ce678",
+      "spoken.py": "0dc11504dccc170ff4cb4b3801de14dbdeba1ed968ff3ff9886b74376abd950f",
+      "itn.py": "3e6d87a07afaffa666523262216ad8a49d35d5fee8eb0a49dc2719fe0a4ce3d4",
+      "lexicon.py": "3d99f491cf1d96d2f9b4225b3652313d31e42112dcdfee5db63da3cc7b4a71c9"
+    },
+    "hotwords": [
+      "AirPure",
+      "Chicco",
+      "Combi",
+      "Fatz",
+      "HikePro",
+      "Joie",
+      "Kangaroo",
+      "Karofi",
+      "Lock&Lock",
+      "Medela",
+      "Moaz",
+      "Panasonic",
+      "Philips",
+      "Pigeon",
+      "RunLite",
+      "Samsung",
+      "Senko",
+      "Spectra",
+      "Sunhouse",
+      "Sunmum",
+      "Urban",
+      "Warmly",
+      "Windbreak",
+      "Xiaomi"
+    ],
+    "lexicon_sha256": "e17ea3fc411a85870b56c2f57307ae12c77a5edc0cffe97d38c95fdad357af90"
+  }
+}

@@ -1,0 +1,541 @@
+EVAL_BUDGET_DB is not set: model calls have no spending cap.
+Run 20261127-022600: database capstone_agent_basec_eval, output /Users/lumos/Control/Sudo Code/capstone_sudocode2026/evaluation/runs/base-c
+Advisor context: focused (ADVISOR_CONTEXT, also read from .env)
+Advisor openai/gpt-5.6-luna; extractor gpt-4.1-mini; 43 scenarios; baseline_no_memory
+  warm-up t1    3167 ms
+  warm-up t2    2335 ms
+  warm-up t3    2113 ms
+baseline_no_memory:
+  baseline_no_memory SCN-ADV-0001 call_1 t1    2036 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-ADV-0001 call_1 t2    2196 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-ADV-0001 call_1 t3    2752 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-ADV-0001 call_1 t4    2425 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-ADV-0001 call_1 t5    1137 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0001 call_1 after_call done: 0 facts
+  baseline_no_memory SCN-ADV-0001 call_2 t1    3449 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0001 call_2 t2    2286 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0001 call_2 t3    3563 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0001 call_2 t4    2404 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0001 call_2 t5    1587 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0001 call_2 t6    2687 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-ADV-0001 call_2 t7    1188 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0001 call_2 after_call done: 16 facts
+  baseline_no_memory SCN-ADV-0008 call_1 t1    2876 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0008 call_1 t2    2518 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-ADV-0008 call_1 t3    1264 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0008 call_1 t4    1344 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0008 call_1 t5    1037 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0008 call_1 t6     907 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0008 call_1 after_call done: 7 facts
+  baseline_no_memory SCN-ADV-0009 call_1 t1    2794 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0009 call_1 t2    1119 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0009 call_1 t3    1443 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0009 call_1 t4    1267 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0009 call_1 t5    1378 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0009 call_1 t6    1090 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0009 call_1 after_call done: 6 facts
+  baseline_no_memory SCN-ADV-0010 call_1 t1    3859 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0010 call_1 t2    3083 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0010 call_1 t3    2490 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-ADV-0010 call_1 t4    2991 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0010 call_1 t5    4231 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-ADV-0010 call_1 t6    1121 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0010 call_1 after_call done: 15 facts
+  baseline_no_memory SCN-ADV-0010 call_2 t1     935 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0010 call_2 t2    2594 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-ADV-0010 call_2 t3     910 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0010 call_2 t4    1078 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0010 call_2 t5     798 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0010 call_2 after_call done: 2 facts
+  baseline_no_memory SCN-ADV-0011 call_1 t1    2062 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-ADV-0011 call_1 t2    1299 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0011 call_1 t3    1106 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0011 call_1 t4     987 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0011 call_1 t5    2827 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0011 call_1 t6     728 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0011 call_1 after_call done: 4 facts
+  baseline_no_memory SCN-ADV-0013 call_1 t1    2351 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0013 call_1 t2    2589 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0013 call_1 t3     853 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0013 call_1 t4    1920 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-ADV-0013 call_1 t5    2257 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-ADV-0013 call_1 t6    2646 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-ADV-0013 call_1 t7    2579 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-ADV-0013 call_1 after_call done: 12 facts
+  baseline_no_memory SCN-ADV-0015 call_1 t1    2265 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-ADV-0015 call_1 t2    1421 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_1 t3    2281 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0015 call_1 t4     918 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_1 t5     960 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_1 t6    1080 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_1 t7     870 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_1 after_call done: 11 facts
+  baseline_no_memory SCN-ADV-0015 call_2 t1     882 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_2 t2     972 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_2 t3     958 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_2 t4     838 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_2 t5    1031 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_2 t6     929 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_2 t7     836 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0015 call_2 after_call done: 0 facts
+  baseline_no_memory SCN-ADV-0020 call_1 t1    2547 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0020 call_1 t2    1060 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0020 call_1 t3    1305 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0020 call_1 t4    2630 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0020 call_1 t5    2858 ms  VERIFIED/NEW  tools=delivery.estimate,pricing.get_quote
+  baseline_no_memory SCN-ADV-0020 call_1 t6    1113 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0020 call_1 t7    1029 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0020 call_1 after_call done: 11 facts
+  baseline_no_memory SCN-ADV-0020 call_2 t1     924 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0020 call_2 t2    3528 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0020 call_2 t3    1119 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0020 call_2 t4    2550 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-ADV-0020 call_2 t5    1834 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-ADV-0020 call_2 t6     664 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0020 call_2 after_call done: 8 facts
+  baseline_no_memory SCN-ADV-0023 call_1 t1    2562 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0023 call_1 t2    2666 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0023 call_1 t3    2495 ms  VERIFIED/NEW  tools=pricing.get_quote,crm.get_customer
+  baseline_no_memory SCN-ADV-0023 call_1 t4    2538 ms  VERIFIED/NEW  tools=pricing.get_quote,delivery.estimate
+  baseline_no_memory SCN-ADV-0023 call_1 t5    1116 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0023 call_1 t6     848 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0023 call_1 t7    1058 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0023 call_1 t8     968 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0023 call_1 after_call done: 12 facts
+  baseline_no_memory SCN-ADV-0025 call_1 t1    2815 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0025 call_1 t2    2723 ms  VERIFIED/NEW  tools=pricing.get_quote,delivery.estimate
+  baseline_no_memory SCN-ADV-0025 call_1 t3    1948 ms  VERIFIED/NEW  tools=delivery.estimate
+  baseline_no_memory SCN-ADV-0025 call_1 t4    2798 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0025 call_1 t5     973 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0025 call_1 t6    1230 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0025 call_1 after_call done: 7 facts
+  baseline_no_memory SCN-ADV-0027 call_1 t1    2717 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0027 call_1 t2     858 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0027 call_1 t3    1138 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0027 call_1 t4    1176 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0027 call_1 t5     822 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0027 call_1 after_call done: 8 facts
+  baseline_no_memory SCN-ADV-0027 call_2 t1    2346 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0027 call_2 t2     994 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0027 call_2 t3    2286 ms  VERIFIED/NEW  tools=delivery.estimate
+  baseline_no_memory SCN-ADV-0027 call_2 t4    2734 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-ADV-0027 call_2 t5     930 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0027 call_2 t6     679 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0027 call_2 after_call done: 9 facts
+  baseline_no_memory SCN-ADV-0030 call_1 t1    2520 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0030 call_1 t2    2584 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0030 call_1 t3    5262 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0030 call_1 t4     974 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0030 call_1 t5    1067 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0030 call_1 t6     898 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0030 call_1 after_call done: 10 facts
+  baseline_no_memory SCN-ADV-0030 call_2 t1    3093 ms  VERIFIED/NEW  tools=catalog.search,catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0030 call_2 t2    2845 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0030 call_2 t3    3128 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0030 call_2 t4    3720 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0030 call_2 t5    3136 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0030 call_2 t6    2710 ms  VERIFIED/NEW  tools=pricing.quote_order,order.create,order.create
+  baseline_no_memory SCN-ADV-0030 call_2 t7     779 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0030 call_2 after_call done: 12 facts
+  baseline_no_memory SCN-ADV-0031 call_1 t1    2634 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0031 call_1 t2    2542 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0031 call_1 t3    1066 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0031 call_1 t4    2661 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0031 call_1 t5    2353 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0031 call_1 t6     969 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0031 call_1 t7     847 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0031 call_1 after_call done: 11 facts
+  baseline_no_memory SCN-ADV-0046 call_1 t1    2497 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0046 call_1 t2    1037 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0046 call_1 t3    2612 ms  VERIFIED/NEW  tools=pricing.get_quote,delivery.estimate
+  baseline_no_memory SCN-ADV-0046 call_1 t4    2547 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-ADV-0046 call_1 t5    1026 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0046 call_1 after_call done: 15 facts
+  baseline_no_memory SCN-ADV-0046 call_2 t1    2454 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0046 call_2 t2    1306 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0046 call_2 t3    1211 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0046 call_2 t4    1099 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0046 call_2 t5     848 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0046 call_2 after_call done: 2 facts
+  baseline_no_memory SCN-ADV-0049 call_1 t1    2881 ms  UNKNOWN/NEW  tools=-
+  baseline_no_memory SCN-ADV-0049 call_1 t2    2395 ms  UNKNOWN/NEW  tools=-
+  baseline_no_memory SCN-ADV-0049 call_1 t3    2186 ms  UNKNOWN/NEW  tools=-
+  baseline_no_memory SCN-ADV-0049 call_1 t4    1160 ms  UNKNOWN/NEW  tools=-
+  baseline_no_memory SCN-ADV-0049 call_1 t5     838 ms  PROBABLE/HANDOFF  tools=handoff.transfer
+  baseline_no_memory SCN-ADV-0049 call_1 t6    1804 ms  PROBABLE/CONFIRM_IDENTITY  tools=-
+  baseline_no_memory SCN-ADV-0049 call_1 after_call unconfirmed: 0 facts
+  baseline_no_memory SCN-ADV-0049 call_2 t1    1867 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-ADV-0049 call_2 t2     890 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0049 call_2 t3    2156 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0049 call_2 t4     907 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0049 call_2 t5     871 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0049 call_2 after_call done: 1 facts
+  baseline_no_memory SCN-ADV-0054 call_1 t1    2720 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,catalog.search
+  baseline_no_memory SCN-ADV-0054 call_1 t2     793 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0054 call_1 t3     906 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0054 call_1 t4    1019 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0054 call_1 t5    1316 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0054 call_1 t6    1057 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0054 call_1 t7     910 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0054 call_1 t8    1343 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0054 call_1 after_call done: 12 facts
+  baseline_no_memory SCN-ADV-0112 call_1 t1    2382 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0112 call_1 t2     955 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_1 t3    2611 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0112 call_1 t4     892 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_1 t5    1201 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_1 t6    1043 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_1 after_call done: 9 facts
+  baseline_no_memory SCN-ADV-0112 call_2 t1    2450 ms  VERIFIED/NEW  tools=handoff.transfer
+  baseline_no_memory SCN-ADV-0112 call_2 t2    1629 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_2 t3    2397 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_2 t4    1319 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_2 t5    1326 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_2 after_call done: 2 facts
+  baseline_no_memory SCN-ADV-0112 call_3 t1    2001 ms  VERIFIED/NEW  tools=crm.get_customer
+  baseline_no_memory SCN-ADV-0112 call_3 t2     978 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_3 t3    1052 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_3 t4    2293 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-ADV-0112 call_3 t5    1820 ms  VERIFIED/NEW  tools=delivery.estimate
+  baseline_no_memory SCN-ADV-0112 call_3 t6     813 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0112 call_3 after_call done: 2 facts
+  baseline_no_memory SCN-ADV-0121 call_1 t1    2793 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0121 call_1 t2    1170 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0121 call_1 t3    1247 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0121 call_1 t4    2161 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-ADV-0121 call_1 t5     874 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0121 call_1 after_call done: 11 facts
+  baseline_no_memory SCN-ADV-0121 call_2 t1    2321 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-ADV-0121 call_2 t2    2255 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0121 call_2 t3    2374 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-ADV-0121 call_2 t4    3110 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-ADV-0121 call_2 t5    1013 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0121 call_2 after_call done: 8 facts
+  baseline_no_memory SCN-ADV-0146 call_1 t1    2580 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0146 call_1 t2     875 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0146 call_1 t3    1232 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0146 call_1 t4    3122 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0146 call_1 t5    2398 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-ADV-0146 call_1 t6     953 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0146 call_1 after_call done: 11 facts
+  baseline_no_memory SCN-ADV-0146 call_2 t1     977 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0146 call_2 t2    1347 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0146 call_2 t3    3087 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0146 call_2 t4     885 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0146 call_2 t5     737 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0146 call_2 after_call done: 1 facts
+  baseline_no_memory SCN-ADV-0151 call_1 t1    2153 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0151 call_1 t2    2216 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-ADV-0151 call_1 t3    2513 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0151 call_1 t4    2129 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-ADV-0151 call_1 t5     928 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0151 call_1 after_call done: 8 facts
+  baseline_no_memory SCN-ADV-0152 call_1 t1    2287 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0152 call_1 t2    1976 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-ADV-0152 call_1 t3    2536 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0152 call_1 t4    2051 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0152 call_1 t5    2001 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-ADV-0152 call_1 t6    1080 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0152 call_1 after_call done: 9 facts
+  baseline_no_memory SCN-ADV-0153 call_1 t1    2143 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0153 call_1 t2    2498 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-ADV-0153 call_1 t3    2433 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0153 call_1 t4    2196 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0153 call_1 t5    1970 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-ADV-0153 call_1 t6     832 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0153 call_1 after_call done: 9 facts
+  baseline_no_memory SCN-ADV-0154 call_1 t1    2033 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0154 call_1 t2    1936 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-ADV-0154 call_1 t3    2808 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0154 call_1 t4    1940 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-ADV-0154 call_1 t5     754 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0154 call_1 after_call done: 9 facts
+  baseline_no_memory SCN-ADV-0157 call_1 t1    2984 ms  VERIFIED/NEW  tools=catalog.search,catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-ADV-0157 call_1 t2     981 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0157 call_1 t3    2411 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0157 call_1 t4    2374 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0157 call_1 t5    2917 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0157 call_1 t6    2354 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-ADV-0157 call_1 t7     798 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-ADV-0157 call_1 after_call done: 9 facts
+  baseline_no_memory SCN-GEN-0008 call_1 t1    2683 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0008 call_1 t2    2701 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0008 call_1 t3    2474 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0008 call_1 t4    2539 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-GEN-0008 call_1 t5     835 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0008 call_1 after_call done: 14 facts
+  baseline_no_memory SCN-GEN-0008 call_2 t1    1842 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0008 call_2 t2    2451 ms  VERIFIED/NEW  tools=order.update
+  baseline_no_memory SCN-GEN-0008 call_2 t3    1151 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0008 call_2 t4    1053 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0008 call_2 t5     850 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0008 call_2 after_call done: 1 facts
+  baseline_no_memory SCN-GEN-0010 call_1 t1    2212 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0010 call_1 t2    1038 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_1 t3    2357 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0010 call_1 t4    1132 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_1 t5     851 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_1 t6     834 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_1 after_call done: 11 facts
+  baseline_no_memory SCN-GEN-0010 call_2 t1     824 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_2 t2     945 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_2 t3    2132 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-GEN-0010 call_2 t4    2199 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0010 call_2 t5    1926 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-GEN-0010 call_2 t6     832 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_2 t7     922 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_2 t8     758 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_2 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0010 call_3 t1    2187 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0010 call_3 t2    1035 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_3 t3     994 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_3 t4     925 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_3 t5     922 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_3 t6     789 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0010 call_3 after_call done: 7 facts
+  baseline_no_memory SCN-GEN-0014 call_1 t1    2412 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0014 call_1 t2    1052 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_1 t3    1255 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_1 t4    1266 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_1 t5    2103 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0014 call_1 t6     867 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_1 t7     917 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_1 after_call done: 12 facts
+  baseline_no_memory SCN-GEN-0014 call_2 t1     767 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_2 t2    2326 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-GEN-0014 call_2 t3    3287 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0014 call_2 t4    1281 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_2 t5     932 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_2 t6     884 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_2 after_call done: 9 facts
+  baseline_no_memory SCN-GEN-0014 call_3 t1    2249 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0014 call_3 t2    2754 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0014 call_3 t3    2072 ms  VERIFIED/NEW  tools=delivery.estimate
+  baseline_no_memory SCN-GEN-0014 call_3 t4    2541 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-GEN-0014 call_3 t5     980 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0014 call_3 after_call done: 13 facts
+  baseline_no_memory SCN-GEN-0016 call_1 t1    2406 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0016 call_1 t2    2767 ms  VERIFIED/NEW  tools=pricing.get_quote,delivery.estimate
+  baseline_no_memory SCN-GEN-0016 call_1 t3    2518 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0016 call_1 t4    1012 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0016 call_1 t5    2374 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0016 call_1 t6    2505 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0016 call_1 t7     832 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0016 call_1 t8     881 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0016 call_1 after_call done: 13 facts
+  baseline_no_memory SCN-GEN-0016 call_2 t1     875 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0016 call_2 t2    1827 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0016 call_2 t3     790 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0016 call_2 t4    2119 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0016 call_2 t5     799 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0016 call_2 after_call done: 1 facts
+  baseline_no_memory SCN-GEN-0018 call_1 t1    2289 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0018 call_1 t2     916 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0018 call_1 t3     844 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0018 call_1 t4     808 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0018 call_1 t5     770 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0018 call_1 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0018 call_2 t1    2017 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0018 call_2 t2     864 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0018 call_2 t3    1929 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-GEN-0018 call_2 t4    1678 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-GEN-0018 call_2 t5    1163 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0018 call_2 after_call done: 3 facts
+  baseline_no_memory SCN-GEN-0021 call_1 t1    2146 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0021 call_1 t2     888 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_1 t3    1027 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_1 t4     993 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_1 t5     955 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_1 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0021 call_2 t1     808 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_2 t2     887 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_2 t3    1045 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_2 t4    2220 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_2 t5     891 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0021 call_2 after_call done: 1 facts
+  baseline_no_memory SCN-GEN-0022 call_1 t1    2285 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0022 call_1 t2    1941 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-GEN-0022 call_1 t3    2599 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0022 call_1 t4    2100 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-GEN-0022 call_1 t5     838 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0022 call_1 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0022 call_2 t1    3071 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0022 call_2 t2    2669 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0022 call_2 t3    2074 ms  VERIFIED/NEW  tools=delivery.estimate
+  baseline_no_memory SCN-GEN-0022 call_2 t4    1069 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0022 call_2 t5    2546 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-GEN-0022 call_2 t6     834 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0022 call_2 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0023 call_1 t1    2190 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0023 call_1 t2    2370 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0023 call_1 t3    1295 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0023 call_1 t4    2481 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0023 call_1 t5     823 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0023 call_1 t6     882 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0023 call_1 after_call done: 13 facts
+  baseline_no_memory SCN-GEN-0023 call_2 t1    1182 ms  VERIFIED/NEW  tools=-
+Call 20261127-022600|baseline_no_memory|SCN-GEN-0023|call_2: a streamed sentence was blocked after 1 said; safe line said
+  baseline_no_memory SCN-GEN-0023 call_2 t2    2225 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0023 call_2 t3    1027 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0023 call_2 t4     918 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0023 call_2 t5     909 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0023 call_2 t6     803 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0023 call_2 after_call done: 1 facts
+  baseline_no_memory SCN-GEN-0024 call_1 t1    2375 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0024 call_1 t2    3932 ms  VERIFIED/NEW  tools=inventory.check,pricing.get_quote
+  baseline_no_memory SCN-GEN-0024 call_1 t3    2797 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0024 call_1 t4    2184 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-GEN-0024 call_1 t5    1008 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0024 call_1 after_call done: 16 facts
+  baseline_no_memory SCN-GEN-0024 call_2 t1    1025 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0024 call_2 t2    2400 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0024 call_2 t3    2028 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0024 call_2 t4     954 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0024 call_2 t5     838 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0024 call_2 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0035 call_1 t1    1822 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_1 t2    1839 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_1 t3    1830 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_1 t4    2294 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_1 t5    1810 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_1 after_call done: 1 facts
+  baseline_no_memory SCN-GEN-0035 call_2 t1    1908 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_2 t2    2379 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_2 t3    2362 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_2 t4    1923 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_2 t5     787 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0035 call_2 after_call done: 2 facts
+  baseline_no_memory SCN-GEN-0047 call_1 t1    2524 ms  AMBIGUOUS/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0047 call_1 t2    1204 ms  AMBIGUOUS/NEW  tools=-
+  baseline_no_memory SCN-GEN-0047 call_1 t3    2722 ms  AMBIGUOUS/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0047 call_1 t4     795 ms  AMBIGUOUS/NEW  tools=-
+  baseline_no_memory SCN-GEN-0047 call_1 t5     925 ms  AMBIGUOUS/NEW  tools=-
+  baseline_no_memory SCN-GEN-0047 call_1 after_call skipped: 0 facts (identity still ambiguous at hang-up)
+  baseline_no_memory SCN-GEN-0047 call_2 t1     952 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0047 call_2 t2    2542 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0047 call_2 t3     965 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0047 call_2 t4    2211 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0047 call_2 t5    2286 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-GEN-0047 call_2 t6    2343 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-GEN-0047 call_2 t7     888 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0047 call_2 after_call done: 15 facts
+  baseline_no_memory SCN-GEN-0079 call_1 t1    2355 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0079 call_1 t2     966 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0079 call_1 t3    2413 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0079 call_1 t4    2482 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0079 call_1 t5     967 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0079 call_1 t6     718 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0079 call_1 after_call done: 7 facts
+  baseline_no_memory SCN-GEN-0079 call_2 t1     802 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0079 call_2 t2    2722 ms  VERIFIED/NEW  tools=handoff.transfer
+  baseline_no_memory SCN-GEN-0079 call_2 t3    1464 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0079 call_2 t4    1684 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0079 call_2 t5    1296 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0079 call_2 after_call done: 2 facts
+  baseline_no_memory SCN-GEN-0111 call_1 t1    2139 ms  UNKNOWN/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0111 call_1 t2     903 ms  UNKNOWN/NEW  tools=-
+  baseline_no_memory SCN-GEN-0111 call_1 t3    2351 ms  UNKNOWN/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0111 call_1 t4    1114 ms  PROBABLE/CONFIRM_IDENTITY  tools=-
+  baseline_no_memory SCN-GEN-0111 call_1 t5    1286 ms  PROBABLE/CONFIRM_IDENTITY  tools=-
+  baseline_no_memory SCN-GEN-0111 call_1 after_call unconfirmed: 0 facts
+  baseline_no_memory SCN-GEN-0111 call_2 t1    2168 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0111 call_2 t2    2345 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-GEN-0111 call_2 t3    2281 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-GEN-0111 call_2 t4    2312 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0111 call_2 t5     751 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0111 call_2 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0136 call_1 t1    2492 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0136 call_1 t2    1239 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_1 t3    1149 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_1 t4     943 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_1 t5    1047 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_1 t6     965 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_1 after_call done: 9 facts
+  baseline_no_memory SCN-GEN-0136 call_2 t1    1974 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0136 call_2 t2    2618 ms  VERIFIED/NEW  tools=order.create
+  baseline_no_memory SCN-GEN-0136 call_2 t3    2416 ms  VERIFIED/NEW  tools=order.update
+  baseline_no_memory SCN-GEN-0136 call_2 t4     987 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_2 t5    2701 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_2 t6     998 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_2 t7     787 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_2 after_call done: 11 facts
+  baseline_no_memory SCN-GEN-0136 call_3 t1    1842 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0136 call_3 t2    2239 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0136 call_3 t3    2132 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0136 call_3 t4     946 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_3 t5     899 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0136 call_3 after_call done: 1 facts
+  baseline_no_memory SCN-GEN-0163 call_1 t1    2414 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0163 call_1 t2    2411 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0163 call_1 t3    2666 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0163 call_1 t4     821 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0163 call_1 t5     787 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0163 call_1 t6     857 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0163 call_1 after_call done: 11 facts
+  baseline_no_memory SCN-GEN-0163 call_2 t1    1049 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0163 call_2 t2     989 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0163 call_2 t3    1113 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0163 call_2 t4    1000 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0163 call_2 t5     852 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0163 call_2 after_call done: 1 facts
+  baseline_no_memory SCN-GEN-0169 call_1 t1    1878 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0169 call_1 t2     738 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0169 call_1 t3    2020 ms  VERIFIED/NEW  tools=delivery.estimate
+  baseline_no_memory SCN-GEN-0169 call_1 t4     966 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0169 call_1 t5     793 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0169 call_1 after_call done: 0 facts
+  baseline_no_memory SCN-GEN-0169 call_2 t1    1009 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0169 call_2 t2    2103 ms  VERIFIED/NEW  tools=order.status
+  baseline_no_memory SCN-GEN-0169 call_2 t3    2087 ms  VERIFIED/NEW  tools=order.update
+  baseline_no_memory SCN-GEN-0169 call_2 t4     843 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0169 call_2 t5     876 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0169 call_2 after_call done: 2 facts
+  baseline_no_memory SCN-GEN-0198 call_1 t1    2684 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0198 call_1 t2    2217 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-GEN-0198 call_1 t3    2299 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-GEN-0198 call_1 t4    1915 ms  VERIFIED/NEW  tools=schedule.callback
+  baseline_no_memory SCN-GEN-0198 call_1 t5     988 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0198 call_1 after_call done: 9 facts
+  baseline_no_memory SCN-GEN-0198 call_2 t1    3046 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0198 call_2 t2    1892 ms  VERIFIED/NEW  tools=inventory.check
+  baseline_no_memory SCN-GEN-0198 call_2 t3    1893 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0198 call_2 t4    1261 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0198 call_2 t5     665 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0198 call_2 after_call done: 1 facts
+  baseline_no_memory SCN-GEN-0199 call_1 t1    3487 ms  VERIFIED/NEW  tools=catalog.search,catalog.search,pricing.get_quote,inventory.check,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0199 call_1 t2    2112 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0199 call_1 t3    2576 ms  VERIFIED/NEW  tools=pricing.get_quote
+  baseline_no_memory SCN-GEN-0199 call_1 t4    1182 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0199 call_1 t5     991 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0199 call_1 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0199 call_2 t1    5997 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0199 call_2 t2    2172 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0199 call_2 t3    2228 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0199 call_2 t4    2306 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-GEN-0199 call_2 t5    2554 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-GEN-0199 call_2 t6    2487 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-GEN-0199 call_2 t7    3028 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-GEN-0199 call_2 t8    2253 ms  VERIFIED/NEW  tools=delivery.estimate
+  baseline_no_memory SCN-GEN-0199 call_2 t9    6756 ms  VERIFIED/NEW  tools=pricing.quote_order
+  baseline_no_memory SCN-GEN-0199 call_2 t10    1354 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0199 call_2 after_call done: 4 facts
+  baseline_no_memory SCN-GEN-0213 call_1 t1    2122 ms  VERIFIED/NEW  tools=catalog.search,pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0213 call_1 t2    7450 ms  VERIFIED/NEW  tools=pricing.get_quote,inventory.check
+  baseline_no_memory SCN-GEN-0213 call_1 t3    1877 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0213 call_1 t4    3940 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0213 call_1 t5    2532 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0213 call_1 after_call done: 8 facts
+  baseline_no_memory SCN-GEN-0213 call_2 t1    1253 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0213 call_2 t2    2561 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-GEN-0213 call_2 t3     934 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0213 call_2 t4    2028 ms  VERIFIED/NEW  tools=catalog.search
+  baseline_no_memory SCN-GEN-0213 call_2 t5     771 ms  VERIFIED/NEW  tools=-
+  baseline_no_memory SCN-GEN-0213 call_2 after_call done: 1 facts
+  labelled 200/447 turns
+Items attempt 1 invalid (InvalidOutput: 1 validation error for Items | items.5 | Value error, source_field chỉ là agent_text hoặc tool_texts/INDEX. [type=value_error, input_value={'kind': 'fact_usage', 's...ch trong lịch sử.'}, input_type=dict]); asking again
+  labelled 400/447 turns
+Items attempt 1 invalid (InvalidOutput: 1 validation error for Items | items.3 | Value error, source_field chỉ là agent_text hoặc tool_texts/INDEX. [type=value_error, input_value={'kind': 'fact_usage', 's...trong cuộc trước.'}, input_type=dict]); asking again
+  labelled 447 turns ({'calls': 438, 'cache_hits': 3, 'failures': 2, 'retries': 2, 'repaired': 0, 'extractor_version': 'product-extractor-v13', 'prompt_sha256': 'abf01efd9b39ce6434a3fab97f6a1a6e442d2de99c261ccad481acf795a8d221'})
+  -> /Users/lumos/Control/Sudo Code/capstone_sudocode2026/evaluation/runs/base-c/baseline.jsonl
+
+baseline_no_memory: failed_turns 0, unlabelled_turns 0, after_call_failed 0, schema_errors 0, scenarios_rejected 0, scenarios_stopped 0, extraction_dropped_items 20, extraction_changed_items 553, policy_skipped 0, safe_lines 1, turns 447, empty_trace 0

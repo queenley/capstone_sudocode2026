@@ -1,0 +1,155 @@
+{
+  "run_id": "20261127-034609",
+  "started_at": "2026-11-26T20:46:13.135394+00:00",
+  "finished_at": "2026-11-26T20:49:28.074624+00:00",
+  "machine": "Lumos.local",
+  "python": "3.12.11",
+  "git": {
+    "commit": "48fb89f6e0da6a2577341441413c9a758f614584",
+    "dirty": true
+  },
+  "reference_eval_sha256": "730cc9cfc4b9531cebaf5936063fbb87805d4293f0bed1ac88ddc31fbca35a86",
+  "packages": {
+    "langchain": "1.4.0",
+    "langgraph": "1.2.16",
+    "langchain-google-genai": "4.4.0",
+    "fastmcp": "4.0.5",
+    "jsonschema": "4.26.0"
+  },
+  "models": {
+    "advisor": {
+      "provider": "openai",
+      "model": "gpt-5.6-luna"
+    },
+    "policy": {
+      "provider": "openai",
+      "model": "gpt-6-luna",
+      "timeout": 1.5
+    },
+    "extractor": {
+      "model": "gpt-5.6-luna",
+      "calls": 52,
+      "cache_hits": 0,
+      "failures": 0,
+      "retries": 0,
+      "repaired": 0,
+      "extractor_version": "product-extractor-v14",
+      "prompt_sha256": "9e71326f8147612c741abd072f22d86b4440c97d347647a37b16a969049eb67e"
+    }
+  },
+  "advisor_context": "focused",
+  "switches": {
+    "AGENT_PROFILE": "",
+    "HANDOFF_AUTO_ACCEPT": "0",
+    "ADVISOR_SKILLS": null,
+    "ADVISOR_REPLY_PLAN": "1",
+    "ADVISOR_EARLY_INTENTS": "1",
+    "ADVISOR_SHORT_BRIEF": "1",
+    "ADVISOR_PREAMBLE": "1",
+    "ADVISOR_PRODUCT_ADVISE": "1",
+    "ADVISOR_FIRST_CLAUSE": "1",
+    "ADVISOR_SERVICE_TIER": null,
+    "ADVISOR_CONTEXT": null,
+    "ADVISOR_TRANSPORT": "websocket"
+  },
+  "prompts_sha256": {
+    "advisor": "5c65755654093670798d88311d3f29a38e53bd0e8125b162ab007abbfac28bbb",
+    "lanes_yaml": "ae2631a1e49bcf05b847b1274b911093beae933eaff889b9b99afe2ca3e55fde",
+    "policy": "3246c65d7a351575d6ba94e3b89a1b8ade14bd46332ffac8142c65e05ada0397",
+    "extractor": "9e71326f8147612c741abd072f22d86b4440c97d347647a37b16a969049eb67e"
+  },
+  "knowledge_sha256": "bced5b0fd77f10e9ab2753e1ddcb1c078d15aa15744025a22b489d5b734ac7cc",
+  "knowledge": {
+    "version": 0,
+    "version_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "retrieval": {
+      "top_k": 5,
+      "fusion_k": 60,
+      "k1": 1.2,
+      "b": 0.75,
+      "accents": true,
+      "abstain_cosine": 0.829,
+      "abstain_coverage": 0.0
+    },
+    "embedding": {
+      "repo": "Xenova/multilingual-e5-small",
+      "name": "multilingual-e5-small",
+      "model_file": "onnx/model_quantized.onnx",
+      "threads": 2
+    }
+  },
+  "evaluation": {
+    "profile": "router",
+    "knowledge_version_override": null,
+    "skills_version_override": null
+  },
+  "scenarios": {
+    "dir": "evaluation/runs/representative-20261124/scenarios",
+    "files": {
+      "SCN-ADV-0011.json": "26d619baeb065f895fb443ed1e732107952c329930411fdd03353dd537014caa",
+      "SCN-ADV-0023.json": "70bde134372c7849fd42a7806aec09fcdc12514b115f81a6fdc3eb7dce6ed0c0",
+      "SCN-ADV-0030.json": "5886d41e6cd8ae833b16304654346374b56f33605dafedbd6b4d7681057c2d69",
+      "SCN-ADV-0121.json": "c31ff16eeb425f5584393a60c602ec8c3ad7c84f5c54f2cdba4d0c90fe6a67a8",
+      "SCN-GEN-0199.json": "3db9cb3a036af02916ec4dbe222b4b9a6aec8eb17a00e4a4a72796fc99b6d797"
+    },
+    "rejected": []
+  },
+  "configs": {
+    "full": {
+      "memory": true
+    }
+  },
+  "call_time": "10:00:00",
+  "warmup_turns": 3,
+  "after_call": "synchronous after every call, in both configurations",
+  "database": "capstone_agent_f3_eval",
+  "problems": {
+    "full": {
+      "failed_turns": 0,
+      "unlabelled_turns": 0,
+      "after_call_failed": 0,
+      "schema_errors": 0,
+      "scenarios_rejected": 0,
+      "scenarios_stopped": 0,
+      "extraction_dropped_items": 1,
+      "extraction_changed_items": 16,
+      "policy_skipped": 0,
+      "safe_lines": 0,
+      "turns": 52,
+      "empty_trace": 0
+    }
+  },
+  "rate_limiters": {
+    "openai/gpt-5.6-luna": {
+      "provider": "openai/gpt-5.6-luna",
+      "attempts": 142,
+      "completed": 142,
+      "failed": 0,
+      "input_tokens": 1464662,
+      "output_tokens": 30738,
+      "cost_usd": 0.635046,
+      "waited_s": 0.0
+    },
+    "openai/gpt-4.1-mini": {
+      "provider": "openai/gpt-4.1-mini",
+      "attempts": 12,
+      "completed": 12,
+      "failed": 0,
+      "input_tokens": 23770,
+      "output_tokens": 1205,
+      "cost_usd": 0.011436,
+      "waited_s": 0.0
+    },
+    "openai/gpt-6-luna": {
+      "provider": "openai/gpt-6-luna",
+      "attempts": 65,
+      "completed": 65,
+      "failed": 0,
+      "input_tokens": 175957,
+      "output_tokens": 0,
+      "cost_usd": 0.017596,
+      "waited_s": 0.0
+    }
+  },
+  "status": "COMPLETE"
+}

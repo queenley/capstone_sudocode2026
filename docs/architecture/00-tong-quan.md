@@ -15,6 +15,8 @@ Bộ tài liệu này trả lời yêu cầu "Tài liệu kiến trúc: sơ đ�
 
 Thứ tự đọc gợi ý: 01 → 02 → 03 → 04 → 06; 05 khi cần biết hệ thống chạy ở đâu.
 
+Số đo của hệ thống (bảng chỉ số, so với baseline không-bộ-nhớ, trước và sau cải tiến, ASR, phân tích lỗi) nằm trong **Báo cáo đánh giá** ở [../evaluation/00-tong-quan.md](../evaluation/00-tong-quan.md).
+
 ## 2. Hệ thống trong một trang
 
 Nền tảng gồm hai phần chạy chung một stack:
