@@ -59,6 +59,8 @@ SENTIMENTS = ("binh_thuong", "hai_long", "kho_chiu", "gian")
 OUTCOMES = ("hen_goi_lai", "chot_don", "tu_choi", "chuyen_may", "khac")
 PAYMENTS = ("COD", "bank", "momo", "zalopay")
 CHANNELS = ("zalo", "phone", "sms")
+#: How a customer called themselves (``intake.honorific.FORMS``): the next call addresses them so.
+HONORIFICS = ("anh", "chị", "cô", "chú", "bác")
 
 CORE: dict[str, Slot] = {
     "product_advised": Slot("business_event", None, False, "sản phẩm đã tư vấn"),
@@ -160,9 +162,21 @@ FROM_WORDS: tuple[str, ...] = NEEDS + (
 )
 
 
+#: The shop's own slots, beside the organisers' 30 + 4 (CORE, INDUSTRIES): the ledger keeps them, the evaluation's
+#: vocabulary (components/evaluation/scorers.py) and the MemoryAgent's model never see them.
+PRIVATE: dict[str, Slot] = {
+    # Written by the rules of intake.honorific after the call (pipeline/cold/after_call.py honorific_said); read when
+    # the profile has no form of address (pipeline/hot/nodes.py _brief). Not a brief line (memory/brief.py
+    # LINE_ORDER): how to address the customer, not something to tell them.
+    "honorific": Slot("preference", None, False, "danh xưng khách tự xưng", "code", HONORIFICS),
+}
+
+
 def slot(name: str) -> Slot | None:
     if name in CORE:
         return CORE[name]
+    if name in PRIVATE:
+        return PRIVATE[name]
     for block in INDUSTRIES.values():
         if name in block:
             return block[name]

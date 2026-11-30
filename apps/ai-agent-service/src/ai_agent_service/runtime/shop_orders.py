@@ -105,12 +105,14 @@ def _lines(args: Mapping[str, Any]) -> list[tuple[str, int, int]]:
 
 
 def _place(db: Any, security: Any, *, customer: Any, code: str, source: str, lines: Iterable[tuple[str, int, int]],
-           address: str, payment: str, status: str, reserve: bool, placed_on: str | None = None) -> bool:
+           address: str, payment: str, status: str, reserve: bool, placed_on: str | None = None,
+           placed_at: Any = None) -> bool:
     """One order under *code* (``src/commerce/crm_seed.py``), a product the shop lacks added as discontinued."""
     from src.commerce.crm_seed import place_order
 
     return place_order(db, security, customer=customer, code=code, source=source, lines=lines, address=address,
-                       payment=payment, status=status, reserve=reserve, placed_on=placed_on, sku_of=_sku)
+                       payment=payment, status=status, reserve=reserve, placed_on=placed_on,
+                       placed_at=placed_at, sku_of=_sku)
 
 
 def _sku(db: Any, code: str) -> Any:
@@ -315,11 +317,25 @@ def mirror_create(result: Any, args: Mapping[str, Any]) -> None:
             placed = _place(db, security, customer=customer, code=str(result["order_id"]), source="agent",
                             lines=_lines(args), address=str(args.get("address") or ""),
                             payment=PAYMENTS.get(str(args.get("payment") or "COD"), "cod"), status="confirmed",
-                            reserve=True)
+                            reserve=True, placed_at=_moment(args.get("placed_at")))
             if placed:
                 db.commit()
     except Exception:
         logger.warning("Could not mirror order %s to the website", result.get("order_id"), exc_info=True)
+
+
+def _moment(value: Any) -> Any:
+    """The turn's clock ``order_create`` was given (ISO 8601 with its offset), or None: then the server's now."""
+    from datetime import datetime
+
+    if not value:
+        return None
+    try:
+        moment = datetime.fromisoformat(str(value))
+    except ValueError:
+        logger.warning("Order time %r is not ISO 8601; the order keeps the server's time", value)
+        return None
+    return moment if moment.tzinfo is not None else None
 
 
 def mirror_address(order_code: str, address: str) -> None:

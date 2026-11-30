@@ -297,6 +297,8 @@ class VoiceConfig(BaseModel):
     false_interruption_ms: int = Field(default=2500, ge=500, le=10000)
     tts: str = "vieneu:"
     lexicon: dict[str, Any] = Field(default_factory=dict)
+    #: A live call's recognised line corrected by ``agents.transcript`` (components/voice/repair.py).
+    asr_repair: bool = True
 
 
 class KnowledgeRetrieval(BaseModel):

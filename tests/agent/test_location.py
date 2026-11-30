@@ -92,3 +92,38 @@ def test_delivery_estimate_dates_thu_duc_as_ho_chi_minh_city(monkeypatch):
     assert dated["delivery_days"] == 2 < bare["delivery_days"]  # the organisers' rule alone took it for a province
     assert dated["policy_days_range"] == "1–2" and dated["city_or_province"] == "TP. Hồ Chí Minh"
     assert dated["normalized_address"] == "Thủ Đức, TP. Hồ Chí Minh" and "nội thành" in dated["reason"]
+
+
+@pytest.mark.parametrize("address", ["Quận 7", "12 Võ Văn Ngân, Thủ Đức"])
+def test_an_order_to_a_place_written_out_in_full_keeps_its_consent(monkeypatch, address):
+    """order_create writes "Quận 7" out as "Quận 7, TP. Hồ Chí Minh" for the mock; the customer's consent and its
+    idempotency key were made on "Quận 7". They must still match, or every such order is refused as unconfirmed."""
+    from dataclasses import replace
+
+    from ai_agent_service.agents.advisor import AgentContext
+    from ai_agent_service.components.guardrails import purchase
+    from ai_agent_service.mcp.servers import btc, crm
+
+    monkeypatch.delenv("GOOGLE_MAPS_API_KEY", raising=False)
+    monkeypatch.setattr(purchase, "derived_key", lambda _: b"synthetic-test-key")
+
+    class Reached(Exception):
+        """The consent was accepted: the call went on to the mock's database."""
+
+    async def database():
+        raise Reached
+    monkeypatch.setattr(btc, "database", database)
+
+    args = {"sku": "SKU-SYNTHETIC-A", "price_vnd": 123000, "qty": 1, "customer_phone": "0900000000",
+            "on": "2026-10-15", "address": address}
+    context = AgentContext(call_id="synthetic-call", turn_id="prepare", channel="web")
+    pending = purchase.draft(args, context)
+    confirmed = purchase.answer(pending, call_id=context.call_id, channel="web", turn_id="confirm",
+                                said="vâng", last_reply=pending["question"])
+    context = replace(context, turn_id="confirm", pending_purchase=confirmed,
+                      last_agent_said=pending["question"], customer_said="vâng")
+    token = purchase.receipt(confirmed, args, context)
+    key = purchase.order_key(context.call_id, purchase.payload(args))
+    with pytest.raises(Reached):
+        asyncio.run(crm.order_create(**args, call_id=context.call_id, turn_id=context.turn_id,
+                                     purchase_authorization=token, idempotency_key=key))

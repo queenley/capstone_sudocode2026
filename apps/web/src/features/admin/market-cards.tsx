@@ -62,7 +62,7 @@ export default function MarketCards({ token }: { token: string }) {
         },
       )
         .then((value) => {
-          if (!controller.signal.aborted) setCards(value.cards);
+          if (!controller.signal.aborted) setCards(value?.cards ?? []);
         })
         .catch((e) => {
           if (!controller.signal.aborted) setMessage(e.message);

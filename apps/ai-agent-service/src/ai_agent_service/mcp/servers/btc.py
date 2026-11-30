@@ -196,20 +196,27 @@ async def _read_state(conn: Any) -> dict[str, Any]:
 
 async def call(name: str, fn: Callable[..., Any], /, *, idempotency_key: str | None = None,
                call_id: str | None = None, turn_id: str | None = None,
-               purchase_authorization: str | None = None, order_group: str | None = None, **kwargs: Any) -> Any:
+               purchase_authorization: str | None = None, order_group: str | None = None,
+               consented_address: str | None = None, **kwargs: Any) -> Any:
     """Run one mock function against the shared state; the envelope's data.
 
     Arguments left as None are dropped, so the mock's own defaults apply, as
     they would to a caller who did not pass them. A read sees the last
     committed state and writes nothing; a write holds the lock (module
     docstring).
+
+    ``consented_address``: the address as the customer agreed to it, when the
+    tool wrote it out more fully for the mock ("Quận 7" -> "Quận 7, TP. Hồ Chí
+    Minh"). The consent and its idempotency key were made on those words, so
+    they are checked on them; the mock gets the full address.
     """
     m = mock()
     arguments = {k: v for k, v in kwargs.items() if v is not None}
     authorization = None
     if name == "order.create":
         try:
-            consent_args = {**arguments, **({'order_group': order_group} if order_group else {})}
+            consent_args = {**arguments, **({'order_group': order_group} if order_group else {}),
+                            **({"address": consented_address} if consented_address else {})}
             authorization = purchase.verify(purchase_authorization, consent_args, call_id, turn_id)
             if idempotency_key not in purchase.order_keys(call_id, consent_args):
                 raise ValueError("Purchase idempotency key does not match this session and order")

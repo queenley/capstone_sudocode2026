@@ -92,7 +92,7 @@ def _tool_name(tool: Any) -> str | None:
 
 
 #: Arguments the harness fills in (:meth:`ToolGuardMiddleware._with_context`): the model is never asked for them.
-SYSTEM_ARGS = frozenset({"on", "customer_phone", "customer_id", "account_id", "call_id", "turn_id",
+SYSTEM_ARGS = frozenset({"on", "placed_at", "customer_phone", "customer_id", "account_id", "call_id", "turn_id",
                          "purchase_authorization", "trusted_orders", IDEMPOTENCY_ARG})
 
 #: ``handoff_transfer`` takes the brief as an open object, since the harness adds to it; the model writes these.
@@ -451,6 +451,10 @@ class ToolGuardMiddleware(AgentMiddleware):
             key = idempotency_key(context, name, args)
             if key:
                 args[IDEMPOTENCY_ARG] = key
+        now = getattr(context, "now", None)
+        if name == "order_create" and "placed_at" in accepted and now is not None:
+            # After the key and the receipt: the same order confirmed on a later turn keeps its key.
+            args["placed_at"] = now.isoformat()
         if args == request.tool_call.get("args"):
             return request
         return request.override(tool_call={**request.tool_call, "args": args})

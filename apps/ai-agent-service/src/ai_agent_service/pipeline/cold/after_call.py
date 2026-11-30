@@ -33,6 +33,7 @@ from typing import Any, Awaitable, Callable, Sequence
 from ...agents.memory import MemoryAgent
 from ...agents.qa import QaAgent
 from ...components.memory import gate, ledger
+from ...components.intake import honorific
 from ...components.memory.ontology import NOTE_SLOT, slot
 
 logger = logging.getLogger(__name__)
@@ -73,7 +74,7 @@ async def after_call(
         candidates = []
         remembered = await _forget(call, admin)
     else:
-        candidates = await memory.extract(transcript, tool_log, on=call["on"])
+        candidates = [*await memory.extract(transcript, tool_log, on=call["on"]), *honorific_said(transcript)]
         settled = _settle_identity(call)
         claimed = (call.get("provisional") or {}).get("customer_id")
         if settled.get("tier") == "PROBABLE" and claimed:
@@ -96,6 +97,24 @@ async def after_call(
         return {**remembered, "status": "failed", "reason": remembered.get("reason") or "QA tagging failed",
                 "error": type(error).__name__}
     return {**remembered, "tags": tags}
+
+
+def honorific_said(transcript: Sequence[dict[str, Any]]) -> list[gate.Candidate]:
+    """How the customer called themselves in the call, the last time they did: "chị muốn…" or "chị ạ" answering
+    "anh hay chị". The rules of :mod:`...components.intake.honorific`, no model; written like any fact, so only a
+    VERIFIED call keeps it, and the next call addresses the customer so when their profile has no form of address."""
+    found: list[gate.Candidate] = []
+    agent_said: str | None = None
+    for line in transcript:
+        text = str(line.get("text") or "")
+        if line.get("speaker") == "customer":
+            called = honorific.self_reference(text, agent_asked=agent_said)
+            if called:
+                found = [gate.Candidate("honorific", called, "customer", int(line.get("turn") or 0),
+                                        extractor="honorific-rules-1")]
+        elif line.get("speaker") == "agent":
+            agent_said = text
+    return found
 
 
 def requested_deletion(tool_log: Sequence[dict[str, Any]]) -> bool:

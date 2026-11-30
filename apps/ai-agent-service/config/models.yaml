@@ -133,6 +133,16 @@ agents:
     generation:
       max_tokens: 1024
 
+  # components/voice/repair.py (2026-11-29): corrects a live call's recognised
+  # line with the shop's products, the call's summary and its last turns,
+  # before the advisor reads it. On every voice turn, so a small, fast model;
+  # the rules' text stands when it fails or takes over 4 s.
+  transcript:
+    provider: openai
+    model: gpt-4.1-mini
+    generation:
+      max_tokens: 256
+
   # Section 10.3: the QaAgent scores a learning run's calls on the BTC rubric
   # and says what kind of failure each is. Not the evaluation's judge: that one
   # is pinned on the evaluation side and no improvement round ever changes it.
@@ -392,6 +402,9 @@ voice:
   # vieneu: local and streaming. edge:<voice> uses Microsoft's free endpoint,
   # which refuses a share of requests, so it is for listening, not timing.
   tts: "vieneu:"
+  # Correct each recognised line with agents.transcript before the advisor
+  # reads it (components/voice/repair.py). Off: the lexicon's rules only.
+  asr_repair: true
   # Section 4.11: brand names the recogniser is told to expect (the
   # catalogue's brands are added on their own), and what it wrote -> what was
   # said. Only errors actually heard in the lab belong here.

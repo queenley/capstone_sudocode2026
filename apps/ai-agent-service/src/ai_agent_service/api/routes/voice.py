@@ -9,7 +9,7 @@ conversation's platform transcript.
 One socket per call. The browser streams microphone audio up and plays what
 comes down; everything that decides anything runs here:
 
-    mic -> 16 kHz -> Silero VAD + Smart Turn -> local ASR -> lexicon
+    mic -> 16 kHz -> Silero VAD + Smart Turn -> local ASR -> lexicon -> transcript repair (small model)
         -> harness.run_turn (the same turn as a chat message) -> TTS per sentence -> browser
 
 Grown out of ``lab/voice``. The recogniser, the endpointing, the barge-in
@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import collections
 import hmac
 import json
 import math
@@ -55,6 +56,7 @@ from typing import Any
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from ...components import voice as voice_component
+from ...components.voice import repair
 from ...components.voice.recognition import process as process_recognition
 from ...components.voice.policy import POLICY_VERSION
 from ...config.config_manager import ROOT
@@ -200,6 +202,10 @@ class Session:
         #: A regional voice (ElevenLabs) is chosen once the caller is known, then kept for the call.
         self.voice_locked = False
         self.lexicon = shared_lexicon()
+        #: What the transcript repair reads besides the products (components/voice/repair.py): the call's
+        #: working summary after the last turn, and its last lines, (``caller`` or ``agent``, text).
+        self.summary: str | None = None
+        self.recent: collections.deque[tuple[str, str]] = collections.deque(maxlen=8)
         self.resampler = soxr.ResampleStream(sample_rate, 16_000, 1, dtype="float32")
         self.timings: dict[str, dict[str, Any]] = {}
         self.spoken: dict[str, list[str]] = {}
@@ -464,6 +470,14 @@ class Session:
             elif not self.busy():
                 await self.send({"type": "state", "state": "listening"})
             return
+        # The rules' text, corrected by a small model that knows the call; typed bench turns were not misheard.
+        rule_text = text
+        fixed = None
+        if not typed:
+            fixed = await repair.repair(text, summary=self.summary, recent=self.recent)
+            if generation != self.recognition_generation or (busy and pause_generation != self.pause_generation):
+                return  # the caller said something newer while the model was correcting this
+            text = fixed.text
         self.counts["turns"] += 1
         logger.info("Call %s: accepted voice turn (busy=%s)", self.call_id, busy)
         if self.paused is not None:
@@ -477,15 +491,23 @@ class Session:
         self.timings[turn_id] = timing
         self.thinking.add(turn_id)
         await self.send({"type": "state", "state": "thinking"})
+        if fixed is not None:
+            timing["repair"] = {"outcome": fixed.outcome, "ms": fixed.ms}
         await self.send({"type": "transcript", "turn": turn_id, "text": text, "raw": heard.text,
+                         "rule_text": rule_text, "repair": fixed.outcome if fixed else None,
+                         "repair_ms": fixed.ms if fixed else None,
                          "corrections": applied, "asr_ms": int(heard.seconds * 1000),
                          "audio_seconds": round(heard.audio_seconds, 2), "endpointing": event.reason,
                          "removed_words": decision.removed_words, "policy_version": POLICY_VERSION})
         outcome = await self._take(turn_id, text, timing["asr_done"], emit=self._sink(turn_id))
         self.thinking.discard(turn_id)
+        self.recent.append(("caller", text))
+        if outcome.content:
+            self.recent.append(("agent", outcome.content))
+        self.summary = (outcome.state or {}).get("working_summary") or self.summary
         if outcome.kind == "message" and self.row.get("conversation_id"):
             await platform.append_messages(self.ws.app, str(self.row["conversation_id"]), customer=text,
-                                           assistant=outcome.content)
+                                           assistant=outcome.content, at=harness.turn_clock(self.row, self.sent_at))
         if turn_id in self.cancelled:
             timing["superseded"] = True
             stream = self.streams.pop(turn_id, None)

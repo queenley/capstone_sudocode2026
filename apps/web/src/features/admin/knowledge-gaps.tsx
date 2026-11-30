@@ -66,7 +66,7 @@ export default function KnowledgeGaps({
         signal: controller.signal,
       })
         .then((value) => {
-          if (!controller.signal.aborted) setGaps(value);
+          if (!controller.signal.aborted) setGaps(Array.isArray(value) ? value : []);
         })
         .catch((e) => {
           if (!controller.signal.aborted) setMessage(e.message);
@@ -82,7 +82,7 @@ export default function KnowledgeGaps({
         .then((value) => {
           if (!controller.signal.aborted)
             setSuggestions(
-              Object.fromEntries(value.suggestions.map((s) => [s.gap_id, s])),
+              Object.fromEntries((value?.suggestions ?? []).map((s) => [s.gap_id, s])),
             );
         })
         .catch(() => undefined);

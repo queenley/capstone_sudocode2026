@@ -64,8 +64,8 @@ export default function ImprovementAdmin({ token, onNotice }: { token: string; o
   const load = useCallback(async () => {
     try {
       const found = await api<{ rounds: Round[]; skills_version: number }>("/api/developer/improvement/rounds", token);
-      setRounds(found.rounds);
-      setSkillsVersion(found.skills_version);
+      setRounds(found?.rounds ?? []);
+      setSkillsVersion(found?.skills_version ?? null);
     } catch (e) {
       setRounds([]);
       onNotice(e instanceof Error ? e.message : "Không tải được vòng cải tiến");

@@ -37,7 +37,10 @@ pause() {
   for job in $(kubectl get cronjob -n "$NS" -o name); do kubectl patch "$job" -n "$NS" -p '{"spec":{"suspend":true}}'; done
   echo "3/4 waiting for Karpenter to give its nodes back"
   for _ in $(seq 1 60); do [ "$(kubectl get nodeclaims --no-headers 2>/dev/null | wc -l)" -eq 0 ] && break; sleep 10; done
-  echo "4/4 the system node group to 0 (Karpenter itself runs there, so last)"
+  echo "4/4 Karpenter stopped, then the system node group to 0 (Karpenter itself runs there, so last)"
+  # Draining the system nodes evicts CoreDNS, KEDA and the other add-ons. A running Karpenter would launch
+  # general-pool nodes to hold them, and those nodes would keep running (and billing) while paused.
+  kubectl scale deployment karpenter -n kube-system --replicas=0
   aws eks update-nodegroup-config --region "$REGION" --cluster-name "$CLUSTER" --nodegroup-name "$ng" \
     --scaling-config minSize=0,maxSize=3,desiredSize=0 >/dev/null
   echo "Paused. Resume with: bash scripts/deployment/eks_idle.sh resume"
@@ -52,6 +55,7 @@ resume() {
   for _ in $(seq 1 60); do
     [ "$(kubectl get nodes --no-headers 2>/dev/null | grep -c ' Ready')" -ge 2 ] && break; sleep 10
   done
+  kubectl scale deployment karpenter -n kube-system --replicas=2
   echo "3/4 every deployment back to 1 (the HPAs and KEDA take it from there); the CronJobs resumed"
   kubectl scale deployment --all -n "$NS" --replicas=1
   for job in $(kubectl get cronjob -n "$NS" -o name); do kubectl patch "$job" -n "$NS" -p '{"spec":{"suspend":false}}'; done

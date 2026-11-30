@@ -64,6 +64,8 @@ export default function ImprovementPipeline({ token, onNotice }: { token: string
   const load = useCallback(async () => {
     try {
       const found = await api<Pipeline>("/api/developer/improvement/pipeline", token);
+      // An older service, or no scheduler: a notice, not a crash that takes the whole admin page down.
+      if (!found || !Array.isArray(found.runs)) throw new Error("Không tải được pipeline");
       setData(found);
       setWeek((current) => current || found.current_week);
     } catch (e) {

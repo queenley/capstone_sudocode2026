@@ -4,7 +4,7 @@
 // browser (the agent's voice channel), the Zalo link, and the hand-over to a
 // person (the agent hands off; staff reply from /calls or /ban-hang).
 import { useEffect, useRef, useState } from "react";
-import { ChatCartLine, PaymentQr, streamTurn, transcribeVoice } from "@/services/api";
+import { api, ChatCartLine, PaymentQr, ReturningCustomerWelcome, streamTurn, transcribeVoice } from "@/services/api";
 import TransferInfo, { type Transfer } from "@/components/shop/TransferInfo";
 import { useSentAt } from "@/lib/sent-at";
 import { VoiceCall } from "@/services/voice";
@@ -13,6 +13,7 @@ import ChatProducts from "@/components/shop/ChatProducts";
 import ChatOrders from "@/components/shop/ChatOrders";
 import ChatReferences, { type Reference } from "@/components/shop/ChatReferences";
 import {
+  customerToken,
   endConversation,
   loadConversation,
   newSession,
@@ -91,13 +92,41 @@ function momentLabel(value: string): string {
 
 export default function ChatWidget() {
   const { account, status } = useAccount();
-  return <ConversationWidget key={`${account?.customer_id || "guest"}:${accountStore.revision()}`} customerId={status === "signed-in" ? account?.customer_id : undefined} />;
+  const signedIn = status === "signed-in";
+  return <ConversationWidget key={`${account?.customer_id || "guest"}:${accountStore.revision()}`}
+    customerId={signedIn ? account?.customer_id : undefined}
+    customerName={signedIn ? account?.full_name || null : null} />;
 }
 
-function ConversationWidget({ customerId }: { customerId?: string }) {
+/** The chat's first words, before the shopper writes: by name when signed in, and the last talk's open question when
+ *  there is one (``/api/agent/welcome``, read only). The assistant is told this was said and does not greet again
+ *  (``web_greeted`` in config/prompts/agent/advisor/notes.yaml). */
+function greeting(name: string | null, welcome: ReturningCustomerWelcome | null): string {
+  const who = (welcome?.name || name || "").trim();
+  const hello = who ? `Xin chào ${who}! Em là trợ lý tự động của Quivo.` : "Xin chào! Em là trợ lý tự động của Quivo.";
+  if (welcome?.returning && welcome.blocker && Date.parse(welcome.blocker.valid_until) > Date.now())
+    return `${hello} Lần trước mình còn cân nhắc: ${welcome.blocker.text}. Mình muốn trao đổi tiếp không ạ?`;
+  if (welcome?.returning) return `${hello} Mình muốn tiếp tục phần tư vấn lần trước hay cần hỗ trợ gì thêm ạ?`;
+  return `${hello} ${who ? "Mình" : "Anh/chị"} cần tư vấn sản phẩm, giá hay kiểm tra đơn hàng ạ?`;
+}
+
+function ConversationWidget({ customerId, customerName = null }: { customerId?: string; customerName?: string | null }) {
   const { chatOpen, sku, productName } = useShopContext();
   const [session, setSession] = useState<ShopSession | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
+  const [welcome, setWelcome] = useState<ReturningCustomerWelcome | null>(null);
+  const empty = lines.length === 0;
+  useEffect(() => {
+    // An empty chat of a signed-in shopper: what the last talk left open, re-read on each opening (no caching).
+    setWelcome(null);
+    const token = customerToken();
+    if (!chatOpen || !empty || !customerId || !token) return;
+    const controller = new AbortController();
+    api<ReturningCustomerWelcome>("/api/agent/welcome", token, undefined, "GET", { signal: controller.signal })
+      .then((found) => { if (customerToken() === token) setWelcome(found); })
+      .catch(() => undefined); // the plain greeting stands
+    return () => controller.abort();
+  }, [chatOpen, empty, customerId]);
   const [status, setStatus] = useState("");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -642,10 +671,7 @@ function ConversationWidget({ customerId }: { customerId?: string }) {
           <div className="s-chat-body" role="log" aria-label="Tin nhắn trong cuộc trò chuyện" aria-live="polite" aria-relevant="additions text" aria-busy={busy}>
             {lines.length === 0 && (
               <div className="s-chat-welcome">
-                <p>
-                  Xin chào! Em là trợ lý tự động của Quivo. Anh/chị cần tư vấn
-                  sản phẩm, giá hay kiểm tra đơn hàng ạ?
-                </p>
+                <p>{greeting(customerName, welcome)}</p>
                 <div className="s-chips">
                   {SUGGESTIONS.map((s) => (
                     <button

@@ -204,7 +204,18 @@ Chi tiết cổng ghi: [Thuật toán §3.7](03-thuat-toan.md#37-cổng-ghi-bộ
 
 ## 1.4 Kênh giọng nói
 
-[api/routes/voice.py](../../apps/ai-agent-service/src/ai_agent_service/api/routes/voice.py), [components/voice/](../../apps/ai-agent-service/src/ai_agent_service/components/voice/). Toàn bộ chạy local trên CPU.
+[api/routes/voice.py](../../apps/ai-agent-service/src/ai_agent_service/api/routes/voice.py), [components/voice/](../../apps/ai-agent-service/src/ai_agent_service/components/voice/). VAD, Smart Turn, ASR và TTS chạy local trên CPU. Riêng bước sửa lời nghe sai gọi một model nhỏ.
+
+**Sửa lời nghe sai bằng model** ([components/voice/repair.py](../../apps/ai-agent-service/src/ai_agent_service/components/voice/repair.py), prompt [asr_repair.md](../../config/prompts/agent/asr_repair.md)):
+
+- **Khi nào chạy:** mọi lượt thoại được nhận, sau lexicon. Lượt gõ tay khi bench thì bỏ qua.
+- **Model:** `agents.transcript` (`gpt-4.1-mini`).
+- **Model được đọc:** danh sách sản phẩm của cửa hàng, `working_summary` của cuộc gọi và 6 lượt gần nhất.
+- **Model được sửa:** chỉ chữ nghe sai: tên sản phẩm, số (ví dụ "không không không" bị ghi thành "000"). Giữ nguyên ý và câu của khách.
+- **Khi nào giữ bản của luật:** câu sửa khác quá nhiều so với câu nghe được (`faithful`), model lỗi, chậm quá 4 giây, hoặc không có model. Lời khách không bao giờ mất ở bước này.
+- **Trang cuộc gọi hiện gì:** bản đã sửa. Sự kiện `transcript` mang thêm `rule_text`, `repair` và `repair_ms`.
+- **Tắt:** `voice.asr_repair: false` trong `config/models.yaml`.
+- **Phạm vi:** benchmark và đánh giá vẫn dùng `recognition.process`, không gọi model.
 
 ```mermaid
 flowchart LR
@@ -212,7 +223,7 @@ flowchart LR
     VAD -- "im 200 ms" --> ST{"Smart Turn v3.2<br/>nói xong chưa?"}
     ST -- "chưa, đang nghĩ" --> VAD
     ST -- "xong (hoặc im 1,2 s)" --> ASR["ASR Zipformer 30M<br/>+ hotword thương hiệu"]
-    ASR --> LEX["lexicon sửa tên"] --> GRAPH["Đồ thị nóng"]
+    ASR --> LEX["lexicon sửa tên"] --> REP["model nhỏ sửa lời nghe sai<br/>(sản phẩm, tóm tắt, lượt gần)"] --> GRAPH["Đồ thị nóng"]
     GRAPH -- "từng câu đã kiểm" --> TTS["TTS VieNeu<br/>stream"]
     TTS --> SPK["Loa khách"]
     VAD -. "khách nói ≥ 400 ms<br/>khi agent đang nói" .-> BI{"Barge-in?<br/>≥ 2 từ, không phải 'dạ/vâng'"}

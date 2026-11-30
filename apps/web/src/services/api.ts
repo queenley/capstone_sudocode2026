@@ -30,6 +30,7 @@ export async function api<T = unknown>(
   });
   // A proxy or a crashed service answers with a text page ("Internal Server Error"), not JSON.
   const raw = await response.text();
+  const retryAfterMs = retryAfter(response.headers.get("Retry-After"));
   let result: { detail?: unknown } & Record<string, unknown>;
   try {
     result = raw ? JSON.parse(raw) : {};
@@ -40,7 +41,7 @@ export async function api<T = unknown>(
           ? "Máy chủ trả về dữ liệu không đọc được. Vui lòng thử lại."
           : `Máy chủ đang gặp sự cố (${response.status}). Vui lòng thử lại sau ít phút.`,
       ),
-      { status: response.status },
+      { status: response.status, retryAfterMs },
     );
   }
   if (!response.ok)
@@ -56,9 +57,18 @@ export async function api<T = unknown>(
               ? String((result.detail as { message: string }).message)
               : "Yêu cầu chưa thực hiện được. Vui lòng thử lại.",
       ),
-      { status: response.status, detail: result.detail },
+      { status: response.status, detail: result.detail, retryAfterMs },
     );
   return result as T;
+}
+
+/** `Retry-After` (seconds, or an HTTP date) as milliseconds from now; undefined when absent or unreadable. */
+function retryAfter(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const seconds = Number(header.trim());
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+  const at = Date.parse(header);
+  return Number.isNaN(at) ? undefined : Math.max(0, at - Date.now());
 }
 
 /** Source catalog shape from evaluation/data-generation/data/catalog/products.json. */

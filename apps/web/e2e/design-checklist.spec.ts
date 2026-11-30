@@ -44,6 +44,8 @@ async function fixture(page: Page) {
     if (path.endsWith("/identity/verify")) { verified = true; return json({ customer_id: "fixture-customer", customer_token: "synthetic-customer-token" }); }
     if (path === "/api/customer/me") return json({ customer_id: "fixture-customer", full_name: "Khách Thử Nghiệm", phone: "0900000000", email: null, registered: false, registered_at: null });
     if (path === "/api/customer/cart") return json({ items: [{ sku: row.sku_code, qty: 1 }] });
+    // The staff pages' handoff bell (GET, no body): nobody waiting.
+    if (path === "/api/agent/handoffs/stream") return route.fulfill({ contentType: "text/event-stream", body: 'event: handoffs\ndata: {"source":"polling","waiting":[]}\n\n' });
     if (path.endsWith("/stream")) {
       messages = [{ speaker: "customer", text: request.postDataJSON().message }, { speaker: "assistant", text: "Đây là câu trả lời giả dùng để kiểm tra giao diện." }];
       return route.fulfill({ contentType: "text/event-stream", body: 'event: done\ndata: {"reply":"Đây là câu trả lời giả dùng để kiểm tra giao diện.","status":"open"}\n\n' });
@@ -101,6 +103,12 @@ test("skip link, mobile menu, chat focus, Escape and IME are keyboard usable", a
   await expect(dialog).toBeVisible();
   await expect(page.getByLabel("Tin nhắn", { exact: true })).toBeFocused();
   await page.getByRole("button", { name: "Đóng", exact: true }).focus();
+  // Backwards through the header: "Phiên mới" (skipped while disabled), then "Gọi thoại".
+  const startOver = page.getByRole("button", { name: "Phiên mới", exact: true });
+  if (await startOver.isEnabled()) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(startOver).toBeFocused();
+  }
   await page.keyboard.press("Shift+Tab");
   await expect(page.getByRole("button", { name: "Gọi thoại", exact: true })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
@@ -108,7 +116,7 @@ test("skip link, mobile menu, chat focus, Escape and IME are keyboard usable", a
   const input = page.getByLabel("Tin nhắn", { exact: true });
   await input.focus();
   // Native modal dialogs make background controls inert, including programmatic focus.
-  await page.getByRole("link", { name: "Quivo, trang chủ", includeHidden: true }).evaluate((element: HTMLElement) => element.focus());
+  await page.getByRole("link", { name: "Quivo, trang chủ", includeHidden: true }).first().evaluate((element: HTMLElement) => element.focus());
   await expect(input).toBeFocused();
   await input.fill("giá sản phẩm");
   await input.dispatchEvent("keydown", { key: "Enter", isComposing: true });

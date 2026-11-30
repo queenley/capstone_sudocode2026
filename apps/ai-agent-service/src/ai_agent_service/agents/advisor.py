@@ -239,6 +239,9 @@ COPILOT_NOTE = _NOTES["copilot"]
 # A message is read: an amount the customer may compare or copy is written in figures.
 CHAT_NOTE = _NOTES["chat"]
 
+# The website's chat opens with its own greeting (apps/web ChatWidget ``greeting``): the first answer does not greet again.
+WEB_GREETED_NOTE = _NOTES["web_greeted"]
+
 # A phone call is listened to, not read: a long answer is one the caller talks
 # over, and on a laptop's speakers the echo canceller then swallows them.
 SPOKEN_NOTE = _NOTES["spoken"]
@@ -263,6 +266,10 @@ def lane_instruction(context: AgentContext) -> str:
         extra.append(SPOKEN_NOTE)
     else:
         extra.append(CHAT_NOTE)
+    if (context.channel == "web" and context.phase == "turn" and context.mode != "copilot"
+            and not (context.last_agent_said or "").strip()):
+        # The first message of a web chat: the widget greeted. A browser call opens with its own turn, so it is said.
+        extra.append(WEB_GREETED_NOTE)
     return "\n".join([text, *extra]).strip()
 
 

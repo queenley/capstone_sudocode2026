@@ -48,5 +48,41 @@ def test_khong_around_a_number_asks_or_negates(said, written):
     assert itn.normalise(said, NOW) == written
 
 
+THURSDAY = datetime(2026, 10, 15, 10, 0)  # the organisers' day
+SUNDAY = datetime(2026, 10, 18, 10, 0)
+
+
+@pytest.mark.parametrize("said, now, written", [
+    # A day alone gets its weekday, so a Sunday reads as one.
+    ("gọi lại ngày kia nhé", THURSDAY, "gọi lại ngày kia (thứ Bảy 17/10/2026) nhé"),
+    ("chủ nhật em gọi", THURSDAY, "chủ nhật (Chủ nhật 18/10/2026) em gọi"),
+    # "thứ bảy này" on a Sunday is the coming Saturday, not yesterday.
+    ("thứ bảy này nhé", SUNDAY, "thứ bảy này (thứ Bảy 24/10/2026) nhé"),
+    ("chủ nhật này", SUNDAY, "chủ nhật này (Chủ nhật 18/10/2026)"),
+    ("tối thứ bảy này 8 giờ", SUNDAY, "tối thứ bảy này 8 giờ (2026-10-24T20:00)"),
+    # Weekend and start of the week: the two days.
+    ("cuối tuần gọi lại", THURSDAY, "cuối tuần (thứ Bảy 17/10/2026 – Chủ nhật 18/10/2026) gọi lại"),
+    ("cuối tuần này", SUNDAY, "cuối tuần này (Chủ nhật 18/10/2026)"),
+    ("cuối tuần sau", THURSDAY, "cuối tuần sau (thứ Bảy 24/10/2026 – Chủ nhật 25/10/2026)"),
+    ("đầu tuần sau", THURSDAY, "đầu tuần sau (thứ Hai 19/10/2026 – thứ Ba 20/10/2026)"),
+    ("đầu tuần", THURSDAY, "đầu tuần (thứ Hai 19/10/2026 – thứ Ba 20/10/2026)"),
+    ("8 giờ tối cuối tuần", THURSDAY, "8 giờ tối cuối tuần (thứ Bảy 17/10/2026 – Chủ nhật 18/10/2026)"),
+    # A numbered day: this month's when still ahead, next month's when long past, none when just past.
+    ("giao ngày 18 nhé", THURSDAY, "giao ngày 18 (Chủ nhật 18/10/2026) nhé"),
+    ("ngày 5", THURSDAY, "ngày 5 (thứ Năm 05/11/2026)"),
+    ("đặt ngày 10", THURSDAY, "đặt ngày 10"),
+    ("ngày 26 tháng 10", THURSDAY, "ngày 26 tháng 10 (thứ Hai 26/10/2026)"),
+    ("ngày 1/1/2027", THURSDAY, "ngày 1/1/2027 (thứ Sáu 01/01/2027)"),
+    ("8 giờ tối ngày 18", THURSDAY, "8 giờ tối ngày 18 (2026-10-18T20:00)"),
+    ("ngày 31 tháng 11", THURSDAY, "ngày 31 tháng 11"),
+    ("ngày 4 tháng 2 năm 20400", THURSDAY, "ngày 4 tháng 2 năm 20400"),
+    # Not days: twice a day, a trip's length.
+    ("uống ngày 2 lần", THURSDAY, "uống ngày 2 lần"),
+    ("3 ngày 2 đêm", THURSDAY, "3 ngày 2 đêm"),
+])
+def test_days_get_their_date_and_weekday(said, now, written):
+    assert itn.normalise(said, now) == written
+
+
 def test_amounts_reads_spoken_and_written_money():
     assert itn.amounts("giá năm triệu hai không em, bên kia 4.890.000đ") == [5_200_000, 4_890_000]

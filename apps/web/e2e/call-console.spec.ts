@@ -147,8 +147,8 @@ test("one customer's sessions on every channel are one row, switched above the b
   await expect(row.locator(".channel-badge")).toHaveText("Hotline · Zalo · Web chat");
   await expect(row.locator(".queue-meta")).toContainText("3 phiên · ");
   await row.click();
-  // The open session leads; what is known about the customer sits above the transcript.
-  const brief = page.locator(".call-transcript-pane .call-known");
+  // The open session leads; what is known about the customer sits in the call's side column, beside the chat.
+  const brief = page.locator(".call-evidence .call-known");
   await expect(brief).toContainText("Brief của phiên 13");
   const sessions = page.getByRole("navigation", { name: "Các phiên của khách này" });
   await expect(sessions.getByRole("button")).toHaveCount(3);

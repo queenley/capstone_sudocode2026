@@ -38,6 +38,7 @@ import re
 from datetime import date, datetime, time, timedelta
 from typing import NamedTuple
 
+from ..clock import WEEKDAYS as DAY_NAMES
 from ..clock import day_label
 
 
@@ -292,10 +293,19 @@ def _spoken_numbers(text: str) -> str:
 
 WEEKDAYS = {"thứ hai": 0, "thứ ba": 1, "thứ tư": 2, "thứ năm": 3, "thứ sáu": 4, "thứ bảy": 5, "chủ nhật": 6}
 RELATIVE_DAYS = {"hôm nay": 0, "nay": 0, "ngày mai": 1, "mai": 1, "ngày kia": 2, "ngày mốt": 2, "mốt": 2}
-_DAY = r"thứ hai|thứ ba|thứ tư|thứ năm|thứ sáu|thứ bảy|chủ nhật|hôm nay|ngày mai|ngày kia|ngày mốt"
+#: "ngày 18", "ngày 18 tháng 10", "ngày 18/10/2026"; not "3 ngày 2 đêm" nor "ngày 2 lần" (twice a day).
+_NUMBERED = (r"(?<!\d )ngày\s+\d{1,2}(?:\s*(?:tháng\s+|/)\d{1,2}(?:\s*(?:năm\s+|/)\d{4})?)?"
+             r"(?!\s*(?:lần|bữa|cữ|viên|gói|ml|đêm)\b)(?![\d/])(?!\s*(?:tháng|năm)\s*\d)")
+NUMBERED_DAY = re.compile(r"ngày\s+(\d{1,2})(?:\s*(?:tháng\s+|/)(\d{1,2})(?:\s*(?:năm\s+|/)(\d{4}))?)?", re.IGNORECASE)
+_DAY = rf"thứ hai|thứ ba|thứ tư|thứ năm|thứ sáu|thứ bảy|chủ nhật|hôm nay|ngày mai|ngày kia|ngày mốt|{_NUMBERED}"
 _PART = r"sáng|trưa|chiều|tối|đêm"
-_WEEK = r"(?:\s+tuần\s+(?:sau|tới|này))"
+#: "tuần sau", "tuần tới", "tuần này", or "này" alone ("thứ bảy này"); "thứ bảy tới" alone is the coming one, as bare.
+_WEEK = r"(?:\s+(?:tuần\s+(?:sau|tới|này)|này))"
 DATE_PHRASE = re.compile(rf"\b({_DAY})({_WEEK})?\b", re.IGNORECASE)
+#: "cuối tuần", "đầu tuần sau": two days, said as a span.
+WEEK_PART = re.compile(r"\b(cuối|đầu)\s+tuần(?:\s+(sau|tới|này))?\b", re.IGNORECASE)
+#: How far back a bare "ngày 10" may be and still be ambiguous: an order placed then, or next month's 10th.
+RECENT_DAYS = 7
 #: A time with its part of the day and day on either side: "tối mai 8 giờ",
 #: "8 giờ tối mai", "chiều thứ bảy 3 giờ rưỡi", "tối nay lúc 8h30".
 MOMENT = re.compile(
@@ -304,17 +314,66 @@ MOMENT = re.compile(
     rf"(?:\s+(?P<part2>{_PART})\b)?(?:\s+(?P<day2>{_DAY}|mai|nay|mốt)\b(?P<week2>{_WEEK})?)?",
     re.IGNORECASE,
 )
-def _day(phrase: str, week: str | None, today: date) -> date:
-    """The day a day phrase means, counted from *today*."""
-    lower = phrase.lower()
+def _day(phrase: str, week: str | None, today: date) -> date | None:
+    """The day a day phrase means, counted from *today*; None when a numbered day is no date or is ambiguous."""
+    lower = re.sub(r"\s+", " ", phrase.lower())
     if lower in RELATIVE_DAYS:
         return today + timedelta(days=RELATIVE_DAYS[lower])
+    if lower.startswith("ngày"):
+        return _numbered(lower, today)
     weekday = WEEKDAYS[lower]
     if week and week.split()[-1] in ("sau", "tới"):
         return today + timedelta(days=7 - today.weekday() + weekday)
     if week and week.split()[-1] == "này":
-        return today + timedelta(days=weekday - today.weekday())
+        # "thứ bảy này" said on a Sunday is the coming Saturday, not yesterday.
+        return today + timedelta(days=(weekday - today.weekday()) % 7)
     return today + timedelta(days=(weekday - today.weekday()) % 7 or 7)
+
+
+def _numbered(phrase: str, today: date) -> date | None:
+    """ "ngày 18 tháng 10" as said; "ngày 18" alone is this month's when it is today or later, next month's when it
+    passed more than :data:`RECENT_DAYS` ago, and None in between (a recent order's day as likely as next month's)."""
+    match = NUMBERED_DAY.match(phrase)
+    if match is None:
+        return None
+    day, month, year = int(match.group(1)), match.group(2), match.group(3)
+    try:
+        if month:
+            return date(int(year) if year else today.year, int(month), day)
+        if day >= today.day:
+            return date(today.year, today.month, day)
+    except ValueError:
+        return None
+    if today.day - day <= RECENT_DAYS:
+        return None
+    year, month = (today.year + 1, 1) if today.month == 12 else (today.year, today.month + 1)
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def _label(day: date) -> str:
+    """``thứ Bảy 17/10/2026``: a date with its weekday, so a Sunday reads as one."""
+    return f"{DAY_NAMES[day.weekday()]} {day_label(day)}"
+
+
+def _week_part(part: str, week: str | None, today: date) -> list[date]:
+    """The days "cuối tuần" (Saturday and Sunday) or "đầu tuần" (Monday and Tuesday) mean, not before *today*."""
+    first = 5 if part.lower() == "cuối" else 0
+    monday = today - timedelta(days=today.weekday())
+    this_week = [d for d in (monday + timedelta(days=first), monday + timedelta(days=first + 1)) if d >= today]
+    next_week = [monday + timedelta(days=7 + first), monday + timedelta(days=8 + first)]
+    if week and week.lower() in ("sau", "tới"):
+        return next_week
+    if week:  # "này"
+        return this_week
+    return this_week or next_week
+
+
+def _inside_note(text: str, at: int) -> bool:
+    """Whether *at* is inside a note this module already wrote, "(thứ Bảy 17/10/2026)": never annotated again."""
+    return text.count("(", 0, at) > text.count(")", 0, at)
 
 
 def _clock(hour: int, minute: str | None, part: str | None) -> tuple[int, int] | None:
@@ -339,11 +398,16 @@ def _moments(text: str, now: datetime) -> tuple[str, list[tuple[int, int]]]:
 
     def replace(match: re.Match[str]) -> str:
         clock = _clock(int(match.group("hour")), match.group("minute"), match.group("part1") or match.group("part2"))
-        if clock is None:
+        if clock is None or _inside_note(text, match.start()):
             return match.group(0)
         phrase, week = (match.group("day1"), match.group("week1")) if match.group("day1") else (
             match.group("day2"), match.group("week2"))
+        if not phrase and (re.match(r"\s+(?:cuối|đầu)\s+tuần\b", text[match.end():], re.IGNORECASE)
+                           or re.search(r"(?:cuối|đầu)\s+tuần\s*$", text[:match.start()], re.IGNORECASE)):
+            return match.group(0)  # "8 giờ tối cuối tuần": two days, no one moment; the span gets its days below
         day = _day(phrase, week, today) if phrase else today
+        if day is None:
+            return match.group(0)
         moment = datetime.combine(day, time(*clock), tzinfo=now.tzinfo)
         spans.append(match.span())
         return f"{match.group(0)} ({moment.isoformat(timespec='minutes')})"
@@ -352,16 +416,25 @@ def _moments(text: str, now: datetime) -> tuple[str, list[tuple[int, int]]]:
 
 
 def _dates(text: str, now: datetime) -> str:
-    """A day said without a time gets its date; one inside a moment already has it."""
+    """A day said without a time gets its date and weekday; one inside a moment already has it."""
     today = now.date()
 
     def replace(match: re.Match[str]) -> str:
         after = text[match.end():match.end() + 40]
-        if re.match(r"[^()]*\(\d{4}-\d{2}-\d{2}T", after):
+        if re.match(r"[^()]*\(\d{4}-\d{2}-\d{2}T", after) or _inside_note(text, match.start()):
             return match.group(0)
-        return f"{match.group(0)} ({day_label(_day(match.group(1), match.group(2), today))})"
+        day = _day(match.group(1), match.group(2), today)
+        return match.group(0) if day is None else f"{match.group(0)} ({_label(day)})"
 
-    return DATE_PHRASE.sub(replace, text)
+    text = DATE_PHRASE.sub(replace, text)
+
+    def span(match: re.Match[str]) -> str:
+        if _inside_note(text, match.start()):
+            return match.group(0)
+        days = _week_part(match.group(1), match.group(2), today)
+        return f"{match.group(0)} ({' – '.join(_label(d) for d in days)})" if days else match.group(0)
+
+    return WEEK_PART.sub(span, text)
 
 
 def normalise(text: str, now: datetime) -> str:

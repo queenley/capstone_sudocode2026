@@ -167,7 +167,8 @@ async def answer_turn(app: Any, conversation: platform.ConversationView, data: T
     waiting = outcome.kind == "waiting"
 
     state = outcome.state or {}
-    await platform.append_messages(app, conversation_id, customer=data.message, assistant=outcome.content)
+    await platform.append_messages(app, conversation_id, customer=data.message, assistant=outcome.content,
+                                   at=harness.turn_clock(row, sent_at))
     handoff = state.get("handoff") or {}
     if handoff.get("status") == "pending" and conversation.status == "open":
         await platform.record_handoff(app, conversation_id,

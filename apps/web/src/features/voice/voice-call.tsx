@@ -22,7 +22,6 @@ type Line = {
   text: string;
   heard?: string;
   superseded?: boolean;
-  ttfaMs?: number;
   /** The bank transfer QR this answer came with (order_payment_qr, order_set_payment, order_create). */
   qr?: PaymentQr;
 };
@@ -118,14 +117,19 @@ export default function VoiceCallPanel({
             break;
           case "reply":
             if (m.waiting)
-              setLines((all) => [
-                ...all,
-                {
-                  id: `${m.turn}-wait`,
-                  who: "note",
-                  text: "Nhân viên tư vấn đang nhận cuộc gọi.",
-                },
-              ]);
+              // Every turn the caller says while the consultant takes the call is "waiting": say it once.
+              setLines((all) =>
+                all.some((l) => l.id.endsWith("-wait"))
+                  ? all
+                  : [
+                      ...all,
+                      {
+                        id: `${m.turn}-wait`,
+                        who: "note",
+                        text: "Nhân viên tư vấn đang nhận cuộc gọi.",
+                      },
+                    ],
+              );
             else if (m.text) {
               const qr = paymentQrOf(m.payment_qr);
               setLines((all) => [
@@ -151,14 +155,7 @@ export default function VoiceCallPanel({
             );
             break;
           case "metrics":
-            if (typeof m.ttfa_ms === "number")
-              setLines((all) =>
-                all.map((l) =>
-                  l.id === `${m.turn}-agent`
-                    ? { ...l, ttfaMs: Number(m.ttfa_ms) }
-                    : l,
-                ),
-              );
+            // Timing is for the trace and the staff console; the caller is not shown how long a reply took.
             break;
           case "error":
             setError(String(m.text));
@@ -358,15 +355,11 @@ export default function VoiceCallPanel({
                     </span>
                   )}
                 </p>
-                {(line.ttfaMs != null ||
-                  line.heard != null ||
-                  line.superseded) && (
+                {(line.heard != null || line.superseded) && (
                   <small className="call-meta">
                     {line.superseded
                       ? "Không đọc: bạn đã hỏi điều khác."
-                      : line.heard != null
-                        ? "Bạn đã ngắt lời; chỉ giữ phần đã nghe."
-                        : `Âm thanh đầu sau ${(line.ttfaMs! / 1000).toFixed(1)} s`}
+                      : "Bạn đã ngắt lời; chỉ giữ phần đã nghe."}
                   </small>
                 )}
                 {line.qr && (

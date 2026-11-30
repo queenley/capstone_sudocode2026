@@ -293,6 +293,40 @@ def _booked(result: Mapping[str, Any]) -> bool:
     return str(result.get("name", "")).replace("_", ".") == "schedule.callback" and bool((result.get("result") or {}).get("ok"))
 
 
+#: The staff's call before a COD order over 2.000.000đ ships (VC, QT-COD), said in some form.
+CONFIRMATION_CALL = re.compile(r"gọi\s+(?:điện\s+|lại\s+)?(?:để\s+|cho\s+\w+\s+)?xác\s+nhận", re.IGNORECASE)
+#: How the order is paid, said in some form.
+PAYMENT_SAID = re.compile(r"\bcod\b|khi nhận hàng|chuyển khoản|\bmomo\b|zalo\s*pay|thanh toán", re.IGNORECASE)
+PAYMENT_WORDS = {"COD": "thanh toán khi nhận hàng (COD)", "bank": "thanh toán chuyển khoản", "momo": "thanh toán qua MoMo",
+                 "zalopay": "thanh toán qua ZaloPay"}
+
+
+def order_followup(text: str, results: Iterable[Mapping[str, Any]]) -> str | None:
+    """What the answer must still say of an order this turn placed, as one sentence; None when it said it all.
+
+    The code, how it is paid and, for a COD order over 2.000.000đ (``needs_confirmation_call``), that a member of
+    staff calls to confirm it within 4 working hours before it ships (QT-COD). Said by the harness rather than
+    regenerated, as :func:`moved_callback`: the facts are the tool's, and nothing else of the answer was wrong.
+    """
+    lines = []
+    for result in results:
+        envelope = result.get("result") or {}
+        data = envelope.get("data") or {}
+        order_id = str(data.get("order_id") or "")
+        if result.get("name") != "order.create" or not envelope.get("ok") or not order_id:
+            continue
+        payment = str((result.get("args") or {}).get("payment") or "COD")
+        call = bool(data.get("needs_confirmation_call")) and not CONFIRMATION_CALL.search(text)
+        parts = [] if order_id.lower() in text.lower() else ["đã được tạo"]
+        if not PAYMENT_SAID.search(text):
+            parts.append(PAYMENT_WORDS.get(payment, f"thanh toán {payment}"))
+        if call:
+            parts.append("nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao")
+        if parts:
+            lines.append(f"Dạ đơn {order_id} {', '.join(parts)} ạ.")
+    return " ".join(lines) or None
+
+
 def moved_callback(text: str, results: Iterable[Mapping[str, Any]]) -> str | None:
     """The new time of a call back the tool moved (LN-02), when *text*, the whole answer, does not tell it.
 

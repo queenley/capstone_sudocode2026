@@ -188,7 +188,7 @@ export default function FaqAdmin({
       </p>
       {message && <p role="status">{message}</p>}
       {listing && !listing.entries.length && <p>Chưa có mục FAQ nào.</p>}
-      {listing?.entries.map((entry) => (
+      {listing?.entries?.map((entry) => (
         <article className="faq-entry" key={entry.chunk_id}>
           <strong>{entry.title}</strong>
           <p>{entry.text}</p>

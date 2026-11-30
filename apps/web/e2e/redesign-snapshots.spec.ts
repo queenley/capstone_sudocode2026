@@ -161,7 +161,8 @@ test("the call console shows why a call waits, what the assistant looked up and 
   await page.locator(".queue-row", { hasText: "Khách Thử Nghiệm" }).click();
   await expect(page.locator(".queue-row", { hasText: "Khách Thử Nghiệm" })).toContainText("Khách muốn gặp nhân viên");
   await expect(page.getByText("Đã tra: pricing.get_quote")).toBeVisible();
-  const brief = page.getByRole("region", { name: "Handoff brief" });
+  // The handover sits in the call's side column since the console where the chat stays in view (c95db92d).
+  const brief = page.locator(".call-evidence .handoff-card");
   await expect(brief).toContainText("Việc cần làm ngay");
   await expect(brief).toContainText("Xác nhận giá hiện tại rồi chốt đơn");
   await expect(brief).toContainText("4.890.000₫");
@@ -203,10 +204,11 @@ test("demo call 2: returning welcome, chat to cart, and the staff brief", async 
   await page.getByLabel("Staff access token").fill("synthetic-staff-token");
   await page.getByRole("button", { name: "Kết nối", exact: true }).click();
   await page.locator(".queue-row", { hasText: "Khách Thử Nghiệm" }).click();
-  // The Call Brief leads the conversation, above the transcript.
-  const brief = page.locator(".call-transcript-pane .call-brief-main");
+  // What is known of the customer: the call's side column, beside the chat.
+  const brief = page.locator(".call-evidence .call-known");
   await expect(brief).toContainText("Lần trước (05/11)");
-  await expect(brief).toContainText("room_area_m2, has_children");
+  // In plain sentences, not field names.
+  await expect(brief).toContainText("Phòng ngủ 25m², có trẻ nhỏ");
   await page.screenshot({ path: path.join(OUT, "demo-3-console.png"), fullPage: true });
 });
 

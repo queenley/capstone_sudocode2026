@@ -52,6 +52,24 @@ def test_an_order_the_agent_placed_is_in_the_customers_website_orders(shop):
         assert db.query(Customer).count() == 1
 
 
+def test_an_agent_order_is_kept_at_the_moment_of_the_turn_that_placed_it(shop):
+    from datetime import datetime, timedelta, timezone
+
+    database, _ = shop
+    base = {"customer_phone": PHONE, "sku": "SKU-AP-Y", "qty": 1, "price_vnd": 5200000}
+    # The conversation's clock (the chat's chosen moment, or the business day at 10:00), in UTC here because
+    # SQLite keeps the wall time only.
+    shop_orders.mirror_create({"order_id": "OD600010"}, {**base, "placed_at": "2026-10-15T03:00:00+00:00"})
+    # Not a moment with its offset: the server's time, as before.
+    shop_orders.mirror_create({"order_id": "OD600011"}, {**base, "placed_at": "15/10/2026"})
+    with database.sessions() as db:
+        kept = {o.order_code: o for o in db.query(Order).all()}
+        assert kept["OD600010"].created_at.replace(tzinfo=None) == datetime(2026, 10, 15, 3, 0)
+        assert kept["OD600010"].confirmed_at.replace(tzinfo=None) == datetime(2026, 10, 15, 3, 0)
+        server_now = datetime.now(timezone.utc).replace(tzinfo=None)
+        assert abs(kept["OD600011"].created_at.replace(tzinfo=None) - server_now) < timedelta(minutes=5)
+
+
 def test_the_crm_customer_is_the_one_the_agent_orders_for(shop):
     database, _ = shop
     crm = [{"customer_id": "C001", "name": "Hoa", "phone": PHONE,

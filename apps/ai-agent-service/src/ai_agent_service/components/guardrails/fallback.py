@@ -11,6 +11,8 @@ without a model. ``{who}`` is how the customer is addressed ("chị", or
 
 from __future__ import annotations
 
+import re
+
 #: Says the information is missing in one of the phrases the organisers' grader reads ("chưa có thông tin").
 SAFE_LINE = "Dạ phần này em chưa có thông tin chắc chắn để báo {who} ạ."
 
@@ -50,8 +52,15 @@ def line(name: str, who: str = "anh/chị") -> str:
     return LINES[name].format(who=who)
 
 
+#: Putting the customer through, in the words the model uses: "em chuyển nhân viên phụ trách", "em kết nối anh với
+#: đồng nghiệp", "em chuyển máy cho tư vấn viên", "em gửi yêu cầu sang tư vấn viên": a verb, then who takes the call.
+#: Not paying or shipping: "chuyển khoản", "chuyển hàng", "chuyển phát", "chuyển tiền".
+_BRIDGING = re.compile(
+    r"\b(?:kết nối|nối máy|chuyển(?! (?:khoản|hàng|phát|tiền|đơn))|gửi)\b.{0,30}?"
+    r"\b(?:đồng nghiệp|nhân viên|tư vấn viên|người phụ trách|bộ phận)\b"
+)
+
+
 def is_bridging(text: str) -> bool:
     """Whether a line is the handoff line in some form."""
-    lowered = " ".join(text.lower().split())
-    return (any(w in lowered for w in ("kết nối", "chuyển máy", "chuyển cho"))
-            and any(w in lowered for w in ("đồng nghiệp", "nhân viên", "tư vấn viên", "người phụ trách")))
+    return bool(_BRIDGING.search(" ".join(text.lower().split())))

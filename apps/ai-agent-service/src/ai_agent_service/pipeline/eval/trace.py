@@ -48,6 +48,7 @@ from jsonschema import Draft202012Validator
 
 from ...components.intake import pii
 from ...components.memory.brief import used_slots
+from ...components.memory.ontology import PRIVATE
 from ...config.config_manager import btc_data_dir
 
 #: Arguments that steer how a call is made rather than what it does.
@@ -92,8 +93,10 @@ def merged_facts_used(extracted: Iterable[str], cited: Iterable[str]) -> list[st
 
 
 def memory_writes(writes: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """What ``after_call`` wrote, in the trace's shape."""
-    return [{field: write.get(field) for field in MEMORY_WRITE_FIELDS} for write in writes]
+    """What ``after_call`` wrote, in the trace's shape: the organisers' slots only. The shop's own (ontology
+    ``PRIVATE``, the form of address) stay in the ledger and out of the trace the organisers grade."""
+    return [{field: write.get(field) for field in MEMORY_WRITE_FIELDS} for write in writes
+            if (write.get("key") or write.get("slot")) not in PRIVATE]
 
 
 def turn_row(

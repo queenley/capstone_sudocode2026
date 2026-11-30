@@ -77,9 +77,13 @@ def shop_sku(db: Any, code: str) -> SKU | None:
 
 def place_order(db: Any, security: Any, *, customer: Customer, code: str, source: str,
                 lines: Iterable[tuple[str, int, int]], address: str, payment: str, status: str, reserve: bool,
-                placed_on: str | None = None, sku_of: Callable[[Any, str], SKU | None] = shop_sku) -> bool:
+                placed_on: str | None = None, placed_at: datetime | None = None,
+                sku_of: Callable[[Any, str], SKU | None] = shop_sku) -> bool:
     """One order under *code* (``(sku, qty, unit price)`` lines), unless one is there already; False when a line's
-    product is unknown. A CRM order already kept takes the CRM's status again, as the mapping reads it now."""
+    product is unknown. A CRM order already kept takes the CRM's status again, as the mapping reads it now.
+
+    *placed_at*: the moment the order was placed, by the clock of the conversation that placed it (the agent's
+    turn); it wins over *placed_on*, a day only."""
     existing = db.scalar(select(Order).where(Order.order_code == code))
     if existing is not None:
         if source == "crm" and existing.source == "crm":
@@ -95,7 +99,9 @@ def place_order(db: Any, security: Any, *, customer: Customer, code: str, source
     if not priced:
         return False
     when = now()
-    if placed_on:
+    if placed_at is not None:
+        when = placed_at
+    elif placed_on:
         when = datetime.fromisoformat(placed_on[:10]).replace(hour=9, tzinfo=timezone.utc)
     order = Order(customer_id=customer.id, idempotency_key=security.digest(f"{source}:{code}"), status=status,
                   subtotal=sum((price * qty for _, qty, price in priced), Decimal(0)), discount=Decimal(0),

@@ -372,6 +372,27 @@ def test_tool_middleware_overwrites_model_consent_and_scope_and_hides_receipt_fr
     assert "purchase_authorization" not in shown.additional_kwargs["args"]
 
 
+def test_the_order_carries_the_turns_clock_without_changing_its_key_or_showing_it_to_the_model():
+    from ai_agent_service.mcp.tools import SYSTEM_ARGS
+    context = receipted(guarded_context())
+    order_tool = StructuredTool.from_function(coroutine=crm.order_create, name="order_create", description="Place an order")
+
+    def guarded_args(model_args):
+        request = SimpleNamespace(tool_call={"id": "tool", "name": "order_create", "args": model_args},
+                                  tool=SimpleNamespace(args=order_tool.args), runtime=SimpleNamespace(context=context))
+        request.override = lambda **changes: SimpleNamespace(**{**vars(request), **changes})
+        return ToolGuardMiddleware(["order_create"])._with_context(request).tool_call["args"]
+
+    args = guarded_args({"sku": SKU, "price_vnd": PRICE, "placed_at": "2020-01-01T00:00:00+00:00"})
+    # The harness's clock, never the model's.
+    assert args["placed_at"] == NOW.isoformat()
+    assert "placed_at" in SYSTEM_ARGS
+    # The key of the same order is the same at any moment, so a retry on a later turn cannot buy twice.
+    assert args["idempotency_key"] == purchase.order_key(context.call_id, args)
+    assert purchase.order_key(context.call_id, {**args, "placed_at": "2026-12-01T09:00:00+07:00"}) == args["idempotency_key"]
+    assert purchase.verify(args["purchase_authorization"], args, context.call_id, context.turn_id)
+
+
 def test_backend_consumes_consent_and_replays_success_even_after_expiry(monkeypatch):
     context = receipted(guarded_context())
     args = order_arguments({"sku": SKU, "price_vnd": PRICE}, context)

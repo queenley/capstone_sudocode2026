@@ -25,7 +25,7 @@ async function signIn(page: Page, role: string) {
 
 test("an admin signs in to the admin workspace, not the sales page", async ({ page }) => {
   await signIn(page, "admin");
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/kien-thuc$/);
   await expect(page.getByRole("navigation", { name: "Khu vực quản trị" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Kiến thức", exact: true })).toBeVisible();
   await expect(page.getByLabel("Staff access token")).toHaveCount(0);
@@ -34,7 +34,7 @@ test("an admin signs in to the admin workspace, not the sales page", async ({ pa
 for (const role of ["seller", "agent"]) {
   test(`a ${role} signs in to the sales page, which has no link to the admin workspace`, async ({ page }) => {
     await signIn(page, role);
-    await expect(page).toHaveURL(/\/ban-hang$/);
+    await expect(page).toHaveURL(/\/ban-hang\/tong-quan$/);
     await expect(page.getByRole("navigation", { name: "Khu vực bán hàng" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Quản trị" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Agent Console" })).toHaveCount(0);
@@ -43,7 +43,7 @@ for (const role of ["seller", "agent"]) {
 
 test("an admin on the sales page has the way back to the admin workspace", async ({ page }) => {
   await signIn(page, "admin");
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/kien-thuc$/);
   await page.getByRole("link", { name: "Trang bán hàng" }).click();
   await expect(page).toHaveURL(/\/ban-hang/);
   await expect(page.getByRole("link", { name: "Quản trị" })).toBeVisible();
@@ -53,5 +53,5 @@ test("the admin workspace without a sign-in asks for one", async ({ page }) => {
   await backend(page, "admin");
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Trang quản trị" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute("href", "/login?next=/admin");
+  await expect(page.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute("href", "/login?next=%2Fadmin%2Fkien-thuc");
 });

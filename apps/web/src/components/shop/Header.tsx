@@ -101,9 +101,13 @@ export default function Header() {
           <Link className="nav__link s-nav-act" href="/tim-kiem" aria-current={current("/tim-kiem")}>
             <Icon name="search" size={18} /><span>Tìm</span>
           </Link>
-          <Link className="nav__link s-nav-act" href={status === "signed-in" ? "/tai-khoan" : "/dang-nhap"}
-            aria-label={status === "signed-in" ? "Tài khoản của tôi" : "Đăng nhập hoặc đăng ký"}>
-            <Icon name="user" size={18} /><span>{status === "signed-in" ? firstName(account) : "Đăng nhập"}</span>
+          {/* While the saved token is still being checked ("unknown", e.g. retrying after a 429), say neither
+              "Đăng nhập" nor a name: the account page waits for the answer and sends a guest to log in. */}
+          <Link className="nav__link s-nav-act" href={status === "guest" ? "/dang-nhap" : "/tai-khoan"}
+            aria-busy={status === "unknown" || undefined}
+            aria-label={status === "guest" ? "Đăng nhập hoặc đăng ký" : "Tài khoản của tôi"}>
+            <Icon name="user" size={18} />
+            <span>{status === "signed-in" ? firstName(account) : status === "guest" ? "Đăng nhập" : "Tài khoản"}</span>
           </Link>
           <Link className="nav__link s-nav-act" href="/gio-hang" aria-label={`Giỏ hàng, ${count} sản phẩm`}>
             <span className="s-nav-act__icon"><Icon name="cart" size={18} />

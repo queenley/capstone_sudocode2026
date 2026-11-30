@@ -12,6 +12,7 @@ themselves em is still addressed as anh/chị by the shop's staff.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from .text import plain
 
@@ -21,6 +22,11 @@ _FORM = r"(anh|chi|co|chu|bac)"
 
 #: "tôi là chị Lan", "mình là anh Nam".
 _IS = re.compile(rf"\b(?:toi|minh)\s+la\s+{_FORM}\b")
+#: A sentence that opens with the form and what its speaker wants: "chị muốn hỏi máy lọc nước", "dạ anh cần đặt
+#: đơn", "cô hỏi giá cái này". Not "chị ơi", "chào chị", "anh có bán…": those address the shop. Read with its
+#: diacritics: without them "có cần" would be "cô" and "chỉ muốn" "chị".
+_OPENS = re.compile(r"(?:^|[.!?]\s*)(?:(?:dạ|vâng|ừ|ờ|à)\s+)?(anh|chị|cô|chú|bác)\s+(?:đang\s+)?"
+                    r"(?:muốn|cần|định|tính|hỏi|lấy|đặt|mua|tìm)(?!\w)")
 #: The agent asked how to address the customer.
 ASKED = re.compile(r"\b(anh hay chi|chi hay anh|xung ho)\b")
 #: The customer's answer to that question: little more than the form itself.
@@ -41,4 +47,7 @@ def self_reference(said: str | None, *, agent_asked: str | None = None) -> str |
         if answer:
             return FORMS[answer.group(1)]
     found = _IS.search(text)
-    return FORMS[found.group(1)] if found else None
+    if found:
+        return FORMS[found.group(1)]
+    opens = _OPENS.search(unicodedata.normalize("NFC", said or "").strip().lower())
+    return opens.group(1) if opens else None

@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import secrets
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select
@@ -117,7 +118,7 @@ async def customer_region(app: Any, conversation_id: str) -> str | None:
     return await asyncio.to_thread(_customer_region, app, conversation_id)
 
 
-def _append(app: Any, conversation_id: str, lines: list[tuple[str, str]]) -> None:
+def _append(app: Any, conversation_id: str, lines: list[tuple[str, str]], at: datetime | None = None) -> None:
     with app.state.database.sessions() as db:
         conv = db.scalar(select(Conversation).where(Conversation.id == conversation_id).with_for_update())
         if conv is None:
@@ -127,14 +128,19 @@ def _append(app: Any, conversation_id: str, lines: list[tuple[str, str]]) -> Non
             if not text:
                 continue
             sequence += 1
-            db.add(Message(conversation_id=conv.id, sequence=sequence, speaker=speaker, body=mask(text)))
+            db.add(Message(conversation_id=conv.id, sequence=sequence, speaker=speaker, body=mask(text),
+                           **({"created_at": at} if at is not None else {})))
         db.commit()
 
 
-async def append_messages(app: Any, conversation_id: str, *, customer: str | None, assistant: str | None) -> None:
-    """The customer-visible transcript, masked like every platform message."""
+async def append_messages(app: Any, conversation_id: str, *, customer: str | None, assistant: str | None,
+                          at: datetime | None = None) -> None:
+    """The customer-visible transcript, masked like every platform message.
+
+    *at*: the turn's clock (``harness.turn_clock``), so the chat shows the moment the agent answered at, the same
+    one an order placed in the turn keeps. Order in the chat is the sequence, never this time."""
     lines = [("customer", customer or ""), ("assistant", assistant or "")]
-    await asyncio.to_thread(_append, app, conversation_id, lines)
+    await asyncio.to_thread(_append, app, conversation_id, lines, at)
 
 
 async def append_staff_message(app: Any, conversation_id: str, text: str) -> None:

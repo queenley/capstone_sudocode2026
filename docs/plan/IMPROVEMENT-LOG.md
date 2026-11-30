@@ -21,6 +21,228 @@ Loại: ... · Trạng thái: ... · Chỉ số: TSR / CCR / RQR / HR / latency 
 
 ## Các mục
 
+### 2026-11-30 · Đặt đơn: địa chỉ được ghi đầy đủ ("Quận 7, TP. Hồ Chí Minh") không còn làm hỏng xác nhận mua
+
+Loại: action guard (đồng ý mua) · Trạng thái: đang đo · Chỉ số: TSR các kịch bản đặt đơn có địa chỉ
+
+- **Vấn đề:** Commit `e808ff2e` cho `order_create` ghi lại địa chỉ đầy đủ trước khi gọi mock ("Quận 7" thành "Quận 7, TP. Hồ Chí Minh"). Chữ ký đồng ý mua (`purchase_authorization`) và khóa idempotency được tính trên địa chỉ khách nói, nhưng `btc.call` kiểm chúng trên địa chỉ đã ghi lại. Kết quả: mọi đơn có địa chỉ bị đổi đều trả `CONFIRMATION_REQUIRED`, không tạo được.
+- **Bằng chứng:** Rà trước khi deploy EKS ngày 2026-11-30. `location.lookup` đổi "Quận 7" và "12 Võ Văn Ngân, Thủ Đức". Test mới hỏng với `CONFIRMATION_REQUIRED` khi chưa sửa.
+- **Sửa:**
+  - `mcp/servers/btc.py` `call` nhận thêm `consented_address`: chữ ký và khóa được kiểm trên địa chỉ khách đã đồng ý; mock vẫn nhận địa chỉ đầy đủ.
+  - `mcp/servers/crm.py` `order_create` truyền địa chỉ gốc khi nó đã bị đổi.
+- **Đã kiểm:** `tests/agent/test_location.py`: 2 test mới, hỏng khi chưa sửa và qua khi đã sửa. Pytest cả repo: 2017 qua. Các lỗi còn lại là lỗi có sẵn: ASR và voice trên máy thiếu gói âm thanh, và `test_evaluation_budget` khóa file SQLite trên Windows.
+- **Số đo:** chưa đo.
+- **Còn lại:** Không.
+
+### 2026-11-29 · Xưng hô: cách khách tự xưng được nhớ sang cuộc sau
+
+Loại: slot bộ nhớ (slot riêng của shop) + ITN xưng hô · Trạng thái: đang đo · Chỉ số: điểm giọng điệu, xưng hô ở cuộc thứ hai trở đi
+
+- **Vấn đề:** Khách tự xưng ("chị muốn hỏi…", hay trả lời "chị ạ") chỉ được nhớ trong cuộc đó (`honorific_said`). Cuộc sau lại gọi "anh/chị". Tài khoản tạo trên web không có danh xưng trong hồ sơ.
+- **Bằng chứng:** Người dùng báo ngày 2026-11-29. Đọc code: danh xưng chỉ lấy từ CRM (`match.honorific`). Không có slot nào giữ cách khách tự xưng.
+- **Sửa:**
+  - `components/memory/ontology.py`: slot `honorific` kiểu `code` (anh, chị, cô, chú, bác), không hết hạn, nằm trong bảng mới `PRIVATE`, ngoài 30 + 4 slot của BTC. `slot()` đọc được nó. Bộ từ vựng của extractor đánh giá và model của MemoryAgent không thấy nó.
+  - `pipeline/cold/after_call.py` `honorific_said`: dùng luật của `intake/honorific.py` (không gọi model) để lấy lần tự xưng cuối của khách thành một fact. Chỉ cuộc VERIFIED mới ghi, như mọi fact khác.
+  - `pipeline/hot/nodes.py` `_brief`: hồ sơ (CRM) không có danh xưng thì lấy từ fact.
+  - `components/intake/honorific.py`: thêm dạng mở đầu câu "chị muốn / anh cần / cô hỏi…". So khớp có dấu, để "có cần" không thành "cô", "chỉ muốn" không thành "chị". "chị ơi", "chào chị", "anh có bán…" không tính.
+  - `pipeline/eval/trace.py`: `memory_writes` trong trace nộp BTC bỏ các slot `PRIVATE`.
+- **Đã kiểm:** `tests/agent/test_remembered_honorific.py`: 20 test qua. Các test memory, extractor vocabulary và RQR contract vẫn qua.
+- **Số đo:** chưa đo.
+- **Còn lại:**
+  - Danh xưng CRM vẫn được ưu tiên hơn cách khách tự xưng ở cuộc trước.
+  - Chat không dấu ("chi muon hoi") không được nhận ra bằng luật mới.
+
+### 2026-11-29 · Web: khung chat chào khách đăng nhập bằng tên, model không chào lại
+
+Loại: web + prompt (ghi chú kênh) · Trạng thái: đang đo · Chỉ số: số lần giới thiệu trong lượt đầu chat web
+
+- **Vấn đề:** Khách đã đăng nhập mở chat chỉ thấy câu chào cố định "Xin chào! … Anh/chị cần tư vấn…". Khung "Chào mừng quay lại" tắt khi mở chat. Câu trả lời đầu tiên của model (lane CONTINUITY) lại chào và giới thiệu thêm lần nữa.
+- **Bằng chứng:** Người dùng báo ngày 2026-11-29. Chat web không có lượt chào mở đầu (`phase="opening"` chỉ có trong cuộc gọi thoại).
+- **Sửa:**
+  - `apps/web/src/components/shop/ChatWidget.tsx` `greeting`: khi chat trống và khách đã đăng nhập, gọi `/api/agent/welcome` (đã có, chỉ đọc, không gọi model). Câu chào có tên, và nhắc việc còn dở nếu có ("Lần trước mình còn cân nhắc: …"). Khách chưa đăng nhập vẫn thấy đúng câu cũ.
+  - `config/prompts/agent/advisor/notes.yaml` `web_greeted` và `agents/advisor.py` `lane_instruction`: ở câu trả lời đầu tiên của chat web (chưa có câu nào của agent, không phải copilot), model được báo khung chat đã chào nên không chào hay giới thiệu lại. Khách quen thì thay câu chào bằng nửa câu xác nhận tiếp nối [Bn].
+- **Đã kiểm:** `tests/agent/test_remembered_honorific.py` có test cho trường hợp có và không có ghi chú. `tsc --noEmit` của web qua. Chưa thử trên trình duyệt.
+- **Số đo:** chưa đo. Eval chạy lượt chào (`phase="opening"`) trước, nên ghi chú này không xuất hiện trong eval.
+- **Còn lại:** Lời chào trên web dùng họ tên đầy đủ trong tài khoản ("Xin chào Nguyễn Thị Oanh!"). Chưa có danh xưng, vì tài khoản web không có trường này.
+
+### 2026-11-29 · Chốt đơn: câu trả lời luôn có mã đơn, cách thanh toán và cuộc gọi xác nhận cho COD trên 2 triệu
+
+Loại: hard guard (câu do hệ thống nói) · Trạng thái: đang đo · Chỉ số: TSR, CCR trên các kịch bản đặt đơn COD
+
+- **Vấn đề:** Sau `order_create`, model chỉ báo mã đơn và thời gian giao. Cách thanh toán không được nói. Việc nhân viên gọi xác nhận đơn COD trên 2.000.000đ (VC, QT-COD) chỉ được dặn trong skill, nên model có thể bỏ sót.
+- **Bằng chứng:** Người dùng báo ngày 2026-11-29. Code không đọc `needs_confirmation_call` ở đâu cả: chỉ có dòng dặn trong `place-order` của `skills.yaml`. Chưa có trace cụ thể.
+- **Sửa:**
+  - `components/guardrails/hard.py` thêm `order_followup`. Với mỗi đơn `order.create` vừa tạo thành công trong lượt, hàm kiểm tra câu trả lời đã có mã đơn, cách thanh toán, và câu nhân viên gọi xác nhận (khi `needs_confirmation_call`) chưa.
+  - Phần thiếu được gộp thành một câu, ví dụ "Dạ đơn OD600001 thanh toán khi nhận hàng (COD), nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao ạ."
+  - `pipeline/hot/nodes.py` `respond` nói câu đó sau câu trả lời (cả khi trả lời theo luồng), trước câu chuyển máy. Không bắt model viết lại, giống cách báo dời lịch gọi lại (LN-02).
+- **Đã kiểm:** `tests/agent/test_order_followup.py`: 7 test qua. Các test kiểm đủ thì không thêm, thiếu cuộc gọi xác nhận, thiếu mã và thanh toán, dưới 2 triệu, tool lỗi, tách hai đơn, và `respond` nối câu.
+- **Số đo:** chưa đo.
+- **Còn lại:** Câu được nối thêm có thể vượt giới hạn 3 câu của luật 17. Mục 1 (hỏi gộp thanh toán và địa chỉ, ngoại lệ luật 16) chưa được duyệt nên chưa làm.
+
+### 2026-11-29 · Chuyển nhân viên: không nói hai câu chuyển máy trong một lượt; câu chờ hiện một lần
+
+Loại: hard guard (câu chuyển máy) + web · Trạng thái: đang đo · Chỉ số: HR, độ dài lượt chuyển máy
+
+- **Vấn đề:** Khi chuyển nhân viên, khách nghe hai câu chuyển máy liền nhau. Trong lúc chờ, mỗi lượt khách nói đều hiện thêm "Nhân viên tư vấn đang nhận cuộc gọi."
+- **Bằng chứng:** Người dùng báo ngày 2026-11-29.
+  - Luật 4 dặn model nói "em chuyển nhân viên phụ trách". `respond` nối thêm câu bridging nếu `fallback.is_bridging` không nhận ra model đã nói, mà hàm này chỉ bắt "kết nối", "chuyển máy", "chuyển cho". Vì vậy "chuyển nhân viên" bị nói hai lần.
+  - `voice-call.tsx` thêm một dòng chờ cho mỗi lượt `waiting`.
+- **Sửa:**
+  - `components/guardrails/fallback.py`: `is_bridging` dùng một regex. Có động từ (kết nối, nối máy, chuyển, gửi) và trong vòng 30 ký tự sau là người nhận (đồng nghiệp, nhân viên, tư vấn viên, người phụ trách, bộ phận). Không tính "chuyển khoản", "chuyển hàng", "chuyển phát", "chuyển tiền", "chuyển đơn".
+  - `apps/web/src/features/voice/voice-call.tsx`: dòng chờ chỉ thêm một lần mỗi cuộc gọi.
+- **Đã kiểm:** `tests/agent/test_handoff_by_harness.py`: 18 test qua, trong đó có câu của luật 4 và các câu chuyển khoản, cuộc gọi xác nhận, "chuyển máy lọc nước" không bị coi là chuyển máy. `tsc --noEmit` của web qua.
+- **Số đo:** chưa đo.
+- **Còn lại:** Chưa thấy trace cho trường hợp model nói "để em gửi nhân viên" qua nhiều lượt mà không gọi `handoff_transfer`. Nếu có, đó là lỗi khác (luật 7 và 9).
+
+### 2026-11-29 · Intake: ngày khách nói được ghi kèm thứ; hiểu "thứ bảy này", "cuối tuần", "đầu tuần sau", "ngày 18"
+
+Loại: dữ liệu vào (intake, ITN) · Trạng thái: đang đo · Chỉ số: TSR và Entity Accuracy trên các kịch bản hẹn gọi lại
+
+- **Vấn đề:** Model phải tự đoán thứ của một ngày, và tự đổi nhiều cách nói ra ngày. Đổi sai thì guard của `schedule_callback` kiểm tra giờ làm việc (LN-01) trên ngày sai, ví dụ "Chủ nhật này" bị viết thành thứ Bảy nên 19:00 lọt qua.
+- **Bằng chứng:** Đọc `components/intake/itn.py`:
+  - "thứ bảy này" (không có "tuần") không được nhận ra. "thứ bảy tuần này" nói vào Chủ nhật ra thứ Bảy hôm qua (`weekday - today.weekday()` âm).
+  - "cuối tuần", "đầu tuần sau", "ngày 18" không được đổi.
+  - Ngày được ghi `(17/10/2026)`, không có thứ.
+  - Chưa có trace cụ thể.
+- **Sửa:** `components/intake/itn.py`.
+  - Ngày được ghi kèm thứ: `ngày kia (thứ Bảy 17/10/2026)`.
+  - "thứ X này" và "thứ X tuần này" lấy ngày sắp tới, hoặc hôm nay nếu trùng thứ.
+  - "cuối tuần" ra thứ Bảy và Chủ nhật, "đầu tuần" ra thứ Hai và thứ Ba. Chỉ lấy những ngày chưa qua; thêm "sau" hoặc "tới" thì lấy tuần sau. "8 giờ tối cuối tuần" không còn bị gắn thành 20:00 hôm nay.
+  - "ngày 18", "ngày 18 tháng 10", "ngày 1/1/2027" được đổi ra ngày. "ngày N" không nói tháng: nếu N chưa qua thì là tháng này; nếu N đã qua hơn 7 ngày thì là tháng sau; nếu mới qua 1–7 ngày thì không ghi gì, vì có thể khách đang nói ngày đặt đơn.
+  - Không đổi "ngày 2 lần" (một ngày hai lần), "3 ngày 2 đêm", hay ngày không tồn tại.
+  - Giờ có kèm ngày vẫn ghi ISO như cũ.
+- **Đã kiểm:**
+  - `tests/agent/test_itn.py`: 40 test qua, trong đó 20 test mới cho ngày và thứ.
+  - Toàn bộ `tests/agent` (`PYTHONUTF8=1`): 1892 qua, 9 failed và 14 errors. Các lỗi này nằm ở ASR, denoise và voice transport (thiếu `soundfile` và các gói âm thanh), và xảy ra y hệt trên `itn.py` gốc.
+  - Lần chạy đầu, một test của `test_commerce_generalization` ("ngày 4 tháng 2 năm 20400") hỏng vì regex lùi về "ngày 4". Đã sửa và thêm test.
+- **Số đo:** chưa đo. Đây là thay đổi đầu vào của agent, không đổi extractor.
+- **Còn lại:**
+  - "tuần sau" đứng một mình và "thứ bảy tới" (hiểu là thứ Bảy sắp tới) chưa được kiểm trên kịch bản thật.
+  - Quy định "Chủ nhật không xử lý đổi trả" (LN-01) vẫn chưa có guard trong code.
+
+### 2026-11-29 · Web: reload gặp 429 không còn làm mất trạng thái đăng nhập của khách
+
+Loại: tính năng (web, tài khoản khách) · Trạng thái: đang đo · Chỉ số: không có chỉ số evaluation
+
+- **Vấn đề:** Khách đã đăng nhập, reload trang đúng lúc máy chủ trả 429 (quá nhiều yêu cầu). Header hiện lại "Đăng nhập", chat coi là khách lạ, trang tài khoản trống.
+- **Bằng chứng:** Người dùng báo ngày 2026-11-29 khi thử trên web. Đọc `apps/web/src/lib/account.ts`: `load()` chỉ xử lý 401/403. Lỗi khác (429, 5xx, mất mạng) bị bỏ qua, trạng thái kẹt ở `unknown`, và promise `loading` được cache nên trang không hỏi lại `/api/customer/me`. Token vẫn còn trong localStorage.
+- **Sửa:**
+  - `apps/web/src/lib/account.ts`: gặp lỗi khác 401/403 thì giữ token và gọi lại `/me` khi token vẫn như cũ và trạng thái còn `unknown`. Thời gian chờ theo `Retry-After` của máy chủ nếu có, không thì 1, 2, 4… giây. Luôn trong khoảng 1–30 giây. Thành công hoặc 401/403 thì đặt lại số lần thử.
+  - `apps/web/src/services/api.ts`: lỗi do `api()` ném ra mang thêm `retryAfterMs`, đọc từ header `Retry-After` (số giây hoặc ngày giờ HTTP).
+  - `apps/web/src/components/shop/Header.tsx`: khi trạng thái còn `unknown`, nút tài khoản hiện "Tài khoản" và trỏ tới `/tai-khoan`, không hiện "Đăng nhập". Trang tài khoản chờ kết quả và đưa khách chưa đăng nhập sang trang đăng nhập. Mỗi lần tải trang, khách đã đăng nhập cũng không còn thấy "Đăng nhập" nháy lên.
+- **Đã kiểm:** `tsc --noEmit` của `apps/web` qua. Chưa chạy e2e và chưa thử lại kịch bản 429 trên trình duyệt.
+- **Số đo:** chưa đo.
+- **Còn lại:** Gateway hoặc service trả 429 có thể không gửi `Retry-After`. Khi đó trang dùng thời gian chờ mặc định.
+
+### 2026-11-29 · Cuộc gọi: một model nhỏ sửa lời khách bị ASR nghe sai, có ngữ cảnh cuộc gọi
+
+Loại: tính năng (intake giọng nói) · Trạng thái: đang đo · Chỉ số: Entity Accuracy, TSR trên cuộc gọi thoại, độ trễ lượt
+
+- **Vấn đề:** Trong cuộc gọi, câu khách hiện ra sau xử lý vẫn sai: số bị hiểu thành số điện thoại "000", tên sản phẩm lệch. Bước sửa hiện có chỉ là luật và từ điển (lexicon). Nó không biết cuộc gọi đang nói về gì.
+- **Bằng chứng:** Người dùng báo ngày 2026-11-29 khi gọi thử. Chưa có trace cụ thể.
+- **Sửa:**
+  - `components/voice/repair.py` và prompt `config/prompts/agent/asr_repair.md`. Sau lexicon, mỗi lượt thoại gọi `agents.transcript` (`gpt-4.1-mini`, thêm vào `config/models.yaml`).
+  - Model đọc 40 sản phẩm của cửa hàng, `working_summary` của cuộc gọi và 6 lượt gần nhất. Nó chỉ được sửa chữ nghe sai, giữ nguyên ý và câu.
+  - `faithful` từ chối câu sửa khác quá xa câu nghe được: độ giống theo từ dưới 0,6, hoặc độ dài lệch nhiều.
+  - Khi model lỗi, chậm quá 4 giây, hay không có model, cuộc gọi dùng bản của luật.
+  - `api/routes/voice.py`: agent đọc bản đã sửa, trang cuộc gọi cũng hiện bản đã sửa. Sự kiện `transcript` mang thêm `rule_text`, `repair` và `repair_ms`.
+  - Tắt bằng `voice.asr_repair: false`. Lượt gõ tay khi bench, benchmark và đánh giá không đi qua bước này.
+- **Đã kiểm:**
+  - `tests/agent/test_transcript_repair.py`: 8 test qua. Các test dùng model giả, kiểm prompt có đủ sản phẩm, tóm tắt và lượt gần, kiểm từ chối câu lạc ý, và kiểm lỗi, chậm hay không có model đều giữ lời khách.
+  - Chưa gọi thử với model thật.
+- **Số đo:** chưa đo. Mỗi lượt thoại chờ thêm khoảng 0,5–1,5 giây (ước tính, chưa đo) và tốn thêm một lần gọi model.
+- **Còn lại:**
+  - Đo `repair_ms` và tỷ lệ `repaired` / `rejected` trên cuộc gọi thật.
+  - Đo lại Entity Accuracy trên các kịch bản có audio.
+  - Thay đổi chạm prompt nhưng chưa có file đề xuất theo `docs/plan/README.md`: người dùng yêu cầu trực tiếp ngày 2026-11-29 và chọn chạy trên mọi lượt.
+
+### 2026-11-29 · Cuộc gọi không còn hiện "Âm thanh đầu sau … s" dưới câu trả lời
+
+Loại: tính năng (giao diện cuộc gọi) · Trạng thái: xong · Chỉ số: không áp dụng
+
+- **Vấn đề:** Dưới mỗi câu trả lời của trợ lý trong cuộc gọi có dòng "Âm thanh đầu sau X s". Người dùng muốn bỏ dòng này.
+- **Sửa:** `apps/web/src/features/voice/voice-call.tsx` bỏ dòng này và trường `ttfaMs`.
+  - Sự kiện `metrics` vẫn tới và vẫn ghi vào trace, nhưng không hiện cho khách.
+  - Hai ghi chú "Bạn đã ngắt lời…" và "Không đọc: bạn đã hỏi điều khác." vẫn giữ.
+- **Đã kiểm:** `npm run typecheck` qua.
+- **Số đo:** không áp dụng.
+- **Còn lại:** Không có.
+
+### 2026-11-29 · Đơn trợ lý đặt và tin nhắn chat lưu theo đồng hồ của lượt chat
+
+Loại: sửa lỗi (đơn hàng, dữ liệu) · Trạng thái: xong · Chỉ số: không áp dụng
+
+- **Vấn đề:** Trợ lý làm việc theo đồng hồ của cuộc chat: thời điểm gửi người dùng chọn, hoặc 10:00 ngày làm việc. Nhưng đơn hàng và tin nhắn lại lưu vào database theo giờ máy chủ, nên thời gian đơn không khớp lúc khách chốt trong chat.
+- **Sửa:**
+  - `harness.turn_clock(row, sent_at)`: một chỗ tính thời điểm của lượt.
+  - `mcp/tools.py` điền tham số hệ thống mới `placed_at` cho `order_create`. Tham số được điền sau khóa idempotency và biên nhận đồng ý mua, nên model không thấy nó.
+  - `purchase.order_key` bỏ `placed_at` ra khỏi hash. Nhờ vậy cùng một đơn chốt ở lượt sau vẫn cùng khóa, không bị mua hai lần.
+  - `crm.order_create` chỉ chuyển `placed_at` cho `shop_orders.mirror_create`, không gửi cho mock của BTC.
+  - `place_order(placed_at=…)` đặt `created_at` và `confirmed_at` của đơn.
+  - `platform.append_messages(at=…)`: tin của khách và của trợ lý (chat, Zalo, cuộc gọi) lưu cùng thời điểm đó. Thứ tự tin vẫn theo `sequence`.
+- **Đã kiểm:**
+  - Test mới `test_an_agent_order_is_kept_at_the_moment_of_the_turn_that_placed_it`: đơn mang giờ của lượt; giá trị không hợp lệ thì về giờ máy chủ.
+  - Test mới `test_the_order_carries_the_turns_clock_without_changing_its_key_or_showing_it_to_the_model`.
+  - Các bộ đơn hàng (`test_shop_orders`, `test_ec03_confirmation_isolation`, `test_catalog_preconditions`, `test_payment_qr`, `test_basket_orders`): 118 qua.
+- **Số đo:** không áp dụng.
+- **Còn lại:**
+  - Người dùng chọn luôn dùng đồng hồ của trợ lý. Vì vậy, khi không chọn thời điểm gửi, đơn và tin mang ngày làm việc (mặc định 2026-10-15 10:00), và danh sách đơn sắp theo `created_at` sẽ xếp chúng dưới các đơn đặt trên web hôm nay.
+  - Tin nhân viên gửi từ console vẫn mang giờ thật.
+
+### 2026-11-29 · Frontend: trang quản trị không còn sập cả trang khi một khung nhận dữ liệu lạ; nút chính đủ tương phản
+
+Loại: sửa lỗi (web) · Trạng thái: xong · Chỉ số: e2e
+
+- **Vấn đề:**
+  - `/admin/kien-thuc` và `/admin/cai-tien` hiện "This page couldn't load" khi một khung (thẻ thị trường, gợi ý cho câu hỏi thiếu, FAQ, vòng cải tiến, pipeline) nhận phản hồi không đúng dạng. Một khung lỗi làm sập cả khu quản trị.
+  - Nút chính ở theme sáng (chữ trắng trên `#059669`) chỉ đạt tương phản 3,77:1, dưới mức 4,5:1 của WCAG AA.
+- **Bằng chứng:** Chạy toàn bộ e2e trên stack offline: 20 test đỏ ngoài 3 spec của CI. Lỗi trên trình duyệt là `n?.entries.map is not a function`, `Cannot read properties of undefined (reading 'length' / 'find')`.
+- **Sửa:**
+  - `market-cards`, `knowledge-gaps`, `faq-admin`, `improvement-admin`: dùng danh sách rỗng khi phản hồi thiếu trường.
+  - `improvement-pipeline`: báo "Không tải được pipeline" thay vì sập.
+  - `theme.css` (theme sáng): `--brand` đổi thành `#047857` (5,5:1), `--brand-strong` đổi thành `#065f46`.
+  - Các spec cũ cập nhật theo giao diện hiện tại:
+    - fixture `/api/agent/handoffs/stream`;
+    - nút "Phiên mới" trong thứ tự Tab;
+    - logo ở cả header và footer;
+    - URL `/admin/kien-thuc`, `/ban-hang/tong-quan`;
+    - thẻ bàn giao và "Đã biết về khách" ở cột bên;
+    - brief viết bằng câu thường.
+- **Đã kiểm:** Toàn bộ e2e trên stack offline: 77 qua, 1 bỏ qua (cần agent thật). Typecheck và `test:unit` (18 test) qua.
+- **Số đo:** không áp dụng.
+- **Còn lại:** Màu xanh của theme sáng đậm hơn một bậc, nên cần người duyệt giao diện xem lại.
+
+### 2026-11-29 · Tạm dừng EKS không còn để lại 2 node Karpenter chạy
+
+Loại: hạ tầng (EKS) · Trạng thái: xong · Chỉ số: chi phí AWS
+
+- **Vấn đề:** Sau `eks_idle.sh pause`, cluster vẫn còn 2 máy EC2 chạy và tính tiền.
+- **Bằng chứng:**
+  - Ngày 2026-11-29, sau khi pause, node group `system` đã về 0, nhưng còn 2 máy `c7i-flex.large` của pool `general`. Hai máy này được tạo đúng lúc node hệ thống bị drain.
+  - Trên 2 máy đó chỉ có add-on: CoreDNS, KEDA, external-secrets, Load Balancer Controller, EFS CSI. Pod Karpenter nằm `Pending`, vì nó chỉ chạy được trên node `system`.
+  - Karpenter còn chạy lúc drain, nên đã mua node mới cho các add-on bị đẩy ra. Sau đó Karpenter không còn chạy nữa, nên cũng không trả 2 node này lại.
+- **Sửa:**
+  - `scripts/deployment/eks_idle.sh`: bước 4 của `pause` đưa deployment `karpenter` về 0 trước khi đưa node group về 0.
+  - `resume` đưa Karpenter lại 2 replica khi 2 node hệ thống đã `Ready`.
+  - Hai máy còn sót đã terminate bằng tay.
+- **Đã kiểm:** `aws ec2 describe-instances` không còn máy nào `running`. Chưa chạy lại `pause` và `resume` với script mới.
+- **Số đo:** không áp dụng (không chạm agent). Mỗi tháng bớt được tiền 2 máy `c7i-flex.large` chạy liên tục.
+- **Còn lại:** Lần `resume` tới cần kiểm Karpenter có lên lại 2 pod không. Nếu Terraform quản số replica của Helm release thì `terraform apply` sẽ ghi đè; script đã cảnh báo không apply khi đang tạm dừng.
+
+### 2026-11-29 · CI "Offline checks" đỏ vì spec console còn tìm "Đã biết về khách" ở cột giữa
+
+Loại: kiểm thử (web e2e) · Trạng thái: xong · Chỉ số: CI
+
+- **Vấn đề:** Job `frontend`, bước "Production browser smoke with offline fixtures", đỏ từ commit c95db92d trên `feat/eks-weekly-improvement`.
+- **Bằng chứng:**
+  - Chạy lại bước này ở máy, `CI=1`: 13 test qua, 1 test đỏ.
+  - Test đỏ là `call-console.spec.ts` › "one customer's sessions on every channel are one row…": không tìm thấy `.call-transcript-pane .call-known`.
+  - Ảnh chụp lúc lỗi cho thấy thẻ đúng như thiết kế mới: c95db92d chủ ý chuyển "Đã biết về khách" sang cột thông tin bên phải (`.call-evidence`).
+- **Sửa:** `apps/web/e2e/call-console.spec.ts`: locator đổi thành `.call-evidence .call-known`, kèm sửa chú thích. Giao diện giữ nguyên.
+- **Đã kiểm:** Cả 3 spec của bước smoke (session, offline-checkout, call-console) ở `CI=1`: 14/14 qua. Typecheck và `test:unit` (18 test) qua.
+- **Số đo:** không áp dụng.
+- **Còn lại:** CI chỉ xanh sau khi push.
+
 ### 2026-11-28 · Địa điểm giao hàng theo VC-01, có lý do; từ chối địa chỉ ngoài Việt Nam; lịch Google Calendar
 
 Loại: tính năng và sửa lỗi (giao hàng, lịch gọi lại) · Trạng thái: đang đo · Chỉ số: TSR, HR (sai thời gian giao)

@@ -177,6 +177,12 @@ class Outcome:
     state: dict[str, Any] | None = None
 
 
+def turn_clock(row: dict[str, Any], sent_at: datetime | None = None) -> datetime:
+    """The moment a turn happens for the agent: the one a tester chose (``options.sent_at``), else 10:00 on the
+    call's business day. The chat's messages and the order a turn places carry this same moment."""
+    return sent_at or clock.at(row.get("business_day") or options.business_day())
+
+
 async def run_turn(row: dict[str, Any], **kwargs: Any) -> Outcome:
     """Take one turn (:func:`_run_turn`), counted as this pod's load while it runs (``runtime/load.py``)."""
     with load.turn():
@@ -215,7 +221,7 @@ async def _run_turn(
     async def say(kind: str, text: str) -> None:
         if emit is not None:
             await emit(kind, pii.for_customer(text, vault))
-    now = sent_at or clock.at(row.get("business_day") or options.business_day())
+    now = turn_clock(row, sent_at)
     turn_no = await _customer_turns(call_id) + (0 if content is None else 1)
     context = HotContext(
         text=content,

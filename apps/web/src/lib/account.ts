@@ -42,6 +42,22 @@ const listeners = new Set<() => void>();
 let loading: Promise<void> | null = null;
 let authGeneration = 0;
 
+let retries = 0;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Ask `/me` again while the same token is saved: after the server's `Retry-After` when it sent one
+ *  (a 429 usually does), otherwise after 1 s, 2 s, 4 s ... ; never sooner than 1 s nor later than 30 s. */
+function retryLoad(token: string, retryAfterMs?: number) {
+  if (retryTimer) return;
+  const backoff = 1000 * 2 ** retries++;
+  const delay = Math.min(30_000, Math.max(1000, retryAfterMs ?? backoff));
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (customerToken() === token && state.status === "unknown")
+      void account.load(true);
+  }, delay);
+}
+
 function set(next: State) {
   state = next;
   listeners.forEach((listener) => listener());
@@ -70,12 +86,19 @@ export const account = {
     loading = api<Account>("/api/customer/me", token)
       .then(async (me) => {
         if (customerToken() !== token) return;
+        retries = 0;
         set({ status: "signed-in", account: me });
         await cart.attach(token);
       })
       .catch((error) => {
-        if (customerToken() !== token || ![401, 403].includes(error?.status))
+        if (customerToken() !== token) return;
+        if (![401, 403].includes(error?.status)) {
+          // Rate limited (429), a server error or no network: the token is still
+          // good, so keep it and ask again shortly instead of staying "unknown".
+          retryLoad(token, error?.retryAfterMs);
           return;
+        }
+        retries = 0;
         // Expired or revoked: the shopper is a guest again.
         setCustomerToken(null);
         forgetConversation();

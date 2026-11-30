@@ -28,6 +28,7 @@ from ...components.context import compact, focus
 from ...components.context.budget import tokens as count_tokens
 from ...components.guardrails import actions, fallback, purchase
 from ...components.guardrails.hard import (MAX_SENTENCES, ORDER_CODE, ORDER_SUMMARY, GuardInput, check, clean, moved_callback,
+                                           order_followup,
                                            open_amounts)
 from ...config.config_manager import review_head_start
 from .review import Reviews
@@ -418,6 +419,12 @@ async def _look_up(keys: list[resolver.Key], context: HotContext) -> tuple[list[
     return list(matches.values()), crm, key_matches
 
 
+def remembered_honorific(facts: Sequence[Mapping[str, Any]]) -> str | None:
+    """The form of address the ledger holds (slot ``honorific``, written by after_call from the customer's words)."""
+    held = [f for f in facts if f.get("slot") == "honorific" and f.get("status", "active") == "active" and f.get("value")]
+    return str(held[-1]["value"]) if held else None
+
+
 async def _brief(state: dict[str, Any], context: HotContext, started: float) -> dict[str, Any]:
     """Retrieve (the memory switch), refresh, render: the brief and its latency."""
     harness = context.harness
@@ -436,6 +443,8 @@ async def _brief(state: dict[str, Any], context: HotContext, started: float) -> 
         return {"tier": "UNKNOWN", "customer_id": None, "customer_name": None, "known_orders": [],
                 "brief": {}, "brief_lines": [], "freshness": [], "crm": {}, "call_brief_latency_ms": None}
     phone = context.vault.get(state.get("phone_token") or "")
+    # The profile's form of address first (the CRM's); else how the customer called themselves on an earlier call.
+    honorific = state.get("honorific") or remembered_honorific(found["facts"])
     products, orders, warnings = [], [], []
     if memory_on:
         products = recall.advised(found["facts"], found["orders"])
@@ -445,7 +454,7 @@ async def _brief(state: dict[str, Any], context: HotContext, started: float) -> 
         )
     latency_ms = int((time.perf_counter() - started) * 1000)
     brief, lines = briefs.render(
-        customer={"customer_id": customer_id, "name": state.get("customer_name"), "honorific": state.get("honorific"),
+        customer={"customer_id": customer_id, "name": state.get("customer_name"), "honorific": honorific,
                   "phone_last4": state.get("phone_last4")},
         facts=found["facts"], episodes=found["episodes"], orders=orders, products=products,
         warnings=warnings, now=state["now"], latency_ms=latency_ms, channel=state.get("channel"),
@@ -454,6 +463,7 @@ async def _brief(state: dict[str, Any], context: HotContext, started: float) -> 
     brief["sessions_without_close"] = next(
         (i for i, e in enumerate(found["episodes"]) if e.get("outcome") == "chot_don"), len(found["episodes"]))
     return {
+        **({"honorific": honorific} if honorific and not state.get("honorific") else {}),
         "brief": pii.tokenise_data(brief, context.vault),
         "brief_lines": pii.tokenise_data([line.as_dict() for line in lines], context.vault),
         "freshness": pii.tokenise_data(warnings, context.vault),
@@ -1385,6 +1395,12 @@ async def respond(state: HotState, runtime: Runtime[HotContext]) -> dict[str, An
     timing: dict[str, Any] = {"first_token_ms": None, "filler_ms": None, **(state.get("latency") or {})}
     streamed = bool(draft.get("streamed"))
     update: dict[str, Any] = {}
+    followup = order_followup(text, state.get("tool_results") or [])
+    if followup:
+        # The order this turn placed, as the customer must hear it: code, payment, the staff's call (QT-COD).
+        text = f"{text} {followup}".strip()
+        if streamed:
+            await _say(context, followup, timing)
     handoff = next(
         (r for r in state.get("tool_results") or [] if r.get("name") == "handoff.transfer" and (r.get("result") or {}).get("ok")),
         None,

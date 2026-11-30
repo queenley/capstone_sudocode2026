@@ -79,6 +79,7 @@ async def order_create(
     call_id: str | None = None,
     turn_id: str | None = None,
     purchase_authorization: str | None = None,
+    placed_at: str | None = None,
 ) -> dict[str, Any]:
     """Place one order once the customer has asked to buy it.
 
@@ -113,8 +114,10 @@ async def order_create(
         call_id: Set by the system; leave it out.
         turn_id: Set by the system; leave it out.
         purchase_authorization: Signed consent supplied by the system; leave it out.
+        placed_at: The moment of the turn that places the order. Set by the system; leave it out.
     """
     m = btc.mock()
+    consented = address  # what the customer agreed to, and the consent was signed on
     if address:
         from ...components import location
 
@@ -128,6 +131,7 @@ async def order_create(
     result = await btc.call(
         "order.create", m.order_create, idempotency_key=idempotency_key,
         call_id=call_id, turn_id=turn_id, purchase_authorization=purchase_authorization, order_group=order_group,
+        consented_address=consented if consented != address else None,
         customer_phone=customer_phone, sku=None if lines else sku, qty=None if lines else qty,
         price_vnd=None if lines else price_vnd, lines=_lines(lines),
         promo_code=promo_code, payment=payment, address=address, on=on or btc.reference_date(),
@@ -139,7 +143,8 @@ async def order_create(
     if shop_orders.enabled():
         await asyncio.to_thread(shop_orders.mirror_create, result, {
             "customer_phone": customer_phone, "sku": sku, "qty": qty, "price_vnd": price_vnd, "lines": lines,
-            "payment": payment, "address": address})
+            # The website keeps the order at the conversation's clock, the moment the customer confirmed it.
+            "payment": payment, "address": address, "placed_at": placed_at})
         if payment != "COD" and isinstance(result, dict) and result.get("order_id"):
             # Paid by transfer: the QR comes with the order, so the chat shows it in the reply that places it.
             qr = await asyncio.to_thread(shop_orders.payment_qr, str(result["order_id"]),

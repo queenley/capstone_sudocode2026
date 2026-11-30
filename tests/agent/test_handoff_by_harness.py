@@ -97,8 +97,8 @@ async def test_a_call_already_handed_over_is_not_handed_over_twice():
 def respond_state(**extra):
     transfer = {"name": "handoff.transfer", "args": {"brief": {"escalation_reason": "loi_he_thong"}},
                 "result": {"ok": True, "data": {"ticket_id": "HT0001"}}}
-    return state(draft={"text": fallback.LINES["bridging"]}, tool_results=[transfer], mode="speak",
-                 tool_failures=2, safe_lines=1, **extra)
+    extra.setdefault("draft", {"text": fallback.LINES["bridging"]})
+    return state(tool_results=[transfer], mode="speak", tool_failures=2, safe_lines=1, **extra)
 
 
 @pytest.mark.asyncio
@@ -129,6 +129,31 @@ def test_the_advisor_is_told_what_the_search_found_not_ordered_to_transfer():
     assert nodes._knowledge_note({}) is None
 
 
-def test_one_bridging_line_whatever_the_model_called_it():
-    assert fallback.is_bridging("Dạ em chuyển máy cho nhân viên phụ trách hỗ trợ anh chị ngay ạ.")
-    assert not fallback.is_bridging("Dạ máy này chuyển chế độ ngủ được ạ.")
+@pytest.mark.parametrize("said", [
+    "Dạ em chuyển máy cho nhân viên phụ trách hỗ trợ anh chị ngay ạ.",
+    # Rule 4's own words: the bridging line used to be added after it, so the customer heard two.
+    "Dạ hiện em chưa có thông tin về phần này, em chuyển nhân viên phụ trách trả lời chị ạ.",
+    "Dạ em chuyển chị sang tư vấn viên ngay ạ.",
+    "Dạ em đã gửi yêu cầu sang bộ phận chăm sóc khách hàng rồi ạ.",
+    "Dạ em kết nối anh với đồng nghiệp ngay ạ.",
+])
+def test_one_bridging_line_whatever_the_model_called_it(said):
+    assert fallback.is_bridging(said)
+
+
+@pytest.mark.parametrize("said", [
+    "Dạ máy này chuyển chế độ ngủ được ạ.",
+    "Dạ chị chuyển khoản xong thì nhân viên bên em xác nhận ạ.",
+    "Dạ đơn COD trên 2 triệu nhân viên sẽ gọi xác nhận trước khi giao ạ.",
+    "Dạ em chuyển máy lọc nước sang địa chỉ mới cho chị rồi ạ.",
+])
+def test_paying_shipping_and_the_staff_call_are_not_a_handoff(said):
+    assert not fallback.is_bridging(said)
+
+
+@pytest.mark.asyncio
+async def test_the_bridging_line_is_not_added_after_the_model_said_it(monkeypatch):
+    monkeypatch.delenv("HANDOFF_AUTO_ACCEPT", raising=False)
+    said = "Dạ hiện em chưa có thông tin về phần này, em chuyển nhân viên phụ trách trả lời anh ạ."
+    update = await nodes.respond(respond_state(draft={"text": said}), SimpleNamespace(context=HotContext()))
+    assert update["reply"]["text"] == said

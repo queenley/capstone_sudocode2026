@@ -108,7 +108,9 @@ def fingerprint(args: Mapping[str, Any]) -> str:
 
 
 def order_key(call_id: str, args: Mapping[str, Any]) -> str:
-    business = {k: v for k, v in args.items() if k not in {"call_id", "turn_id", "purchase_authorization", "idempotency_key"}}
+    # placed_at is the turn's clock: the same order confirmed on a later turn is still the same order.
+    business = {k: v for k, v in args.items()
+                if k not in {"call_id", "turn_id", "purchase_authorization", "idempotency_key", "placed_at"}}
     # Preserve keys issued before consent receipts were added, including omitted optional fields.
     encoded = json.dumps(business, ensure_ascii=False, sort_keys=True, default=str)
     return f"{call_id}:order_create:{hashlib.sha256(encoded.encode()).hexdigest()[:16]}"
