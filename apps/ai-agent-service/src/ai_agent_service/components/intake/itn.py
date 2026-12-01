@@ -437,9 +437,35 @@ def _dates(text: str, now: datetime) -> str:
     return WEEK_PART.sub(span, text)
 
 
+_DIGIT_AFTER = "|".join(sorted(set(DIGITS) - {"không", "linh", "lẻ", "mốt", "lăm", "nhăm", "tư"}, key=len, reverse=True))
+#: "1 mét 6", "1 mét 72", "1 mét sáu": a height, written 1m6 / 1m72 (the size charts' way); "1 mét rưỡi" is 1m5.
+_HEIGHT = re.compile(rf"(?<![\w.,])([12])\s+mét\s+(\d{{1,2}}|{_DIGIT_AFTER}|rưỡi)(?![\w.,]\w|\d)", re.IGNORECASE)
+#: "60 ký", "55 cân", "70 kí lô", "3 kilô": a weight, written 60kg.
+_WEIGHT = re.compile(r"(?<![\w.,])(\d{1,3})\s+(?:ký|kí|ki|cân|kg|kilo|kilô|ký lô|kí lô|ki lô)(?![a-zà-ỹ0-9])",
+                     re.IGNORECASE)
+
+
+def _measures(text: str) -> str:
+    """A spoken height and weight, written as a size chart writes them: "1 mét 6" is 1m6, "60 ký" is 60kg.
+
+    A length is written so only beside "cao" or a weight, the context :func:`_height` keeps out of money: "dây 1 mét 5"
+    stays as said, never a "1m5" that reads as 1.500.000đ."""
+    text = _WEIGHT.sub(lambda m: f"{m[1]}kg", text)
+
+    def height(match: re.Match[str]) -> str:
+        tail = match[2].lower()
+        tail = "5" if tail == "rưỡi" else str(DIGITS[tail]) if tail in DIGITS else tail
+        written = f"{match[1]}m{tail}"
+        glued = _M_MILLION.fullmatch(written)
+        context = text[:match.start()] + written + text[match.end():]
+        moved = glued and _M_MILLION.match(context, match.start())
+        return written if moved and _height(context, moved) else match.group()
+    return _HEIGHT.sub(height, text)
+
+
 def normalise(text: str, now: datetime) -> str:
     """Money, phone numbers, order codes, dates and times in *text*, spoken form to written."""
-    written = _spoken_numbers(text)
+    written = _measures(_spoken_numbers(text))
     written, _ = _moments(written, now)
     return _dates(written, now)
 
@@ -460,6 +486,15 @@ _GROUPED = re.compile(r"(?<![\w.,])(\d{1,3}(?:[.,]\d{3})+)(?:\s*(đồng|dong|đ
 _PLAIN = re.compile(r"(?<![\w.,])(\d{4,9})\s*(đồng|dong|đ|vnđ|vnd)(?![a-zà-ỹ])", re.IGNORECASE)
 #: "1m2", "2m5": millions typed with m between the digits. "5m" alone stays a length.
 _M_MILLION = re.compile(r"(?<![\w.,])(\d{1,3})m(\d{1,3})(?![\w.,]\w|\d)", re.IGNORECASE)
+#: What says a "1m6" is a body's height, not 1.600.000đ: "cao 1m6", "1m6 nặng 60kg", "1m6 60 ký".
+_HEIGHT_BEFORE = re.compile(r"\b(?:cao|chiều cao)\b[^.!?\d]{0,12}$", re.IGNORECASE)
+_HEIGHT_AFTER = re.compile(r"^[^.!?]{0,20}?(?:\bnặng\b|\bcân nặng\b|\d+\s*(?:kg|ký|kí|cân|kilo)(?![a-zà-ỹ]))",
+                           re.IGNORECASE)
+
+
+def _height(text: str, match: re.Match[str]) -> bool:
+    return (match.group(1) in ("1", "2") and len(match.group(2)) <= 2
+            and bool(_HEIGHT_BEFORE.search(text[:match.start()]) or _HEIGHT_AFTER.search(text[match.end():])))
 
 
 def _decimal(raw: str) -> float:
@@ -486,7 +521,7 @@ def money_spans(text: str) -> list[Span]:
             value += 500_000
         found.append(Span(match.start(), match.end(), match.group(0), int(round(value))))
     for match in _M_MILLION.finditer(text):
-        if free(match.start(), match.end()):
+        if free(match.start(), match.end()) and not _height(text, match):
             tail = match.group(2)
             found.append(Span(match.start(), match.end(), match.group(0),
                               int(match.group(1)) * 1_000_000 + int(tail) * 10 ** (6 - len(tail))))

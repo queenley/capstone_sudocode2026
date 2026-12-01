@@ -21,6 +21,31 @@ def test_money(said, written):
 
 
 @pytest.mark.parametrize("said, written", [
+    # 2026-12-01: a height and a weight said for a size, written as a size chart writes them.
+    ("chiều cao một mét sáu về cân nặng sáu mươi ký vòng ngực thì free size",
+     "chiều cao 1m6 về cân nặng 60kg vòng ngực thì free size"),
+    ("em cao một mét bảy hai nặng năm mươi lăm cân", "em cao 1m72 nặng 55kg"),
+    ("chị cao một mét rưỡi", "chị cao 1m5"),
+    ("mua hai ký táo", "mua 2kg táo"),
+    # A length beside no height nor weight stays as said: "1m5" would read as 1.500.000đ.
+    ("dây một mét năm", "dây 1 mét năm"),
+])
+def test_height_and_weight(said, written):
+    assert itn.normalise(said, NOW) == written
+
+
+@pytest.mark.parametrize("text, money", [
+    ("em cao 1m6 nặng 60kg", []),
+    ("chiều cao 1m72", []),
+    ("1m6 60kg mặc size gì", []),
+    ("giá 1m6 thôi", [1_600_000]),
+    ("áo này 1m2 hả em", [1_200_000]),
+])
+def test_a_height_is_not_money(text, money):
+    assert itn.amounts(text) == money
+
+
+@pytest.mark.parametrize("said, written", [
     ("số không chín tám bốn một hai ba bốn năm sáu", "số 0984123456"),
     ("số của anh là không chín một bảy hai hai ba bốn năm sáu", "số của anh là 0917223456"),
     ("hai không hai sáu", "2026"),

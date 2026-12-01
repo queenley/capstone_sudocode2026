@@ -12,9 +12,11 @@ import hmac
 import json
 import re
 import time
+from functools import lru_cache
 from typing import Any, Mapping
 from uuid import uuid4
 
+from ...config.config_manager import btc_data_dir
 from ...config.database import derived_key
 from ..intake.itn import format_vnd
 from ..intake.text import plain
@@ -146,11 +148,46 @@ def _day(value: str) -> str:
     return f"{day}/{month}/{year}"
 
 
+#: What a model writes for an address the customer has not given: "chưa có", "không rõ", "unknown", "-".
+UNSAID_ADDRESS = re.compile(r"^\s*(?:chua|khong|unknown|none|null|n/?a|tbd)\b|^\s*[-?.]*\s*$")
+
+
+def has_address(value: Any) -> bool:
+    """Whether *value* is an address the customer said, not an empty one or a placeholder for none."""
+    return isinstance(value, str) and not UNSAID_ADDRESS.search(plain(value))
+
+
 def addressed(context: Any) -> str:
     """How the read-back addresses the customer: as they called themselves or as their profile says, else "Mình",
     which fits anyone; never "Anh/chị" to a customer who already said which (rubric J06)."""
     known = getattr(context, "self_called", None) or (getattr(context, "address_as", None) or "").split(" ")[0]
     return known.capitalize() if known else "Mình"
+
+
+def _item(line: Mapping[str, Any], name: str | None) -> str:
+    """One line of the order as it is said: "1 Áo phao Warmly, giá 1.490.000đ", "2 Quạt DC, mỗi cái 890.000đ"."""
+    price = format_vnd(line["price_vnd"])
+    if not name:
+        return f"{line['qty']} sản phẩm đã chọn, {'giá' if line['qty'] == 1 else 'mỗi cái'} {price}"
+    return f"{line['qty']} {name}, {'giá' if line['qty'] == 1 else 'mỗi cái'} {price}"
+
+
+@lru_cache(maxsize=1)
+def _promo_names() -> dict[str, str]:
+    try:
+        data = json.loads((btc_data_dir() / "catalog" / "promotions.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    rows = data if isinstance(data, list) else data.get("promotions") or []
+    return {str(p.get("promo_code")): str(p.get("name") or "") for p in rows if p.get("promo_code")}
+
+
+def _promo_said(code: str | None) -> str:
+    """The promotion as a customer hears it, by its name: ", đã áp dụng ưu đãi miễn phí thu hộ COD toàn bộ đơn"."""
+    if not code:
+        return ""
+    name = _promo_names().get(code)
+    return f", đã áp dụng ưu đãi {name[0].lower() + name[1:]}" if name else f", đã áp dụng mã {code}"
 
 
 def draft(args: Mapping[str, Any], context: Any, delivery: str | None = None, *,
@@ -159,18 +196,21 @@ def draft(args: Mapping[str, Any], context: Any, delivery: str | None = None, *,
     the day :func:`estimated_delivery` found."""
     order = payload(args)
     known = {**{p.get("sku"): p.get("name") for p in context.seen_products if p.get("name")}, **(names or {})}
-    address = context.vault.put("ADDR", order["address"]) if order["address"] else "chưa cung cấp địa chỉ"
-    promo = f", mã khuyến mãi: {order['promo_code']}" if order["promo_code"] else ""
-    payment = {"COD": "trả tiền khi nhận hàng", "bank": "chuyển khoản"}.get(order["payment"], order["payment"])
-    arrives = f", giao dự kiến ngày {_day(delivery)}" if delivery else ""
+    # The guard places no order without an address (actions.NO_ADDRESS); "chưa có địa chỉ" only if one ever gets here.
+    address = context.vault.put("ADDR", order["address"]) if order["address"] else None
+    payment = {"COD": "thanh toán khi nhận hàng", "bank": "chuyển khoản"}.get(order["payment"], f"thanh toán {order['payment']}")
     lines = lines_of(order)
     total = sum(line["price_vnd"] * line["qty"] for line in lines)
-    items = "; ".join(f"{line['qty']} sản phẩm {known.get(line['sku']) or 'đã chọn'}, đơn giá {format_vnd(line['price_vnd'])}"
-                      for line in lines)
-    question = (f"{addressed(context)} xác nhận đặt {items}, tổng {format_vnd(total)}, thanh toán {payment}{promo}, "
-                f"địa chỉ giao hàng: {address}{arrives}, đồng ý không ạ?")
-    read_back = (f"Dạ em đọc lại đơn: {items}, tổng {format_vnd(total)}, thanh toán {payment}{promo}, "
-                 f"địa chỉ giao hàng: {address}{arrives}.")
+    items = ", ".join(_item(line, known.get(line["sku"])) for line in lines)
+    # One unit of one product: its price is the total, said once (2026-12-01: "đơn giá X, tổng X" read as a form).
+    whole = "" if len(lines) == 1 and lines[0]["qty"] == 1 else f", tổng {format_vnd(total)}"
+    deal = _promo_said(order["promo_code"])
+    where = f"giao về {address}" if address else "chưa có địa chỉ giao"
+    arrives = f", dự kiến nhận ngày {_day(delivery)}" if delivery else ""
+    order_said = f"{items}{whole}, {payment}{deal}, {where}{arrives}"
+    who = addressed(context)
+    question = f"Dạ em đọc lại đơn: {order_said}. {who} đồng ý để em lên đơn không ạ?"
+    read_back = f"Dạ em đọc lại đơn: {order_said}."
     basket = [sku for sku in order.get("basket_skus") or [] if sku not in {line["sku"] for line in lines}]
     others = [known[sku] for sku in basket if known.get(sku)]
     if others:

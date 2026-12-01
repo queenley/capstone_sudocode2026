@@ -78,7 +78,7 @@ IDEMPOTENCY_ARG = "idempotency_key"
 #: An address argument that says there is none ("chưa có địa chỉ", "không rõ", "N/A"), on the plain
 #: text: a tool would take it for an address (``delivery.estimate`` dated a delivery to it). A real
 #: address never begins so.
-NO_ADDRESS = re.compile(r"^\s*(?:chua|khong|unknown|none|null|n/?a|tbd)\b|^\s*[-?.]*\s*$")
+NO_ADDRESS = purchase.UNSAID_ADDRESS
 
 
 def _tool_name(tool: Any) -> str | None:

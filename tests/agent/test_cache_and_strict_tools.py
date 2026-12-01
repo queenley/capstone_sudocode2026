@@ -272,7 +272,7 @@ async def test_an_order_the_customer_asked_for_is_read_back_and_placed_in_the_sa
         placed.append(request.tool_call["args"])
         return ToolMessage(json.dumps({"ok": True, "data": {"order_id": "OD1"}}), tool_call_id="1", name="order_create")
 
-    call = {"name": "order_create", "args": {"sku": "A", "qty": 1, "price_vnd": 100000, "payment": "COD"}, "id": "1"}
+    call = {"name": "order_create", "args": {"sku": "A", "qty": 1, "price_vnd": 100000, "payment": "COD", "address": "Quận 7, TP.HCM"}, "id": "1"}
     ctx = order_context(judge=judge, trusted_skus=frozenset({"A"}), quotes={})
     state = {"messages": [ToolMessage(json.dumps({"ok": True, "data": {"sku": "A", "final_price_vnd": 100000}}),
                                       tool_call_id="q", name="pricing_get_quote")]}

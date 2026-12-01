@@ -21,6 +21,35 @@ Loại: ... · Trạng thái: ... · Chỉ số: TSR / CCR / RQR / HR / latency 
 
 ## Các mục
 
+### 2026-12-01 · Đặt đơn: không tạo đơn khi chưa có địa chỉ; câu đọc lại đơn nói như người
+
+Loại: action guard (order_create) + câu đọc lại đơn · Trạng thái: đang đo · Chỉ số: TSR và điểm giọng điệu các kịch bản đặt đơn
+
+- **Vấn đề:**
+  - Trên web chat, agent hỏi địa chỉ nhận hàng, rồi ngay trong cùng câu trả lời đọc lại "địa chỉ giao hàng: chưa cung cấp địa chỉ" và tạo đơn OD600010. Lý do: khách đã nói "ok bạn", nhưng câu đó là đồng ý đổi màu, không phải đồng ý đặt đơn. PB-09 yêu cầu đọc lại địa chỉ trước `order.create`.
+  - Câu xác nhận đọc như một biểu mẫu: "đơn giá X, tổng X" với một món, "mã khuyến mãi: COD-0", "địa chỉ giao hàng: …".
+- **Bằng chứng:** đoạn web chat ngày 2026-12-01 người dùng gửi; log PolicyAgent ghi `Intent check purchase: 0.86`.
+- **Sửa:**
+  - `components/guardrails/actions.py`: thêm `_order_basics`; đơn thiếu địa chỉ, kể cả chữ giữ chỗ "chưa có" hay "không rõ", bị chặn với lý do `NO_ADDRESS`, ở cả đơn một món và đơn nhiều dòng.
+  - `components/guardrails/purchase.py`: thêm `UNSAID_ADDRESS` và `has_address`, dùng chung với `mcp/tools.py`.
+  - Câu đọc lại mới: "Dạ em đọc lại đơn: 1 Áo phao …, giá 1.490.000đ, thanh toán khi nhận hàng, đã áp dụng ưu đãi miễn phí thu hộ COD toàn bộ đơn, giao về Quận 7, TP.HCM, dự kiến nhận ngày 17/10/2026. Chị đồng ý để em lên đơn không ạ?". Ưu đãi đọc theo tên trong `promotions.json`; chỉ nói "tổng" khi có từ 2 món trở lên.
+- **Đã kiểm:** `tests/agent/test_order_needs_address.py` (14 test); cập nhật câu chờ của `test_ec03_confirmation_isolation.py`.
+- **Số đo:** chưa đo. Cần chạy lại các kịch bản đặt đơn, vì kịch bản nào khách không nói địa chỉ thì bây giờ agent sẽ hỏi trước.
+- **Còn lại:** Lời đồng ý cho một câu hỏi phụ (đổi màu) vẫn có thể được PolicyAgent tính là đồng ý mua; bây giờ chỉ có địa chỉ chặn lại.
+
+### 2026-12-01 · ITN: chiều cao, cân nặng viết như bảng size (1m6, 60kg)
+
+Loại: ITN · Trạng thái: đang đo · Chỉ số: tư vấn size thời trang qua giọng nói
+
+- **Vấn đề:** "chiều cao một mét sáu cân nặng sáu mươi ký" thành "1 mét 6 … 60 ký", không ra 1m6, 60kg. Trong khi đó, "cao 1m6" khách gõ vào lại bị bộ đọc tiền hiểu là 1.600.000đ.
+- **Sửa:** `components/intake/itn.py`:
+  - `_measures` đổi "N ký/cân/kí lô" thành Nkg.
+  - "1 mét 6/72/rưỡi" thành 1m6, 1m72, 1m5, nhưng chỉ khi đứng cạnh "cao" hoặc cân nặng.
+  - `_height` giữ các "1m6" đó ra khỏi `money_spans`.
+- **Đã kiểm:** `tests/agent/test_itn.py`: thêm 10 test.
+- **Số đo:** chưa đo.
+- **Còn lại:** "một mét sáu sáu mươi ký" (hai số liền nhau) chưa tách được.
+
 ### 2026-11-30 · Đặt đơn: địa chỉ được ghi đầy đủ ("Quận 7, TP. Hồ Chí Minh") không còn làm hỏng xác nhận mua
 
 Loại: action guard (đồng ý mua) · Trạng thái: đang đo · Chỉ số: TSR các kịch bản đặt đơn có địa chỉ

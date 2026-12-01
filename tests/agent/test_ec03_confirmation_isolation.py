@@ -83,7 +83,7 @@ class ChannelModel(FakeMessagesListChatModel):
         self.views.append((channel, text, tuple(str(m.content) for m in messages)))
         if text.casefold() == "vâng":
             name = "order_create" if (self.unsafe or channel == "hotline") and "order_create" not in tools else None
-            args = {"sku": SKU, "price_vnd": PRICE, "qty": 1} if name else {}
+            args = {"sku": SKU, "price_vnd": PRICE, "address": ADDRESS, "qty": 1} if name else {}
             reply = "Dạ em tiếp tục phần xem ảnh màu trắng ạ."
         else:
             name = "catalog_search" if "catalog_search" not in tools else (
@@ -91,7 +91,7 @@ class ChannelModel(FakeMessagesListChatModel):
                     "order_create" if channel == "hotline" and "order_create" not in tools else None))
             args = {"query": "máy màu trắng"} if name == "catalog_search" else {"sku": SKU}
             if name == "order_create":
-                args = {"sku": SKU, "price_vnd": PRICE, "qty": 1}
+                args = {"sku": SKU, "price_vnd": PRICE, "address": ADDRESS, "qty": 1}
             reply = BUY_QUESTION if channel == "hotline" else PHOTO_QUESTION
         message = AIMessage(content="", tool_calls=[{"id": f"{channel}-{name}", "name": name, "args": args}]) if name else AIMessage(content=reply)
         return ChatResult(generations=[ChatGeneration(message=message)])
@@ -185,7 +185,7 @@ async def test_same_customer_channels_isolate_pending_purchase_and_block_wrong_p
         assert b["pending_purchase"] is None
     a = await turn(101, "hotline", "vâng", "A-confirm-order")
     assert len(writes) == (2 if unsafe else 1)
-    assert a["created_orders"] == [{"order_id": "EC03-ORDER", "sku": SKU, "skus": [SKU], "no_address": True}]
+    assert a["created_orders"] == [{"order_id": "EC03-ORDER", "sku": SKU, "skus": [SKU], "no_address": False}]
     assert a["pending_purchase"] is None
 
 
@@ -198,7 +198,7 @@ def guarded_context(**changes):
 
 
 def authorized(context, args=None):
-    args = args or {"sku": SKU, "price_vnd": PRICE, "qty": 1, "payment": "COD"}
+    args = args or {"sku": SKU, "price_vnd": PRICE, "qty": 1, "payment": "COD", "address": ADDRESS}
     previous = replace(context, turn_id="prepare-order")
     pending = purchase.draft(order_arguments(args, previous), previous)
     return replace(context, pending_purchase=pending, last_agent_said=pending["question"], customer_said="vâng")
@@ -212,7 +212,7 @@ def receipted(context, args=None):
 
 async def attempt_order(context, args=None, handler=None):
     request = SimpleNamespace(tool_call={"id": "order", "name": "order_create", "args": args or {
-        "sku": SKU, "price_vnd": PRICE, "qty": 1, "payment": "COD"}},
+        "sku": SKU, "price_vnd": PRICE, "qty": 1, "payment": "COD", "address": ADDRESS}},
         runtime=SimpleNamespace(context=context), state={"messages": []})
     request.override = lambda **changes: SimpleNamespace(**{**vars(request), **changes})
     handler = handler or AsyncMock(return_value="executed")
@@ -231,7 +231,7 @@ async def test_order_guard_requires_purchase_confirmation_after_any_unbound_word
 @pytest.mark.parametrize("change", ["sku", "price", "qty", "old-question", "cross-channel-handoff"])
 async def test_order_guard_binds_yes_to_the_original_draft(change):
     context = authorized(guarded_context(last_agent_said=BUY_QUESTION))
-    args = {"sku": SKU, "price_vnd": PRICE, "qty": 1, "payment": "COD"}
+    args = {"sku": SKU, "price_vnd": PRICE, "qty": 1, "payment": "COD", "address": ADDRESS}
     if change == "sku":
         args.update(sku="EC03-OTHER", price_vnd=1_100_000)
     elif change == "price":
@@ -253,7 +253,7 @@ async def test_existing_guard_blocks_stale_price_untrusted_sku_and_same_call_dup
     for context, args in [
         (guarded_context(), {"sku": "UNSEEN", "price_vnd": PRICE}),
         (guarded_context(created_orders=({"order_id": "EC03-ORDER", "sku": SKU},)),
-         {"sku": SKU, "price_vnd": PRICE}),
+         {"sku": SKU, "price_vnd": PRICE, "address": ADDRESS}),
     ]:
         result, handler = await attempt_order(context, args)
         assert json.loads(result.content)["error"]["code"] == "PRECONDITION"
@@ -263,7 +263,7 @@ async def test_existing_guard_blocks_stale_price_untrusted_sku_and_same_call_dup
 @pytest.mark.asyncio
 @pytest.mark.parametrize("qty", [0, -1, True, 1.5])
 async def test_invalid_quantity_cannot_be_read_back_as_a_different_order(qty):
-    result, handler = await attempt_order(guarded_context(), {"sku": SKU, "price_vnd": PRICE, "qty": qty})
+    result, handler = await attempt_order(guarded_context(), {"sku": SKU, "price_vnd": PRICE, "address": ADDRESS, "qty": qty})
     assert json.loads(result.content)["error"]["code"] == "PRECONDITION"
     handler.assert_not_awaited()
 
@@ -279,7 +279,7 @@ async def test_another_sessions_order_history_does_not_authorize_a_new_purchase(
 @pytest.mark.parametrize("said", ["không mua đâu", "vâng nhưng đổi thành 2 cái", "cho xem ảnh", "đồng ý xem ảnh", ""])
 def test_cancellation_correction_and_unrelated_turn_invalidate_pending_consent(said):
     context = guarded_context(turn_id="prepare")
-    pending = purchase.draft(order_arguments({"sku": SKU, "price_vnd": PRICE}, context), context)
+    pending = purchase.draft(order_arguments({"sku": SKU, "price_vnd": PRICE, "address": ADDRESS}, context), context)
     assert purchase.answer(pending, call_id=context.call_id, channel=context.channel, turn_id="next",
                            said=said, last_reply=pending["question"]) is None
 
@@ -287,7 +287,7 @@ def test_cancellation_correction_and_unrelated_turn_invalidate_pending_consent(s
 @pytest.mark.parametrize("said", ["vâng", "dạ vâng ạ", "có", "ừ", "đồng ý", "xác nhận mua", "đặt cho chị đi", "chốt đơn"])
 def test_clear_affirmations_authorize_only_after_the_bound_order_question(said):
     context = guarded_context(turn_id="prepare")
-    pending = purchase.draft(order_arguments({"sku": SKU, "price_vnd": PRICE}, context), context)
+    pending = purchase.draft(order_arguments({"sku": SKU, "price_vnd": PRICE, "address": ADDRESS}, context), context)
     result = purchase.answer(pending, call_id=context.call_id, channel=context.channel, turn_id="next",
                              said=said, last_reply=pending["question"])
     assert result["status"] == "authorized" and result["confirmed_turn_id"] == "next"
@@ -298,7 +298,7 @@ def test_clear_affirmations_authorize_only_after_the_bound_order_question(said):
 @pytest.mark.parametrize("change", ["call", "channel", "same-turn", "intervening-question", "interrupted", "expired", "consumed"])
 def test_yes_cannot_authorize_another_question_or_inactive_draft(change, monkeypatch):
     context = guarded_context(turn_id="prepare")
-    pending = purchase.draft(order_arguments({"sku": SKU, "price_vnd": PRICE}, context), context)
+    pending = purchase.draft(order_arguments({"sku": SKU, "price_vnd": PRICE, "address": ADDRESS}, context), context)
     args = dict(call_id=context.call_id, channel=context.channel, turn_id="next", said="vâng", last_reply=pending["question"])
     if change == "call": args["call_id"] = "another-call"
     elif change == "channel": args["channel"] = "hotline"
@@ -315,7 +315,7 @@ def test_yes_cannot_authorize_another_question_or_inactive_draft(change, monkeyp
                                         ("promo_code", "NEW-PROMO"), ("sku", "EC03-OTHER"), ("price_vnd", PRICE + 1)])
 async def test_every_order_field_requires_new_confirmation(field, value):
     context = authorized(guarded_context())
-    args = {"sku": SKU, "price_vnd": PRICE, "qty": 1, "payment": "COD", field: value}
+    args = {"sku": SKU, "price_vnd": PRICE, "qty": 1, "payment": "COD", "address": ADDRESS, field: value}
     if field == "sku": args["price_vnd"] = 1_100_000
     if field == "price_vnd": context = replace(context, quotes={SKU: value})
     result, handler = await attempt_order(context, args)
@@ -341,7 +341,7 @@ async def test_exact_payload_and_question_authorize_only_this_customer_and_turn(
 
 def test_mcp_receipt_cannot_be_forged_rebound_or_reused_for_a_changed_payload():
     context = receipted(guarded_context())
-    args = order_arguments({"sku": SKU, "price_vnd": PRICE}, context)
+    args = order_arguments({"sku": SKU, "price_vnd": PRICE, "address": ADDRESS}, context)
     token = purchase.receipt(context.pending_purchase, args, context)
     assert purchase.verify(token, args, context.call_id, context.turn_id)["draft_id"] == context.pending_purchase["draft_id"]
     for receipt, payload, call, turn in [(None, args, context.call_id, context.turn_id),
@@ -356,7 +356,7 @@ def test_tool_middleware_overwrites_model_consent_and_scope_and_hides_receipt_fr
     from ai_agent_service.mcp.tools import with_args
     context = receipted(guarded_context())
     request = SimpleNamespace(tool_call={"id": "tool", "name": "order_create", "args": {
-        "sku": SKU, "price_vnd": PRICE, "call_id": "stolen-call", "turn_id": "stolen-turn",
+        "sku": SKU, "price_vnd": PRICE, "address": ADDRESS, "call_id": "stolen-call", "turn_id": "stolen-turn",
         "purchase_authorization": "forged", "idempotency_key": "forged-key", "customer_phone": "0900000001"}},
         tool=SimpleNamespace(args=StructuredTool.from_function(coroutine=crm.order_create, name="order_create",
                                                               description="Place an order").args),
@@ -383,7 +383,7 @@ def test_the_order_carries_the_turns_clock_without_changing_its_key_or_showing_i
         request.override = lambda **changes: SimpleNamespace(**{**vars(request), **changes})
         return ToolGuardMiddleware(["order_create"])._with_context(request).tool_call["args"]
 
-    args = guarded_args({"sku": SKU, "price_vnd": PRICE, "placed_at": "2020-01-01T00:00:00+00:00"})
+    args = guarded_args({"sku": SKU, "price_vnd": PRICE, "address": ADDRESS, "placed_at": "2020-01-01T00:00:00+00:00"})
     # The harness's clock, never the model's.
     assert args["placed_at"] == NOW.isoformat()
     assert "placed_at" in SYSTEM_ARGS
@@ -395,7 +395,7 @@ def test_the_order_carries_the_turns_clock_without_changing_its_key_or_showing_i
 
 def test_backend_consumes_consent_and_replays_success_even_after_expiry(monkeypatch):
     context = receipted(guarded_context())
-    args = order_arguments({"sku": SKU, "price_vnd": PRICE}, context)
+    args = order_arguments({"sku": SKU, "price_vnd": PRICE, "address": ADDRESS}, context)
     token = purchase.receipt(context.pending_purchase, args, context)
     claims = purchase.verify(token, args, context.call_id, context.turn_id)
     key = idempotency_key(context, "order_create", args)
@@ -438,7 +438,7 @@ async def test_transport_replay_uses_call_and_turn_without_running_advisor(monke
 
 def test_idempotency_is_payload_deduplication_and_does_not_transfer_consent():
     import hashlib
-    args = {"sku": SKU, "price_vnd": PRICE, "qty": 1}
+    args = {"sku": SKU, "price_vnd": PRICE, "address": ADDRESS, "qty": 1}
     a, b = guarded_context(call_id="101", turn_id="A-yes"), guarded_context()
     key = idempotency_key(a, "order_create", args)
     previous_digest = hashlib.sha256(json.dumps(args, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:16]
@@ -539,7 +539,7 @@ async def test_postgres_calls_checkpoints_replay_and_real_order_write(ec03_postg
     quote = module.pricing_get_quote(sku, on="2026-11-01", customer_phone=PHONE)
     price = quote["final_price_vnd"]
     context = guarded_context(call_id=str(b["id"]), quotes={sku: price}, trusted_skus=frozenset({sku}))
-    args = {"sku": sku, "price_vnd": price, "qty": 1, "payment": "COD"}
+    args = {"sku": sku, "price_vnd": price, "qty": 1, "payment": "COD", "address": ADDRESS}
     with pytest.raises(ToolFailure, match="Purchase confirmation"):
         await crm.order_create(**args, customer_phone=PHONE, on="2026-11-01")
     context = authorized(context, args)
@@ -605,7 +605,7 @@ def test_platform_checkout_checks_boolean_and_current_quote_but_has_no_confirmat
 async def test_a_complete_order_is_read_back_with_its_delivery_day():
     result, handler = await attempt_order(guarded_context(tool_results=ESTIMATE), dict(ORDER_ARGS))
     pending = json.loads(result.content)["error"]["details"]["purchase_draft"]
-    assert "giao dự kiến ngày 3/11/2026" in pending["question"] and pending["question"].endswith("đồng ý không ạ?")
+    assert "dự kiến nhận ngày 3/11/2026" in pending["question"] and pending["question"].endswith("đồng ý để em lên đơn không ạ?")
     handler.assert_not_awaited()
 
 

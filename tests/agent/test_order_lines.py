@@ -61,7 +61,7 @@ async def test_one_price_for_two_units_is_refused_by_the_mock(mock_without_datab
 
 
 def guard(lines, order_quotes, **extra):
-    return actions._order_create({"lines": lines, "payment": "bank", **extra}, tier="VERIFIED", has_phone=True, quotes={},
+    return actions._order_create({"lines": lines, "payment": "bank", "address": "Quận 7, TP.HCM", **extra}, tier="VERIFIED", has_phone=True, quotes={},
                                  order_quotes=order_quotes, trusted=frozenset({"A", "B"}))
 
 
@@ -147,10 +147,10 @@ async def test_strict_mode_keeps_an_order_line_s_fields():
 
 def test_a_product_of_an_order_of_lines_already_placed_is_not_ordered_again_on_a_confirmation():
     placed = [{"order_id": "OD1", "sku": "A", "skus": ["A", "B"]}]
-    reasons = actions._order_create({"sku": "B", "price_vnd": 2_000_000, "payment": "bank"}, tier="VERIFIED",
+    reasons = actions._order_create({"sku": "B", "price_vnd": 2_000_000, "payment": "bank", "address": "Quận 7, TP.HCM"}, tier="VERIFIED",
                                     has_phone=True, quotes={"B": 2_000_000}, trusted=frozenset({"A", "B"}),
                                     created=placed, customer_said="Đúng rồi, đặt đi em.", wants_more=False)
     assert reasons and "OD1" in reasons[0]
-    assert actions._order_create({"sku": "B", "price_vnd": 2_000_000, "payment": "bank"}, tier="VERIFIED", has_phone=True,
+    assert actions._order_create({"sku": "B", "price_vnd": 2_000_000, "payment": "bank", "address": "Quận 7, TP.HCM"}, tier="VERIFIED", has_phone=True,
                                  quotes={"B": 2_000_000}, trusted=frozenset({"A", "B"}), created=placed,
                                  customer_said="lấy thêm một cái nữa", wants_more=True) == []

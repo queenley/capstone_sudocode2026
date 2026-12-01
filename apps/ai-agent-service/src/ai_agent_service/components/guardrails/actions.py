@@ -183,6 +183,23 @@ def _cod_order(args: Mapping[str, Any], line: int, placed: Sequence[Mapping[str,
             "xếp lại các món giữa hai đơn hoặc đề nghị chuyển khoản."]
 
 
+#: PB-09 reads the address back before order.create: an order is never placed while the customer has not said where
+#: it goes (2026-12-01: "ok bạn" to a colour change placed an order the agent had just asked the address for).
+NO_ADDRESS = ("Chưa có địa chỉ giao hàng: hỏi khách địa chỉ nhận hàng (ít nhất quận/huyện và tỉnh/thành) rồi mới "
+              "đọc lại đơn và tạo đơn; không đọc lại đơn khi chưa có địa chỉ.")
+
+
+def _order_basics(args: Mapping[str, Any], *, tier: str, has_phone: bool) -> list[str]:
+    reasons = []
+    if not has_phone:
+        reasons.append("Chưa có số điện thoại của khách để tạo đơn; xin số điện thoại trước.")
+    if tier in ("PROBABLE", "AMBIGUOUS"):
+        reasons.append("Danh tính khách chưa được xác nhận; hỏi xác nhận trước khi tạo đơn.")
+    if not purchase.has_address(args.get("address")):
+        reasons.append(NO_ADDRESS)
+    return reasons
+
+
 def _order_create(args: Mapping[str, Any], *, tier: str, has_phone: bool, quotes: Mapping[str, int],
                   trusted: frozenset[str] | None, created: Sequence[Mapping[str, Any]] = (),
                   customer_said: str | None = None, placed: Sequence[Mapping[str, Any]] = (),
@@ -204,11 +221,7 @@ def _order_create(args: Mapping[str, Any], *, tier: str, has_phone: bool, quotes
         return [f"Đơn {again[-1]['order_id']} cho {args.get('sku')} đã tạo trong cuộc này. Khách bổ sung hay đổi địa chỉ thì "
                 "gọi order_update trên đơn đó, đổi cách thanh toán thì order_set_payment nếu có tool này; chỉ tạo đơn "
                 "mới khi khách muốn mua thêm."]
-    reasons = []
-    if not has_phone:
-        reasons.append("Chưa có số điện thoại của khách để tạo đơn; xin số điện thoại trước.")
-    if tier in ("PROBABLE", "AMBIGUOUS"):
-        reasons.append("Danh tính khách chưa được xác nhận; hỏi xác nhận trước khi tạo đơn.")
+    reasons = _order_basics(args, tier=tier, has_phone=has_phone)
     sku, price = args.get("sku"), args.get("price_vnd")
     if not sku or price is None:
         return reasons + ["Thiếu sku hoặc price_vnd."]
@@ -244,11 +257,7 @@ def _order_of_lines(args: Mapping[str, Any], *, tier: str, has_phone: bool, trus
         return [f"Đơn {again[-1]['order_id']} có sản phẩm này đã tạo trong cuộc này. Khách bổ sung hay đổi địa chỉ thì "
                 "gọi order_update trên đơn đó, đổi cách thanh toán thì order_set_payment nếu có tool này; chỉ tạo đơn "
                 "mới khi khách muốn mua thêm."]
-    reasons = []
-    if not has_phone:
-        reasons.append("Chưa có số điện thoại của khách để tạo đơn; xin số điện thoại trước.")
-    if tier in ("PROBABLE", "AMBIGUOUS"):
-        reasons.append("Danh tính khách chưa được xác nhận; hỏi xác nhận trước khi tạo đơn.")
+    reasons = _order_basics(args, tier=tier, has_phone=has_phone)
     if any(line["qty"] < 1 for line in lines):
         return reasons + ["Số lượng mỗi dòng phải là số nguyên dương."]
     unknown = sorted(sku for sku in skus if trusted is not None and sku not in trusted)
