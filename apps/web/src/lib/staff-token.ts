@@ -38,10 +38,15 @@ export function readStaff(): StoredStaff | null {
   const value = parseStaff(raw, Date.now());
   if (raw && !value) localStorage.removeItem(KEY);
   if (value) return value;
-  // A tab signed in before this change: move its session over once.
+  // This tab's session: one signed in before this change (moved over once), or a token with no expiry to read
+  // (a role token, an offline fixture), which lasts as long as the tab, as every session did before.
   const old = sessionStorage.getItem(OLD_TOKEN);
-  if (old && tokenExpiry(old) > Date.now()) {
-    saveStaff(old, sessionStorage.getItem(OLD_ROLE) || "");
+  if (!old) return null;
+  const role = sessionStorage.getItem(OLD_ROLE) || "";
+  const exp = tokenExpiry(old);
+  if (!exp) return { token: old, role, exp: Number.POSITIVE_INFINITY };
+  if (exp > Date.now()) {
+    saveStaff(old, role);
     return readStaff();
   }
   return null;
@@ -49,7 +54,11 @@ export function readStaff(): StoredStaff | null {
 
 export function saveStaff(token: string, role: string): void {
   const exp = tokenExpiry(token);
-  if (!exp) return;
+  if (!exp) {
+    sessionStorage.setItem(OLD_TOKEN, token);
+    sessionStorage.setItem(OLD_ROLE, role);
+    return;
+  }
   localStorage.setItem(KEY, JSON.stringify({ token, role, exp }));
   sessionStorage.removeItem(OLD_TOKEN);
   sessionStorage.removeItem(OLD_ROLE);
