@@ -28,7 +28,7 @@ _IS = re.compile(rf"\b(?:toi|minh)\s+la\s+{_FORM}\b")
 _OPENS = re.compile(r"(?:^|[.!?]\s*)(?:(?:dạ|vâng|ừ|ờ|à)\s+)?(anh|chị|cô|chú|bác)\s+(?:đang\s+)?"
                     r"(?:muốn|cần|định|tính|hỏi|lấy|đặt|mua|tìm)(?!\w)")
 #: The agent asked how to address the customer.
-ASKED = re.compile(r"\b(anh hay chi|chi hay anh|xung ho)\b")
+ASKED = re.compile(r"\b(anh hay chi|chi hay anh|xung ho|xin ten)\b")
 #: The customer's answer to that question: little more than the form itself.
 _ANSWER = re.compile(rf"^(?:da\s+|la\s+|goi\s+)?{_FORM}(?:\s+(?:a|nhe|nha|nhen|ne|day|do|ten\s+\w+))*\s*[.!]?$")
 

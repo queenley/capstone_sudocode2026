@@ -725,6 +725,7 @@ def _agent_context(state: HotState, context: HotContext, summary: str | None) ->
         updated_orders=tuple(state.get("updated_orders") or ()),
         self_called=None if tier == "VERIFIED" else state.get("honorific_said"),
         honorific_asked=bool(state.get("honorific_asked")),
+        payment_said=(state.get("call_facts") or {}).get("payment"),
         flags=dict(state.get("flags") or {}),
         customer_said=_last_customer_text(state),
         last_agent_said=_last_agent_text(state),

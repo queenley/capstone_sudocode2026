@@ -78,6 +78,7 @@ def check(
     created: Sequence[Mapping[str, Any]] = (),
     updated: Sequence[Mapping[str, Any]] = (),
     placed: Sequence[Mapping[str, Any]] = (),
+    payment_chosen: bool | None = None,
 ) -> Verdict:
     """Whether a write tool may run with *args*; the reasons if not.
 
@@ -96,6 +97,8 @@ def check(
     """
     created_ids = frozenset(str(o["order_id"]) for o in created if o.get("order_id"))
     if name in CUSTOMER_READ_TOOLS:
+        if name == "order_status" and args.get("order_id") and str(args["order_id"]) in created_ids:
+            return Verdict(True)  # an order this same call placed: the customer it was placed for is the one asking
         if tier != "VERIFIED":
             return Verdict(False, ("Xác nhận danh tính khách trước khi đọc thông tin riêng.",))
         if name == "order_status":
@@ -114,7 +117,7 @@ def check(
     if mode == "copilot":
         return Verdict(False, ("Chế độ copilot: tư vấn viên thực hiện thao tác này, trợ lý chỉ gợi ý.",))
     checks = {
-        "order_create": lambda: _order_create(args, tier=tier, has_phone=has_phone, quotes=quotes,
+        "order_create": lambda: _order_create(args, tier=tier, has_phone=has_phone, quotes=quotes, payment_chosen=payment_chosen,
                                               order_quotes=order_quotes or {}, trusted=trusted,
                                               created=created, customer_said=customer_said, placed=placed,
                                               said=f"{last_agent_said or ''} {customer_said or ''}",
@@ -216,10 +219,19 @@ NO_ADDRESS = ("Chưa có địa chỉ giao hàng: hỏi khách địa chỉ nh�
               "đọc lại đơn và tạo đơn; không đọc lại đơn khi chưa có địa chỉ.")
 
 
-def _order_basics(args: Mapping[str, Any], *, tier: str, has_phone: bool) -> list[str]:
+#: The customer's own words for a way to pay: "COD", "ship cod", "tiền mặt", "khi nhận", "chuyển khoản", "ck", "momo".
+PAYMENT_WORDS = re.compile(r"\b(cod|tien mat|khi nhan|chuyen khoan|ck|bank|momo|zalo ?pay|quet ma|qr)\b")
+#: Production does not choose COD for the customer (2026-12-13): the order waits until they said how they pay.
+NO_PAYMENT = ("Khách chưa chọn cách thanh toán: hỏi khách thanh toán khi nhận hàng (COD) hay chuyển khoản rồi mới tạo "
+              "đơn; không tự chọn COD thay khách.")
+
+
+def _order_basics(args: Mapping[str, Any], *, tier: str, has_phone: bool, payment_chosen: bool | None = None) -> list[str]:
     reasons = []
     if not has_phone:
         reasons.append("Chưa có số điện thoại của khách để tạo đơn; xin số điện thoại trước.")
+    if payment_chosen is False:
+        reasons.append(NO_PAYMENT)
     if tier in ("PROBABLE", "AMBIGUOUS"):
         reasons.append("Danh tính khách chưa được xác nhận; hỏi xác nhận trước khi tạo đơn.")
     if not purchase.has_address(args.get("address")):
@@ -231,11 +243,11 @@ def _order_create(args: Mapping[str, Any], *, tier: str, has_phone: bool, quotes
                   trusted: frozenset[str] | None, created: Sequence[Mapping[str, Any]] = (),
                   customer_said: str | None = None, placed: Sequence[Mapping[str, Any]] = (),
                   said: str = "", wants_more: bool | None = None,
-                  order_quotes: Mapping[str, Any] | None = None) -> list[str]:
+                  order_quotes: Mapping[str, Any] | None = None, payment_chosen: bool | None = None) -> list[str]:
     if args.get("lines"):
         return _order_of_lines(args, tier=tier, has_phone=has_phone, trusted=trusted, created=created,
                                customer_said=customer_said, placed=placed, said=said, wants_more=wants_more,
-                               order_quotes=order_quotes or {})
+                               order_quotes=order_quotes or {}, payment_chosen=payment_chosen)
     # An order of lines placed earlier holds every one of its skus (2026-11-10: the second product of a two-product
     # order was ordered again on the customer's "đặt đi", as its own order).
     again = [o for o in created if args.get("sku") and args.get("sku") in (o.get("skus") or [o.get("sku")])]
@@ -248,7 +260,7 @@ def _order_create(args: Mapping[str, Any], *, tier: str, has_phone: bool, quotes
         return [f"Đơn {again[-1]['order_id']} cho {args.get('sku')} đã tạo trong cuộc này. Khách bổ sung hay đổi địa chỉ thì "
                 "gọi order_update trên đơn đó, đổi cách thanh toán thì order_set_payment nếu có tool này; chỉ tạo đơn "
                 "mới khi khách muốn mua thêm."]
-    reasons = _order_basics(args, tier=tier, has_phone=has_phone)
+    reasons = _order_basics(args, tier=tier, has_phone=has_phone, payment_chosen=payment_chosen)
     sku, price = args.get("sku"), args.get("price_vnd")
     if not sku or price is None:
         return reasons + ["Thiếu sku hoặc price_vnd."]
@@ -269,7 +281,8 @@ def _order_create(args: Mapping[str, Any], *, tier: str, has_phone: bool, quotes
 
 def _order_of_lines(args: Mapping[str, Any], *, tier: str, has_phone: bool, trusted: frozenset[str] | None,
                     created: Sequence[Mapping[str, Any]], customer_said: str | None, placed: Sequence[Mapping[str, Any]],
-                    said: str, wants_more: bool | None, order_quotes: Mapping[str, Any]) -> list[str]:
+                    said: str, wants_more: bool | None, order_quotes: Mapping[str, Any],
+                    payment_chosen: bool | None = None) -> list[str]:
     """An order of more than one unit (organisers, 11/2026): every line's price is the unit's in the
     ``pricing.quote_order`` of exactly these units."""
     try:
@@ -284,7 +297,7 @@ def _order_of_lines(args: Mapping[str, Any], *, tier: str, has_phone: bool, trus
         return [f"Đơn {again[-1]['order_id']} có sản phẩm này đã tạo trong cuộc này. Khách bổ sung hay đổi địa chỉ thì "
                 "gọi order_update trên đơn đó, đổi cách thanh toán thì order_set_payment nếu có tool này; chỉ tạo đơn "
                 "mới khi khách muốn mua thêm."]
-    reasons = _order_basics(args, tier=tier, has_phone=has_phone)
+    reasons = _order_basics(args, tier=tier, has_phone=has_phone, payment_chosen=payment_chosen)
     if any(line["qty"] < 1 for line in lines):
         return reasons + ["Số lượng mỗi dòng phải là số nguyên dương."]
     unknown = sorted(sku for sku in skus if trusted is not None and sku not in trusted)

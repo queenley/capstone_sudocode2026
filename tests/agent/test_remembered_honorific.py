@@ -85,3 +85,22 @@ def test_the_organisers_trace_leaves_out_the_shops_own_slots():
 
     written = memory_writes([{"key": "budget_vnd", "value": 5_000_000}, {"key": "honorific", "value": "chị"}])
     assert [w["key"] for w in written] == ["budget_vnd"]
+
+
+def test_a_chat_without_a_phone_asks_for_it_with_the_name_and_address():
+    from ai_agent_service.agents.advisor import NO_PHONE_NOTE, prompt_parts
+
+    _, turn, _ = prompt_parts(context(tier="UNKNOWN", lane="NEW"))
+    assert NO_PHONE_NOTE.strip() in turn
+    _, turn, _ = prompt_parts(context(tier="UNKNOWN", lane="NEW", customer_phone="0901234567"))
+    assert "Chưa có số điện thoại" not in turn
+
+
+def test_asking_the_name_counts_as_asking_how_to_address():
+    from ai_agent_service.agents.advisor import NAME_ANSWER_NOTE, prompt_parts
+    from ai_agent_service.components.intake.honorific import ASKED
+    from ai_agent_service.components.intake.text import plain
+
+    assert ASKED.search(plain("Dạ cho em xin tên, số điện thoại và địa chỉ nhận hàng ạ"))
+    _, turn, _ = prompt_parts(context(tier="UNKNOWN", lane="NEW", honorific_asked=True))
+    assert NAME_ANSWER_NOTE.strip() in turn

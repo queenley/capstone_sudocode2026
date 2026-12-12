@@ -39,6 +39,7 @@ from __future__ import annotations
 import json
 import re
 import logging
+import os
 import time
 from datetime import timedelta
 from dataclasses import dataclass, field
@@ -62,6 +63,7 @@ from langchain_core.tools import BaseTool
 from ..components import clock
 from ..components.context.budget import Section, assemble
 from ..components.guardrails import actions, purchase
+from ..components.intake.text import plain
 from ..components.memory.brief import BriefLine
 from ..components.intake import commerce, pii
 from ..components.intake.itn import format_vnd
@@ -164,6 +166,8 @@ class AgentContext:
     updated_orders: tuple[Mapping[str, Any], ...] = ()
     #: How an unknown customer calls themselves, and whether the agent asked.
     self_called: str | None = None
+    #: How the customer said they pay, this call ("COD", "bank"), from the call's facts; None until they say.
+    payment_said: str | None = None
     honorific_asked: bool = False
     #: The customer's words this turn and the agent's last reply, tokenised:
     #: what the before-write checks read (a deletion needs both).
@@ -301,6 +305,8 @@ def prompt_parts(context: AgentContext, *, max_tokens: int = 3000) -> tuple[str,
             (f"Bây giờ là {clock.moment_label(context.now)}; tính ngày giờ khách nói (mai, thứ Bảy) từ đây.\n" if context.now else "")
             + f"Lane: {context.lane}. Mức xác minh danh tính: {context.tier}. Kênh: {context.channel}."
             + (f" Hồ sơ đứng tên: {context.address_as}." if context.address_as else _address_note(context))
+            + ("" if context.customer_phone else NO_PHONE_NOTE)
+            + (PAYMENT_ASK_NOTE if asks_payment() else PAYMENT_COD_NOTE)
             + f"\n{lane_instruction(context)}"
         ).strip()),
         Section("products", _products_block(context.seen_products)),
@@ -368,17 +374,46 @@ def _knowledge_block(heading: str, passages: Sequence[Mapping[str, Any]]) -> str
     return f"{heading}:\n" + "\n".join(lines)
 
 
+#: A chat knows the customer's phone only once they type it, and an order cannot be placed without it. Said so the
+#: first question about the order asks for it with the name and the address, not one turn each (2026-12-13: address,
+#: then payment and "anh hay chị", then the phone, and "Nganaj" read as a question instead of a name).
+NO_PHONE_NOTE = (" Chưa có số điện thoại của khách. Khách muốn đặt hàng thì ngay câu hỏi đầu tiên về đơn, xin gộp một "
+                 "lần những gì còn thiếu: tên và cách xưng hô, số điện thoại, địa chỉ nhận (quận/huyện, tỉnh/thành); "
+                 "không hỏi từng thứ một ở các lượt khác nhau.")
+#: How an order's payment is settled: production asks and waits (the guard refuses order_create before the customer
+#: chose); the evaluation keeps the organisers' COD when the customer names none.
+PAYMENT_ASK_NOTE = (" Thanh toán: hỏi khách chọn COD hay chuyển khoản và chờ khách trả lời; không tự chọn COD, khách chưa "
+                    "chọn thì chưa tạo đơn.")
+PAYMENT_COD_NOTE = " Thanh toán: hỏi một lần; khách không chọn thì để COD."
+#: The customer's short answer to that question is their name, even misspelt.
+NAME_ANSWER_NOTE = (" Em đã xin tên: câu trả lời ngắn ngay sau đó (một hai chữ, kể cả gõ sai dấu như \"Nganaj\") là tên "
+                    "khách; gọi bằng tên đó (sửa dấu nếu rõ ràng), không nói chưa hiểu.")
+
+
+def asks_payment() -> bool:
+    """Whether an order waits for the customer to choose how they pay (production). The evaluation turns it off
+    (``ORDER_ASK_PAYMENT=0``): the organisers' scenarios expect COD when the customer names no way to pay."""
+    return os.getenv("ORDER_ASK_PAYMENT", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def _payment_chosen(context: AgentContext) -> bool | None:
+    """True once the customer said how they pay, this call or in this turn's words; None when nothing is enforced."""
+    if not asks_payment():
+        return None
+    return bool(context.payment_said or actions.PAYMENT_WORDS.search(plain(context.customer_said or "")))
+
+
 def _address_note(context: AgentContext) -> str:
     """How to address a customer the shop does not know yet."""
     if context.self_called:
         return f" Khách tự xưng là {context.self_called}: gọi khách là {context.self_called}, xưng em, dùng nhất quán."
     if context.honorific_asked:
-        return " Chưa biết danh xưng và em đã hỏi rồi: gọi anh/chị, không hỏi lại."
+        return " Chưa biết danh xưng và em đã hỏi rồi: gọi anh/chị, không hỏi lại." + NAME_ANSWER_NOTE
     # The rule above reads only a few fixed forms ("tôi là chị Lan"); the model reads the rest of the customer's words.
     return (" Chưa biết danh xưng: nếu trong lời khách đã tự xưng (\"anh muốn…\", \"chị hỏi…\", \"số của cô là…\") thì "
             "gọi khách đúng như vậy và không hỏi. Chỉ khi khách chưa tự xưng: tạm gọi anh/chị, ở lượt thứ hai hoặc khi "
             "xin thông tin đặt hàng hỏi đúng một lần, gộp vào câu hỏi đang cần hỏi: \"Dạ cho em hỏi mình xưng hô là anh "
-            "hay chị ạ?\"")
+            "hay chị ạ?\"; khi xin thông tin đặt hàng thì hỏi tên luôn: \"cho em xin tên và mình là anh hay chị ạ\".")
 
 
 WEEKDAYS = ("thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật")
@@ -744,6 +779,7 @@ class ActionGuardMiddleware(AgentMiddleware):
             shared_phone=context.shared_phone, created=created,
             updated=(*context.updated_orders, *_updated_in(state, context.tool_results)),
             placed=placed_this_call(context, state),
+            payment_chosen=_payment_chosen(context),
         )
         if verdict.passed and name == "order_create":
             business_args = order_arguments(args, context)

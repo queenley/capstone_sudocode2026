@@ -21,6 +21,30 @@ Loại: ... · Trạng thái: ... · Chỉ số: TSR / CCR / RQR / HR / latency 
 
 ## Các mục
 
+### 2026-12-13 · Xin số điện thoại, tên, địa chỉ và cách thanh toán trong một câu khi khách muốn đặt; không tự chọn COD
+
+Loại: prompt (lane, skill `place-order`) · Trạng thái: đang đo · Chỉ số: số lượt từ khi khách nói đặt tới khi tạo đơn; TSR các kịch bản đặt hàng qua web chat
+
+- **Vấn đề:** trong web chat, agent chỉ biết số điện thoại khi khách tự gõ ra. Guard `order_create` chặn đơn thiếu số, nhưng prompt không cho agent biết là đang thiếu. Vì vậy agent hỏi địa chỉ trước, lượt sau hỏi thanh toán và "anh hay chị", rồi mới tới số điện thoại. Khi khách gõ tên sai dấu, agent nói chưa hiểu, và lúc khách hỏi "đơn hàng của tôi" thì xin số để "xác nhận danh tính" dù đơn chưa được tạo.
+- **Bằng chứng:** người dùng gửi một hội thoại trên quivo.io.vn ngày 13/12 (không lưu). Trong code, `_order_basics` có lý do "Chưa có số điện thoại…", nhưng `prompt_parts` không ghi gì về số điện thoại.
+- **Sửa:**
+  1. `agents/advisor.py`:
+     - `NO_PHONE_NOTE` vào phần lane khi `customer_phone` trống: khách muốn đặt thì xin gộp một lần những gì còn thiếu (tên và cách xưng hô, số điện thoại, địa chỉ);
+     - `NAME_ANSWER_NOTE`: sau khi đã xin tên, câu trả lời ngắn là tên khách, kể cả gõ sai;
+     - lời hỏi xưng hô lúc đặt hàng thêm "cho em xin tên".
+  2. `intake/honorific.py`: `ASKED` nhận cả "xin tên", để không hỏi xưng hô lần nữa.
+  3. `skills.yaml` `place-order`: xin số điện thoại, tên, xưng hô cùng câu hỏi địa chỉ, ngay lượt khách muốn đặt. Hotline có số từ đường dây nên không bị hỏi.
+  4. Không tự chọn COD ở prod (người dùng yêu cầu ngày 13/12):
+     - `actions.check(payment_chosen=…)` trả `NO_PAYMENT` khi khách chưa nói cách thanh toán. Cách khách đã nói lấy từ `call_facts.payment`, hoặc từ `PAYMENT_WORDS` trong lời của lượt này ("COD", "tiền mặt", "ck", "momo"…);
+     - `PAYMENT_ASK_NOTE` vào prompt;
+     - bật bằng `ORDER_ASK_PAYMENT`, mặc định bật. `run_eval.py` đặt `0`, giữ COD như kịch bản BTC (`PAYMENT_COD_NOTE`), nên số eval vẫn so được với các run trước.
+  5. `order_status` cho đơn vừa tạo trong chính cuộc này thì không đòi `VERIFIED`. Trước đó khách mới (UNKNOWN) hỏi "đơn của tôi" thì bị xin xác nhận danh tính.
+- **Đã kiểm:**
+  - test mới: `tests/agent/test_order_asks_payment.py` và 2 test trong `test_remembered_honorific.py`; cả bộ `tests/agent` chỉ còn lỗi ASR do môi trường Windows;
+  - chạy thử với model thật (graph thật, web chat, không có số), 4 lần. Sau bản sửa cuối, 2/2 lần đúng: một câu xin tên, xưng hô, số, địa chỉ và thanh toán; khách đưa số và địa chỉ mà chưa nói thanh toán thì agent hỏi COD hay chuyển khoản; "COD nhé" thì đọc lại đơn và tạo OD600001; "vậy đơn hàng của tôi" thì `order_status` trả đúng đơn.
+- **Số đo:** chưa đo trên cohort.
+- **Còn lại:** deploy lại ai-agent-service. Prod chưa tách được "đọc lại đơn" và "tạo đơn" thành hai lượt khi khách đã nói "đặt" từ trước (PB-09 đọc lại rồi tạo trong cùng lượt).
+
 ### 2026-12-13 · Chạy tìm kiếm thị trường từ trang admin
 
 Loại: tính năng (vòng cải tiến, trang admin) · Trạng thái: đang đo · Chỉ số: số thẻ so sánh được soạn và duyệt
