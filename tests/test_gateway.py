@@ -88,8 +88,13 @@ def test_each_session_has_its_own_limit_behind_one_ip(gateway, monkeypatch):
 
 
 def test_dockerfile_trusts_the_load_balancer_for_the_customer_ip():
+    import json
+
     dockerfile = (Path(__file__).parents[1] / "apps/api-gateway/Dockerfile").read_text()
-    assert '"--proxy-headers", "--forwarded-allow-ips", "*"' in dockerfile
+    # The whole JSON CMD on its one line: Docker reads a line without a trailing backslash as its own instruction.
+    cmd = next(line for line in dockerfile.splitlines() if line.startswith("CMD "))
+    args = json.loads(cmd[4:])
+    assert args[:2] == ["uvicorn", "main:app"] and args[-3:] == ["--proxy-headers", "--forwarded-allow-ips", "*"]
 
 
 def test_stream_is_forwarded_without_reformatting(gateway):
