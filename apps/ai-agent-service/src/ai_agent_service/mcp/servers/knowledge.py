@@ -248,6 +248,8 @@ def result_view(result: Result, *, reveal: bool, threshold: float) -> dict[str, 
         "withheld": list(result.withheld),
         "explains": list(result.explains),
         "version_differs": list(result.version_differs),
+        "searched": result.searched,
+        "spelling": dict(result.spelling),
     }
 
 

@@ -25,9 +25,12 @@ export const PAYMENT: Record<string, string> = {
   refunded: "Đã hoàn",
 };
 
-export function isToday(iso: string | null): boolean {
+/** Whether *iso* falls on *day*, the shop's business day (YYYY-MM-DD, GET /api/agent/clock), in Vietnam; the
+ * browser's own day only when the business day is not known yet. */
+export function isToday(iso: string | null, day?: string | null): boolean {
   if (!iso) return false;
-  return new Date(iso).toDateString() === new Date().toDateString();
+  if (!day) return new Date(iso).toDateString() === new Date().toDateString();
+  return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }) === day;
 }
 
 /** The code the customer was told: the assistant's (OD600001), else WEB- and the id's start. */

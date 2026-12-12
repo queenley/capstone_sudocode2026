@@ -117,4 +117,6 @@ def test_the_cronjobs_run_the_runners_two_actions_without_the_shops_config():
         # never telesales-config: its MCP_TRANSPORT=http would send an evaluation to the shop's MCP servers
         assert container["envFrom"] == [{"secretRef": {"name": "telesales-secrets"}}]
         assert cron["spec"]["timeZone"] == "Asia/Ho_Chi_Minh" and cron["spec"]["concurrencyPolicy"] == "Forbid"
-        assert {m["subPath"] for m in container["volumeMounts"]} == {"skills", "improvement", "kb", "runs"}
+        # models: the embedding model the gap loop needs, fetched once and kept on EFS
+        assert {m["subPath"] for m in container["volumeMounts"]} == {"skills", "improvement", "kb", "runs", "models"}
+        assert container["env"] == [{"name": "EMBEDDING_MODELS_DIR", "value": "/opt/telesales/models/embedding"}]

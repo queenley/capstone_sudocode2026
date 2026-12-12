@@ -17,6 +17,7 @@ Mã nguồn chính: [`apps/ai-agent-service`](../../apps/ai-agent-service/). REA
 | 4 | [Dữ liệu](04-du-lieu.md) | Dữ liệu BTC gồm gì? Bộ kịch bản test được sinh ra sao? Bộ nhớ lưu những gì? | data, dev |
 | 5 | [Đánh giá](05-danh-gia.md) | Đo bằng chỉ số nào, chạy thế nào, kết quả hiện tại ra sao, còn thiếu gì? | cả nhóm |
 | 6 | [Vòng cải tiến](06-vong-cai-tien.md) | Reflection và Knowledge Gap Loop học gì, ai duyệt, chứng minh bằng bộ dữ liệu nào, kết quả và phần chưa xong? Nghiên cứu thị trường trên web viết thẻ so sánh và gợi ý trả lời thế nào? | người làm AI, cả nhóm |
+| 7 | [ASR gặp từ tiếng Anh](07-asr-tu-tieng-anh.md) | Vì sao tên sản phẩm tiếng Anh bị nghe sai? Hotword, từ điển sửa lỗi, model nhỏ sửa lời đang làm gì? Model ASR nào nhận tốt tiếng Anh xen tiếng Việt, thử gì trước, đo thế nào? | người làm voice, người làm AI |
 
 ---
 

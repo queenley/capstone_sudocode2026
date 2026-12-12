@@ -192,6 +192,7 @@ TONELESS = {"khong": "không", "mot": "một", "hai": "hai", "ba": "ba", "bon": 
             "linh": "linh", "le": "lẻ", "ruoi": "rưỡi", "nghin": "nghìn", "ngan": "ngàn", "trieu": "triệu",
             "tr": "tr", "k": "k", "cu": "củ", "ty": "tỷ", "ti": "tỉ", "cham": "chấm", "phay": "phẩy"}
 TONELESS_SCALES = {"nghin", "ngan", "trieu", "tr", "k", "cu", "ty", "ti"}
+TONELESS_DIGITS = {"mot", "hai", "ba", "bon", "tu", "nam", "sau", "bay", "tam", "chin"}
 
 
 def _toneless(text: str) -> str:
@@ -208,6 +209,12 @@ def _toneless(text: str) -> str:
             if tokens[j - 1][-1:] in ".,!?;:":
                 break
         run = [_bare(t) for t in tokens[i:j]]
+        # A scale opening the run has no number to scale: "ngan sach" is ngân sách. Nor is "tam" before a digit
+        # eight: "tam nam trieu" is tầm năm triệu (about five million), while "tam tram nghin" is 800.000.
+        typed_number = i > 0 and bool(re.fullmatch(r"\d+(?:[.,]\d+)?", tokens[i - 1]))
+        if (run[0] in TONELESS_SCALES and not typed_number) or (run[0] == "tam" and len(run) > 1 and run[1] in TONELESS_DIGITS):
+            i += 1
+            continue
         if TONELESS_SCALES & set(run) and set(run) - set(DIGITS) - set(SCALES) - {"mười", "mươi", "trăm", "rưỡi", "chấm", "phẩy"}:
             canonical: list[str] = []
             for k, word in enumerate(run):
@@ -248,8 +255,14 @@ def _spoken_decimals(text: str) -> str:
     return SPOKEN_DECIMAL.sub(replace, text)
 
 
+_DIGIT_NAMES = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
+#: A typed digit read on in words: "5 trăm nghìn" is năm trăm nghìn, 500.000.
+DIGIT_THEN_WORDS = re.compile(r"(?<![\w.,])([1-9])\s+(?=(?:trăm|mươi)(?!\w))", re.IGNORECASE)
+
+
 def _spoken_numbers(text: str) -> str:
     text = _spoken_decimals(_toneless(text))
+    text = DIGIT_THEN_WORDS.sub(lambda match: _DIGIT_NAMES[int(match[1])] + " ", text)
     tokens = text.split(" ")
     out: list[str] = []
     cursor = 0

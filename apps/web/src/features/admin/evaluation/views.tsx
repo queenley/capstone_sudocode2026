@@ -2,7 +2,7 @@
 // The dashboard's tabs over one cohort's runs: the four rates, performance, quality and a comparison of two runs.
 import { useState } from "react";
 import TrendChart from "./trend-chart";
-import { delta, format, Metric, PERFORMANCE, QUALITY, RATES, Round, Run, SERIES, value, verdict } from "./model";
+import { delta, format, Metric, PERFORMANCE, QUALITY, RATES, Round, Run, SERIES, value, verdict, when } from "./model";
 
 const latest = (points: Run[]) => points[points.length - 1];
 
@@ -45,8 +45,9 @@ function RunTable({ points }: { points: Run[] }) {
     <table className="sl-table" aria-label="Lịch sử đánh giá">
       <thead>
         <tr>
-          <th>Tuần</th>
+          <th>Thời gian</th>
           <th>Run</th>
+          <th>Extractor</th>
           <th>Skills</th>
           {RATES.map((r) => (
             <th key={r.id}>{r.id} full / baseline</th>
@@ -58,10 +59,11 @@ function RunTable({ points }: { points: Run[] }) {
       <tbody>
         {points.map((p) => (
           <tr key={p.run_id}>
-            <td>{p.week}</td>
+            <td>{when(p)}</td>
             <td>
               <code>{p.run_id}</code>
             </td>
+            <td>{p.extractor_version || "?"}</td>
             <td>{p.skills_version ?? "đang chạy"}</td>
             {RATES.map((r) => (
               <td key={r.id}>
@@ -133,7 +135,7 @@ export function Quality({ points }: { points: Run[] }) {
                 <th scope="col">Chỉ số (full)</th>
                 {points.map((p) => (
                   <th scope="col" key={p.run_id}>
-                    {p.week}
+                    {when(p)}
                     <br />
                     <small className="sl-muted">{p.run_id.slice(0, 15)}</small>
                   </th>
@@ -168,14 +170,14 @@ export function Compare({ points }: { points: Run[] }) {
   const [b, setB] = useState(points[points.length - 1]?.run_id || "");
   const runA = points.find((p) => p.run_id === a);
   const runB = points.find((p) => p.run_id === b);
-  if (points.length < 2) return <p className="sl-muted">Cần ít nhất hai run cùng bộ kịch bản và extractor để so sánh.</p>;
+  if (points.length < 2) return <p className="sl-muted">Cần ít nhất hai run để so sánh.</p>;
   const pick = (label: string, chosen: string, set: (v: string) => void) => (
     <label>
       {label}
       <select value={chosen} onChange={(e) => set(e.target.value)}>
         {points.map((p) => (
           <option key={p.run_id} value={p.run_id}>
-            {p.week} · {p.run_id} · skills v{p.skills_version ?? "đang chạy"}
+            {when(p)} · {p.run_id} · skills v{p.skills_version ?? "đang chạy"}
           </option>
         ))}
       </select>

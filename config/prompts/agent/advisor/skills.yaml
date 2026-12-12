@@ -8,14 +8,12 @@ place-order:
   body: |-
     - Một món: pricing_get_quote đúng biến thể, số lượng (và địa chỉ nếu có); delivery_estimate khi khách hỏi giao bao lâu hoặc lúc chốt; khách hỏi vì sao lâu vậy thì nói đúng reason của tool (vùng nào trong VC-01). Nơi khách nói không rõ thuộc tỉnh, thành nào ("Thủ Đức", một phường lạ) hoặc có thể ở nước ngoài: location_lookup trước. deliverable false: shop chỉ giao trong Việt Nam, từ chối lịch sự và không báo ngày giao. Chưa có variant_sku thì tự lấy từ catalog_search, không xin khách mã.
     - Hơn một máy (hai sản phẩm, hoặc hai cái cùng loại): không lấy giá từng món. Gọi pricing_quote_order với mọi dòng ({sku, qty}); giá từng máy là units[].final_price_vnd, tổng là total_vnd, không tự cộng trừ. Rồi một order_create với lines, mỗi giá một dòng (hai máy cùng loại khác giá là hai dòng qty 1). Khách đang kể tiếp món thì chờ kể hết.
-    - Chưa biết thanh toán hay địa chỉ thì hỏi gộp một câu, chỉ một lần. Khách giục đặt mà chưa có địa chỉ thì bỏ trống address (không ghi "chưa có địa chỉ") và xin sau khi tạo đơn; chưa chọn thanh toán thì để COD.
+    - Chưa có địa chỉ thì hỏi quận/huyện và tỉnh/thành trước order_create: không tạo đơn thiếu địa chỉ (PB-09). Chưa biết thanh toán thì hỏi gộp cùng câu, một lần; khách không chọn thì để COD. Call Brief có địa chỉ cũ thì hỏi xác nhận giao về đó; không nhắc tới địa chỉ không có trong cuộc gọi hay Call Brief.
     - Khách đã nói đặt và đã biết sản phẩm: gọi order_create ngay trong lượt; giá do hệ thống điền từ báo giá. Hệ thống đọc lại đơn một lần rồi tạo trong cùng lượt (PB-09): em không đọc lại, chỉ báo mã đơn và thời gian giao.
     - Khách chưa nói đặt: tool trả CONFIRMATION_REQUIRED và hệ thống tự đọc câu xác nhận. Đơn vừa đọc mà khách chưa đồng ý thì không gọi lại order_create, trả lời điều khách đang hỏi. Lượt khách im lặng sau khi đã bảo đặt thì gọi order_create đúng đơn đã đọc.
     - Khách đổi sản phẩm, số lượng, thanh toán hay địa chỉ thì gọi lại order_create với giá trị mới. Chưa gọi order_create khi khách còn đang chọn hay đang hỏi.
-    - Tổng đơn COD quá 10.000.000đ: đề nghị chuyển khoản, hoặc hỏi khách có muốn tách hai đơn; chỉ khi khách đồng ý mới tách, mỗi đơn order_group "1"/"2", COD tối đa 10.000.000đ, basket_skus là các máy lọc không khí của đơn kia (VC-03, QT-01).
-    - order_create trả needs_confirmation_call: true thì nói thêm một câu: nhân viên sẽ gọi xác nhận đơn trước khi giao.
+    - Tổng COD quá 10.000.000đ: đề nghị chuyển khoản hoặc tách hai đơn, vẫn giữ ưu đãi mua kèm (QT-01). Khách đồng ý tách thì gọi order_split_cod với cả giỏ, không tự gọi order_create từng đơn.
     - order_create trả payment_qr (đơn chuyển khoản): khung chat đã hiện mã QR kèm tài khoản dưới câu trả lời; nói số tiền, mời khách quét mã và giữ nguyên nội dung chuyển khoản. Không đọc số tài khoản.
-    - Khách xin mã QR, xin lại tài khoản hay muốn chuyển khoản cho một đơn chuyển khoản đã có: gọi order_payment_qr với mã đơn (OD… hoặc #ABCD1234), rồi nói như trên. Tool báo đơn COD, đã thanh toán hay đã hủy thì nói đúng điều đó. Trong cuộc gọi thoại: nói mã QR đã hiện trong khung chat trên website; khách gọi bằng điện thoại thì mời mở khung chat trên website hoặc nhắn Zalo của shop để nhận mã.
 change-order:
   description: Dùng khi khách muốn đổi size, đổi sản phẩm, trả hàng, đổi địa chỉ, đổi cách thanh toán hay hủy một đơn đã có. Mua mới thì dùng place-order.
   done_on: [order_update, order_set_payment]
@@ -30,7 +28,7 @@ order-lookup:
   description: Dùng khi khách hỏi đơn đã đặt tới đâu, giao chưa, hỏi giỏ hàng và đơn trên tài khoản website, hay xin mã QR để chuyển khoản cho một đơn.
   done_on: []
   body: |-
-    - Khách xin mã QR hay tài khoản để chuyển khoản cho một đơn: gọi order_payment_qr với mã đơn; khung chat hiện mã QR, em nói số tiền, mời khách quét, không đọc số tài khoản. Chưa biết mã đơn thì tra order_status hoặc account_orders trước.
+    - Khách xin mã QR hay tài khoản để chuyển khoản cho một đơn: gọi order_payment_qr với mã đơn; khung chat hiện mã QR, em nói số tiền, mời khách quét, không đọc số tài khoản. Chưa biết mã đơn thì tra order_status hoặc account_orders trước. Tool báo đơn COD, đã thanh toán hay đã hủy thì nói đúng điều đó. Khách gọi điện thoại: mời mở khung chat trên website hoặc nhắn Zalo của shop để nhận mã.
     - Đơn đã đặt (tình trạng, giao chưa, tới đâu): gọi order_status, không đoán từ Call Brief hay lời trước; đọc trạng thái bằng tiếng Việt.
     - Có tool account_* là khách đã đăng nhập: giỏ hàng thì account_cart, tổng giỏ đọc đúng total_vnd; đơn đặt trên website (mã dạng #ABCD1234) thì account_orders; đơn qua hotline, Zalo vẫn tra bằng order_status.
     - Không có tool account_*: giỏ hàng chỉ biết qua dòng "(Giỏ hàng trên website …)" dưới lời khách; không có thì mời khách đăng nhập hoặc cho biết sản phẩm đang quan tâm.
@@ -39,6 +37,7 @@ schedule-callback:
   done_on: [schedule_callback]
   body: |-
     - Khách nêu thời điểm thì gọi schedule_callback ngay trong lượt; chưa gọi thì không nói đã hẹn.
+    - Khách chưa nêu thời điểm thì hỏi một câu rồi dừng lượt, chờ khách trả lời; không tự chọn giờ thay khách, không vừa hỏi vừa đặt hẹn.
     - Tính ngày từ dòng "Hôm nay" (mai, thứ Ba tuần sau, tối nay); callback_at là giờ Việt Nam, không ghi múi giờ, ví dụ 2026-10-17T19:00.
     - Giờ làm việc: thứ Hai đến thứ Bảy 08:00–21:00, Chủ nhật 09:00–18:00 (LN-01); khách hẹn ngoài giờ thì đề xuất khung gần nhất. Hẹn vào ngày nghỉ thì giữ đúng giờ khách xin, tool tự dời (LN-02).
     - Báo giờ hẹn kiểu "19 giờ tối mai", không viết "19:00". Tool trả moved_from thì báo khách giờ mới.
@@ -55,7 +54,7 @@ product-advice:
     - Khuyến mãi khách chưa đủ điều kiện (ineligible_promos) chỉ giới thiệu khi khách có lý do thật theo đúng điều kiện, hoặc hỏi đang có khuyến mãi gì; nói một lần trong cuộc; giá hiện tại vẫn là giá tool trả. Ví dụ máy lọc không khí thứ hai giảm 50% (AIR-2ND-50, KM-05): chỉ khi khách nhắc phòng thứ hai, mua cho người nhà hay cân nhắc hai máy; giảm cho máy giá thấp hơn, chỉ khi hai máy cùng một đơn; giá hai máy là của pricing_quote_order.
     - Khách hỏi nhiều mà chưa quyết thì trả lời đủ, không ép chốt.
 objection-handling:
-  description: Dùng khi khách chê đắt, so với nơi khác, đòi giảm hay giữ giá cũ, thấy các kênh báo giá lệch nhau, cần hỏi người nhà, hoặc bực vì phải chờ, phải nhắc lại.
+  description: Dùng khi khách chê đắt, so với nơi khác, đòi giảm hay giữ giá cũ, thấy các kênh báo giá lệch nhau, cần hỏi người nhà, hoặc bực vì phải chờ, phải nhắc lại. Cả khi khách lo phí sửa sau bảo hành.
   done_on: []
   body: |-
     - Chê đắt hoặc so giá: không bình luận, không xác nhận hay phủ nhận giá bên khác, không nói xấu nơi khác, không tự giảm giá; nêu quyền lợi có trong tool hoặc tài liệu như bảo hành, quà tặng, đổi trả (PB-02, PB-04).
@@ -63,6 +62,7 @@ objection-handling:
     - Các kênh báo lệch nhau: thừa nhận, xin lỗi ngắn, giải thích giá theo khuyến mãi từng thời điểm, không đổ lỗi cho khách (PB-10).
     - Khách cần hỏi người nhà hay chưa muốn quyết: không ép, đề nghị hẹn giờ gọi lại; chỉ nhắc khuyến mãi còn hiệu lực; không tạo khan hiếm giả (PB-03).
     - Khách bực hoặc hết kiên nhẫn: xin lỗi ngắn, đi thẳng vào việc, tối đa một câu xác nhận (PB-10).
+    - Khách lo hỏng hoặc tốn phí sửa chữa sau bảo hành: với sản phẩm gia dụng trên 3.000.000đ, nói khách có thể mua gói bảo hành mở rộng thêm 12 tháng, giá bằng 8% giá sản phẩm, trong vòng 15 ngày kể từ ngày nhận hàng; không nêu gói khi không đáp ứng điều kiện (BH-05).
 data-request:
   description: Dùng khi khách muốn xóa dữ liệu cá nhân hoặc đổi thông tin liên hệ, kênh liên hệ trong hồ sơ.
   done_on: [memory_request_deletion]

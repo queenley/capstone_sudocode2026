@@ -27,7 +27,9 @@ resource "aws_rds_cluster" "main" {
   skip_final_snapshot                 = true # destroy: snapshot first by hand if the data matters (section 5.3)
 
   serverlessv2_scaling_configuration {
-    min_capacity = 0
+    # 0.5, not 0: at 0 it pauses when idle, and its 15-30 s wake-up outlasts the app's 10 s pool timeout. Terraform
+    # ignores this block; apply it with the modify-db-cluster line in eks-deploy.md (troubleshooting).
+    min_capacity = 0.5
     max_capacity = 4 # the Free plan's ceiling
   }
 

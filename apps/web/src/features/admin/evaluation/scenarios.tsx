@@ -3,7 +3,7 @@
 // reasons, and what it took. Failed first; a filter shows only the failed ones.
 import { useEffect, useState } from "react";
 import { api } from "@/services/api";
-import { format, Run, Scenario } from "./model";
+import { format, Run, Scenario, when } from "./model";
 
 export default function Scenarios({ points, token }: { points: Run[]; token: string }) {
   const [runId, setRunId] = useState(points[points.length - 1]?.run_id || "");
@@ -37,7 +37,7 @@ export default function Scenarios({ points, token }: { points: Run[]; token: str
           <select value={runId} onChange={(e) => setRunId(e.target.value)}>
             {[...points].reverse().map((p) => (
               <option key={p.run_id} value={p.run_id}>
-                {p.week} · {p.run_id}
+                {when(p)} · {p.run_id}
               </option>
             ))}
           </select>

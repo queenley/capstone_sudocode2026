@@ -16,7 +16,8 @@ so both paths answer alike:
 - :func:`enrich`: every applied promotion carries its end date, so the
   ``MemoryAgent`` can write ``promo_expiry`` (section 6.1);
 - :func:`search_catalog`: a ``catalog.search`` whose words match nothing is
-  retried loosely and says so;
+  retried with its typos fixed, then loosely, then against the brands and
+  models by their letters, and says which;
 - :func:`delivery_estimate`: the mock's own delivery rule, asked before an
   order exists, so the advisor can read the order back with its delivery
   time (PB-09).
@@ -47,11 +48,13 @@ import logging
 import os
 import re
 import unicodedata
+from functools import lru_cache
 from types import ModuleType
 from typing import Any, Awaitable, Callable
 
 from ...config.config_manager import btc_data_dir
 from ...components.guardrails import purchase
+from ...components.intake.spelling import QueryFixer
 from ..server_base import ToolFailure, database
 from . import delivery
 
@@ -329,26 +332,111 @@ def categories(prefix: str | None) -> list[str]:
     return sorted({p["category"] for p in mock().PRODUCTS if not prefix or p["category"].startswith(prefix)})
 
 
+#: A brand or model typed this close to the catalogue's, by shared letter triples (Dice), is offered to be confirmed.
+FUZZY_DICE = 0.5
+#: At most this many products offered on a fuzzy match.
+FUZZY_SHOWN = 5
+
+
+@lru_cache(maxsize=1)
+def catalog_fixer() -> QueryFixer:
+    """Typos fixed against the catalogue's own words: its names and its categories."""
+    texts = [p["name"] for p in mock().PRODUCTS]
+    texts += [p["category"].replace("/", " ").replace("-", " ") for p in mock().PRODUCTS]
+    return QueryFixer(texts)
+
+
+@lru_cache(maxsize=1)
+def brand_words() -> dict[str, frozenset[str]]:
+    """The words that name a brand or a model ("airpure", "xiaomi", "kangaroo"), folded, with the SKUs they name.
+
+    A word of a product's name written with a capital, the first word aside ("Máy", "Quạt"): the part of a name
+    a customer can misspell without the kind of product changing. Under four letters ("RO", "UF", "X") they are
+    too short to compare by letters.
+    """
+    named: dict[str, set[str]] = {}
+    for product in mock().PRODUCTS:
+        for word in re.findall(r"[^\W_]+", product["name"])[1:]:
+            if any(c.isupper() for c in word) and len(word) >= 4 and not word.isdigit():
+                named.setdefault(plain(word), set()).add(product["sku"])
+    return {word: frozenset(skus) for word, skus in named.items()}
+
+
+def _trigrams(word: str) -> set[str]:
+    return {word[i:i + 3] for i in range(len(word) - 2)}
+
+
+def fuzzy_brands(query: str) -> dict[str, str]:
+    """Words of *query* the catalogue does not hold that are close to a brand or model: typed -> brand (folded).
+
+    Close is a shared beginning of four letters or more ("xiaom", "panaso") or most letter triples in common
+    ("filips" and "philips", "kangaru" and "kangaroo"). A word close to two brands equally is left out.
+    """
+    fixer, brands = catalog_fixer(), brand_words()
+    found: dict[str, str] = {}
+    for typed in words(query):
+        if len(typed) < 4 or typed.isdigit() or typed in fixer:
+            continue
+        scored = []
+        for brand in brands:
+            if brand.startswith(typed) or typed.startswith(brand):
+                scored.append((1.0, brand))
+                continue
+            mine, theirs = _trigrams(typed), _trigrams(brand)
+            dice = 2 * len(mine & theirs) / (len(mine) + len(theirs)) if mine and theirs else 0.0
+            if dice >= FUZZY_DICE:
+                scored.append((dice, brand))
+        scored.sort(reverse=True)
+        if scored and (len(scored) == 1 or scored[0][0] > scored[1][0]):
+            found[typed] = scored[0][1]
+    return found
+
+
 async def search_catalog(args: dict[str, Any], search: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]) -> dict[str, Any]:
-    """``catalog.search``, retried loosely when the name matches nothing.
+    """``catalog.search``, retried with its typos fixed, then loosely, then by the letters of a brand.
 
     The mock wants every word of the query in a product's name, so "may loc
     khong khi" typed without diacritics, or "máy lọc không khí cho phòng
     ngủ", finds nothing, and a search that answers "nothing" to the name of a
     category the shop sells makes the model say the shop does not sell it.
-    The loose pass asks one category at a time because the mock answers at
-    most 20 products, and the catalogue has more. *search* runs one mock
-    search, through whichever path serves the tools, and returns its data.
+
+    1. As asked: ``match`` exact.
+    2. With typos fixed and diacritics put back from the catalogue's own words
+       (``intake.spelling``: "panasonc" -> "panasonic", "locj" -> "lọc"):
+       exact again, with ``spelling`` saying what was read as what.
+    3. Loosely: one category at a time, because the mock answers at most 20
+       products and the catalogue has more; ranked by a phrase in common.
+    4. A brand or model typed close to one the shop sells ("xiaom",
+       "filips"): ``match`` fuzzy, the products of that brand, for the advisor
+       to confirm with the customer before offering any.
+
+    *search* runs one mock search, through whichever path serves the tools,
+    and returns its data.
     """
     found = await search(args)
     if found.get("items") or not args.get("query"):
         return {**found, "match": "exact"}
+    fixed = catalog_fixer().fix(args["query"])
+    spelling = {"spelling": dict(fixed.spelling)} if fixed.spelling else {}
+    if fixed.changed:
+        found = await search({**args, "query": fixed.text})
+        if found.get("items"):
+            return {**found, "match": "exact", **spelling}
     rest = {k: v for k, v in args.items() if k != "query"}
     loose: list[dict[str, Any]] = []
     for category in categories(args.get("category")):
         loose += (await search({**rest, "category": category})).get("items") or []
-    ranked = rank(args["query"], loose)
-    return {"items": ranked[:10], "total": len(ranked), "match": "loose" if ranked else "none"}
+    ranked = rank(fixed.text, loose)
+    if ranked:
+        return {"items": ranked[:10], "total": len(ranked), "match": "loose", **spelling}
+    close = fuzzy_brands(fixed.text)
+    named = set().union(*(brand_words()[brand] for brand in close.values())) if close else set()
+    offered = list({item["sku"]: item for item in loose if item["sku"] in named}.values())
+    if offered:
+        offered.sort(key=lambda item: item["list_price_vnd"])
+        return {"items": offered[:FUZZY_SHOWN], "total": len(offered), "match": "fuzzy",
+                "spelling": {**fixed.spelling, **close}}
+    return {"items": [], "total": 0, "match": "none", **spelling}
 
 
 def _working_days(start: str, end: str) -> int:

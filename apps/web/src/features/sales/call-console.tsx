@@ -24,6 +24,7 @@ import Icon from "@/components/ui/Icon";
 import StepTrail, { type TurnStep } from "@/components/ui/StepTrail";
 import { HandoffBell } from "@/features/sales/handoff-alerts";
 import { groupCalls, groupOf } from "@/features/sales/call-groups";
+import { staffToken } from "@/lib/staff-token";
 
 const QUEUE_EVERY_MS = 5000;
 const CALL_EVERY_MS = 3000;
@@ -90,7 +91,7 @@ export default function CallConsole({
   );
 
   useEffect(() => {
-    setToken(sessionStorage.getItem("staff-token") || "");
+    setToken(staffToken());
     setTokenReady(true);
   }, []);
   useEffect(() => {
@@ -453,7 +454,7 @@ export default function CallConsole({
                         <small className="queue-meta">
                           <span className={`channel-badge channel-${c.channel}`}>{channels.join(" · ")}</span>
                           {list.length > 1 ? `${list.length} phiên · ` : ""}
-                          {ago(list[0].started_at)}
+                          {when(list[0].at || list[0].started_at)}
                         </small>
                       </span>
                     </button>
@@ -784,7 +785,7 @@ export default function CallConsole({
                     <span>
                       <strong>{CHANNEL[s.channel] || s.channel}</strong>
                       <small>
-                        {when(s.started_at)} · {s.ended_at ? "đã xong" : s.handoff_status === "pending" ? "chờ nhân viên" : "đang mở"} · {s.turn_count} lượt
+                        {when(s.at || s.started_at)} · {s.ended_at ? "đã xong" : s.handoff_status === "pending" ? "chờ nhân viên" : "đang mở"} · {s.turn_count} lượt
                       </small>
                     </span>
                   </button>
@@ -869,7 +870,7 @@ function TurnBubble({ turn }: { turn: AgentTurn }) {
     >
       <small>
         {label} ·{" "}
-        {new Date(turn.created_at).toLocaleTimeString("vi-VN", {
+        {new Date(turn.at || turn.created_at).toLocaleTimeString("vi-VN", {
           hour: "2-digit",
           minute: "2-digit",
         })}
@@ -1038,14 +1039,6 @@ function caller(c: AgentCall) {
 }
 
 /** How long ago, as a consultant reads a queue: "vừa xong", "5 phút trước", "2 giờ trước", then the date. */
-function ago(iso: string) {
-  const minutes = Math.round((Date.now() - Date.parse(iso)) / 60000);
-  if (minutes < 1) return "vừa xong";
-  if (minutes < 60) return `${minutes} phút trước`;
-  if (minutes < 24 * 60) return `${Math.round(minutes / 60)} giờ trước`;
-  return when(iso);
-}
-
 function when(iso: string) {
   return new Date(iso).toLocaleString("vi-VN", {
     hour: "2-digit",

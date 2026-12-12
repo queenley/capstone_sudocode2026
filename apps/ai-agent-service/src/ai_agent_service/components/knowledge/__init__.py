@@ -39,6 +39,15 @@ def _categories() -> dict[str, str]:
             for sku in (product["sku"], *(variant["variant_sku"] for variant in product.get("variants") or ()))}
 
 
+def _names() -> list[str]:
+    """The catalogue's product and variant names: words a customer asks with that the policies may never write."""
+    data = json.loads((btc_data_dir() / "catalog" / "products.json").read_text(encoding="utf-8"))
+    products = data if isinstance(data, list) else data["products"]
+    return [name for product in products
+            for name in (product.get("name"), *(variant.get("name") for variant in product.get("variants") or ()))
+            if name]
+
+
 def build(entries: Sequence[corpus.Chunk] | None = None, *, embed: bool = True) -> KnowledgeBase:
     """The organisers' corpus plus *entries*, indexed.
 
@@ -59,4 +68,5 @@ def build(entries: Sequence[corpus.Chunk] | None = None, *, embed: bool = True) 
         embedder = semantic.ensure(config.embedding.repo, directory, model_file=config.embedding.model_file,
                                    threads=config.embedding.threads)
         cache = directory / "vectors.npz"
-    return KnowledgeBase(chunks, settings=settings, embedder=embedder, cache=cache, categories=_categories())
+    return KnowledgeBase(chunks, settings=settings, embedder=embedder, cache=cache, categories=_categories(),
+                         vocabulary=_names())

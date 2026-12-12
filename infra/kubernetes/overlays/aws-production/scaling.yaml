@@ -6,16 +6,19 @@
 # The per-pod targets are first figures, not measurements: measure them with
 # `run_eval.py --performance --sessions <n>` and set them here (section 3.6).
 #
-# Every minimum is 1 (it was 2): a demo shop's traffic fits one pod of each, and two of each kept about seven nodes
+# Every other minimum is 1 (it was 2): a demo shop's traffic fits one pod of each, and two of each kept about seven nodes
 # running around the clock, which used up the account's Free plan credits and closed it on 2026-11-27. A pod that
 # dies is replaced in seconds to minutes; for a real shop's availability, put the minimums back to 2.
+#
+# The agent's minimum is 5: about 30 turns at once without waiting on KEDA and Karpenter, whose new node and 1.8 GB
+# image take one to three minutes. That covers about 50 people chatting (one message every 15-20 s, 2.7 s a turn).
 apiVersion: keda.sh/v1alpha1
 kind: ScaledObject
 metadata:
   name: ai-agent-service
 spec:
   scaleTargetRef: {name: ai-agent-service}
-  minReplicaCount: 1
+  minReplicaCount: 5
   maxReplicaCount: 10 # = MODEL_LIMITER_PODS in kustomization.yaml
   pollingInterval: 15
   cooldownPeriod: 300 # a voice call lasts minutes: never scale in under one

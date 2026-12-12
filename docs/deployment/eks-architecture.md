@@ -109,7 +109,7 @@ flowchart TB
 | Tầng | Công nghệ | Dùng vào việc gì | Ở đâu |
 |---|---|---|---|
 | Giao diện | **Next.js 16**, **React 19**, TypeScript 5.9, **Tailwind CSS 4** cùng các file CSS riêng; test giao diện bằng Playwright | trang shop, `/ban-hang` của nhân viên, `/admin`, `/developer`; gọi thoại qua WebSocket | [apps/web](../../apps/web) |
-| API gateway | **FastAPI**, Uvicorn, httpx, `websockets`, client `redis` (redis-py) nói chuyện với Valkey | một cổng `/api` cho mọi service; chuyển tiếp WebSocket thoại; rate limit theo IP | [apps/api-gateway](../../apps/api-gateway) |
+| API gateway | **FastAPI**, Uvicorn, httpx, `websockets`, client `redis` (redis-py) nói chuyện với Valkey | một cổng `/api` cho mọi service; chuyển tiếp WebSocket thoại; rate limit theo phiên (bearer token) hoặc IP | [apps/api-gateway](../../apps/api-gateway) |
 | Service nghiệp vụ | **FastAPI**, **SQLAlchemy**, **psycopg**, PyJWT, cryptography, OpenTelemetry | tài khoản và OTP, sản phẩm và đơn hàng, bán hàng; outbox trên Postgres | [packages/backend-common](../../packages/backend-common) |
 | Agent | **LangGraph** (đồ thị xử lý một lượt, checkpoint trên Postgres), **LangChain** (`langchain-openai`), FastAPI, Pydantic, jsonschema | trả lời từng lượt, gọi tool, guard, bộ nhớ khách, việc sau cuộc gọi | [apps/ai-agent-service](../../apps/ai-agent-service) |
 | Tool của agent | **FastMCP** (Model Context Protocol, chạy HTTP trên EKS) | 6 server: memory, catalog, crm, order, knowledge, account | [mcp/servers](../../apps/ai-agent-service/src/ai_agent_service/mcp/servers) |
@@ -281,7 +281,7 @@ Khi chạy local hoặc chạy đánh giá (`JOBS_QUEUE_URL` không đặt), kh�
 
 ### 3.1 Rate limit dùng chung
 
-**Gateway.** [api-gateway/src/main.py](../../apps/api-gateway/src/main.py) đếm theo cửa sổ một phút bằng Lua (`INCR` + `EXPIRE`, khóa `<RATE_PREFIX>:<ip>:<phút>`, ngưỡng 120). Khi Valkey lỗi, gateway trả **503** cho mọi `/api/*` (fail closed), nên Valkey là phụ thuộc bắt buộc của gateway.
+**Gateway.** [api-gateway/src/main.py](../../apps/api-gateway/src/main.py) đếm theo cửa sổ một phút bằng Lua (`INCR` + `EXPIRE`, khóa `<RATE_PREFIX>:<người gọi>:<phút>`). Người gọi là phiên, tức hash của bearer token (`conversation_token` của khách hoặc token nhân viên), ngưỡng `RATE_LIMIT_PER_MINUTE` = 120. Request không có token thì tính theo IP với cùng ngưỡng. Request có token cũng bị tính vào IP với ngưỡng rộng hơn, `RATE_LIMIT_PER_IP_PER_MINUTE` = 1200, để token tự bịa không né được giới hạn và vẫn đủ cho khoảng 50 người chung một Wi-Fi. IP là IP thật của khách vì uvicorn chạy với `--proxy-headers --forwarded-allow-ips "*"` và tin `X-Forwarded-For` của ALB; chỉ ALB tới được pod nên điều này an toàn. Khi Valkey lỗi, gateway trả **503** cho mọi `/api/*` (fail closed), nên Valkey là phụ thuộc bắt buộc của gateway.
 
 **Limiter model.** Request và token giữ trong sorted set theo `provider:model`; `acquire` chạy bằng một script Lua; trạng thái nghỉ sau 429 là một khóa có TTL dùng chung cho mọi pod. Valkey lỗi thì quay về limiter trong tiến trình, với giới hạn chia cho `MODEL_LIMITER_PODS` (10), để khách vẫn được trả lời.
 

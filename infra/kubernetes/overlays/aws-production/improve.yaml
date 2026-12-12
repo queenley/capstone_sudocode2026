@@ -46,6 +46,10 @@ spec:
               args: [learn]
               envFrom:
                 - secretRef: {name: telesales-secrets}
+              env:
+                # The embedding model the gap loop joins questions with (and an evaluation's knowledge server
+                # retrieves with): fetched once into EFS, then found there.
+                - {name: EMBEDDING_MODELS_DIR, value: /opt/telesales/models/embedding}
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities: {drop: [ALL]}
@@ -58,6 +62,7 @@ spec:
                 - {name: agent-data, mountPath: /opt/telesales/apps/ai-agent-service/data/improvement, subPath: improvement}
                 - {name: agent-data, mountPath: /opt/telesales/apps/ai-agent-service/data/kb, subPath: kb}
                 - {name: agent-data, mountPath: /opt/telesales/evaluation/runs, subPath: runs}
+                - {name: agent-data, mountPath: /opt/telesales/models, subPath: models}
           volumes:
             - name: agent-data
               persistentVolumeClaim: {claimName: agent-data}
@@ -95,6 +100,10 @@ spec:
               args: [tick]
               envFrom:
                 - secretRef: {name: telesales-secrets}
+              env:
+                # The embedding model the gap loop joins questions with (and an evaluation's knowledge server
+                # retrieves with): fetched once into EFS, then found there.
+                - {name: EMBEDDING_MODELS_DIR, value: /opt/telesales/models/embedding}
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities: {drop: [ALL]}
@@ -106,6 +115,7 @@ spec:
                 - {name: agent-data, mountPath: /opt/telesales/apps/ai-agent-service/data/improvement, subPath: improvement}
                 - {name: agent-data, mountPath: /opt/telesales/apps/ai-agent-service/data/kb, subPath: kb}
                 - {name: agent-data, mountPath: /opt/telesales/evaluation/runs, subPath: runs}
+                - {name: agent-data, mountPath: /opt/telesales/models, subPath: models}
           volumes:
             - name: agent-data
               persistentVolumeClaim: {claimName: agent-data}

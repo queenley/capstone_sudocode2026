@@ -24,7 +24,7 @@ from typing import Any, Awaitable, Callable
 
 from langchain_core.messages import AIMessage
 
-from ..components.guardrails.fallback import LINES
+from ..components.guardrails.fallback import line
 from ..components.guardrails.hard import GuardInput, check
 from ..components.handoff import copilot
 from ..components.improvement import signals
@@ -291,9 +291,9 @@ async def request_handoff(call_id: int, *, reason: str) -> dict[str, Any]:
         await conn.execute(
             "INSERT INTO turns (call_id, turn_id, speaker, content, meta) VALUES (%s, %s, 'agent', %s, %s) "
             "ON CONFLICT (call_id, turn_id, speaker) DO NOTHING",
-            (call_id, turn_id, LINES["bridging"], json.dumps({"bridging": True})),
+            (call_id, turn_id, line("bridging"), json.dumps({"bridging": True})),
         )
-    await harness.add_spoken(call_id, AIMessage(content=LINES["bridging"], id=f"agent-{turn_id}"))
+    await harness.add_spoken(call_id, AIMessage(content=line("bridging"), id=f"agent-{turn_id}"))
     logger.info("Handoff requested on call %s: %s", call_id, reason)
     alerts.wake()
     return row
@@ -486,7 +486,8 @@ async def save_faq(call_id: int, *, actor: Actor, question: str, answer: str) ->
 async def list_calls(*, open_only: bool, limit: int) -> list[dict[str, Any]]:
     async with connection() as conn:
         cursor = await conn.execute(
-            "SELECT c.*, (SELECT count(*) FROM turns t WHERE t.call_id = c.id AND t.speaker = 'customer') AS turn_count "
+            "SELECT c.*, (SELECT count(*) FROM turns t WHERE t.call_id = c.id AND t.speaker = 'customer') AS turn_count, "
+            "(SELECT t.meta->>'at' FROM turns t WHERE t.call_id = c.id AND t.meta ? 'at' ORDER BY t.id LIMIT 1) AS first_at "
             "FROM calls c WHERE (c.ended_at IS NULL OR EXISTS (SELECT 1 FROM turns t WHERE t.call_id = c.id "
             "AND t.speaker = 'customer')) "
             + ("AND c.ended_at IS NULL " if open_only else "")

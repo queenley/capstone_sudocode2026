@@ -280,6 +280,13 @@
   background: var(--surface);
   border: 1px solid var(--s-line);
 }
+/* A reply split into bubbles (lib/bubbles.ts): the corners between two bubbles of one reply are tighter. */
+.s-msg-assistant p + p {
+  border-top-left-radius: 4px;
+}
+.s-msg-assistant p:has(+ p) {
+  border-bottom-left-radius: 4px;
+}
 .s-msg-who {
   font-size: 11px;
   color: var(--s-muted);

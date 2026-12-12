@@ -131,7 +131,7 @@ export default function Methods({ runs }: { runs: Run[] }) {
             checked={onlyFull}
             onChange={(e) => setOnlyFull(e.target.checked)}
           />
-          Chỉ run đủ kịch bản ({most})
+          Chỉ run đầy đủ nhất
         </label>
         <label className="ad-check">
           <input
@@ -171,8 +171,7 @@ export default function Methods({ runs }: { runs: Run[] }) {
                     Nhãn {c.cohort}
                   </span>
                   <span className="sl-muted ad-methods__meta">
-                    {day(c.run.started_at)} · {c.run.n_scenarios ?? "?"} kịch
-                    bản
+                    {day(c.run.started_at)}
                     {c.run.skills_version != null
                       ? ` · skills v${c.run.skills_version}`
                       : ""}

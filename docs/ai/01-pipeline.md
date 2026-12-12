@@ -140,7 +140,18 @@ stateDiagram-v2
     ChờToken --> [*]: model xong
 ```
 
-Câu đã nói thì không rút lại được, nên nếu câu thứ hai bị chặn, luồng dừng và nói câu an toàn của lane. Quá 3 câu (trừ khi đọc lại đơn) thì phần thừa không được nói.
+Câu đã nói thì không rút lại được, nên nếu câu thứ hai bị chặn, luồng dừng và nói câu an toàn của lane.
+
+Một số câu không được nói, dù không bị chặn:
+
+- **Quá 3 câu:** phần thừa không được nói. Ngoại lệ: khi đọc lại đơn (`ORDER_SUMMARY`), và câu hỏi đầu tiên của câu trả lời (`_closing_question`), để khách biết phải trả lời gì.
+- **Câu báo đang chuyển máy** (`_early_bridging`):
+  - không được nói khi `handoff.transfer` chưa thành công;
+  - ngoài giờ làm việc thì không bao giờ được nói.
+
+  Câu hỏi đề nghị chuyển máy vẫn được nói. Câu chuyển máy do `respond` nói (bước 6).
+
+Trong một lượt chỉ có một lần `handoff.transfer`. Bản sinh lại gọi tool này lần nữa thì bị chặn bằng mã `ALREADY_DONE`, tránh mở phiếu thứ hai.
 
 ### Bước 5: `guard`, kiểm câu trả lời
 
@@ -157,7 +168,17 @@ Với luồng stream, mọi câu đã được kiểm ở bước 4, nên node n
 ### Bước 6: `respond`, nói hoặc gợi ý
 
 - Xóa dấu `[Bn]`, giữ danh sách dòng brief đã dùng.
-- Nếu `handoff.transfer` chạy thành công trong lượt: thêm câu nối "Dạ em kết nối anh/chị với đồng nghiệp phụ trách ngay ạ...", chuyển cuộc sang **copilot**.
+- Nếu `handoff.transfer` chạy thành công trong lượt: thêm câu chuyển máy `fallback.bridging(who, now)`, rồi chuyển cuộc sang **copilot**.
+  - Câu này xưng hô theo cách khách đã dùng.
+  - Trong giờ làm việc: "em kết nối {anh/chị} với đồng nghiệp phụ trách ngay ạ...".
+  - Ngoài giờ (LN-01: thứ Hai–thứ Bảy 08:00–21:00, Chủ nhật 09:00–18:00; LN-02: ngày nghỉ): "em đã chuyển yêu cầu … đồng nghiệp sẽ phản hồi khi vào ca, từ {giờ mở cửa kế tiếp}". Giờ mở cửa do `clock.nearest_working_time` tính.
+- Nếu `order.create` chạy sau câu đọc lại đơn trong cùng lượt: kết quả tool dặn model chỉ nói mã đơn và ngày giao, không đọc lại đơn lần nữa (`advisor.with_read_back`).
+- Báo tool lỗi: khách gọi điện (`asr_transcript` hoặc hotline) nghe "gọi lại"; khách nhắn tin đọc "nhắn lại".
+- Trên khung chat web và Zalo, một câu trả lời dài được tách thành nhiều bong bóng (web) hoặc nhiều tin (Zalo):
+  - Mỗi bong bóng tối đa 160 ký tự.
+  - Câu hỏi đứng riêng, nếu trước nó đã có hơn 60 ký tự.
+  - Code: `apps/web/src/lib/bubbles.ts` và `runtime/zalo.py` (`bubbles`, `send_reply`).
+  - Transcript vẫn lưu một câu trả lời.
 - Ở copilot: không nói gì với khách, bản nháp thành **gợi ý** trên console `/calls` cho nhân viên dùng, sửa hoặc bỏ.
 - Token PII được giải lại ở API: khách thấy lại số của mình. CCCD và số tài khoản không bao giờ được đọc lại, chỉ 4 số cuối.
 
@@ -222,7 +243,7 @@ flowchart LR
     MIC["Micro khách<br/>16 kHz"] --> VAD["Silero VAD<br/>cửa sổ 32 ms"]
     VAD -- "im 200 ms" --> ST{"Smart Turn v3.2<br/>nói xong chưa?"}
     ST -- "chưa, đang nghĩ" --> VAD
-    ST -- "xong (hoặc im 1,2 s)" --> ASR["ASR Zipformer 30M<br/>+ hotword thương hiệu"]
+    ST -- "xong (hoặc im 1,2 s)" --> ASR["ASR Zipformer 30M<br/>(greedy: hotword chưa có tác dụng)"]
     ASR --> LEX["lexicon sửa tên"] --> REP["model nhỏ sửa lời nghe sai<br/>(sản phẩm, tóm tắt, lượt gần)"] --> GRAPH["Đồ thị nóng"]
     GRAPH -- "từng câu đã kiểm" --> TTS["TTS VieNeu<br/>stream"]
     TTS --> SPK["Loa khách"]
@@ -239,7 +260,7 @@ flowchart LR
 | `false_interruption_ms: 2500` | | dừng mà không nghe được từ nào thì nói tiếp |
 | `asr: zipformer-30m` | RTF ~0,03–0,4 | nhanh nhất trên CPU với WER dùng được |
 
-Trong prompt, kênh thoại có ghi chú riêng: tối đa hai câu ngắn, mỗi lần một ý, đọc số tự nhiên. Kênh chat thì viết số dạng 3.290.000đ. Lý do chọn Zipformer thay vì PhoWhisper/VieGem: [Đánh giá §5](05-danh-gia.md#5-đánh-giá-asr).
+Trong prompt, kênh thoại có ghi chú riêng: tối đa hai câu ngắn, mỗi lần một ý, đọc số tự nhiên. Kênh chat thì viết số dạng 3.290.000đ. Lý do chọn Zipformer thay vì PhoWhisper/VieGem: [Đánh giá §5](05-danh-gia.md#5-đánh-giá-asr). Tên tiếng Anh bị nghe sai và cách xử lý: [ASR gặp từ tiếng Anh](07-asr-tu-tieng-anh.md).
 
 ---
 
@@ -261,14 +282,14 @@ Nguyên tắc: **lỗi không bao giờ là im lặng**.
 
 ## 1.6 Các model đang dùng
 
-Cấu hình: [config/models.yaml](../../apps/ai-agent-service/config/models.yaml). Mọi lời gọi chạy `temperature: 0` để tái lập được.
+Cấu hình: [config/models.yaml](../../apps/ai-agent-service/config/models.yaml). Model thường chạy `temperature: 0` để tái lập được; model suy luận (`gpt-5.6-luna`, `gpt-6-*`) không nhận temperature nên để `null`.
 
 | Vai trò | Model | Nằm trên đường nóng? |
 |---|---|---|
-| Advisor (soạn câu trả lời) | OpenAI `gpt-4.1-mini` (đổi được trong `/developer`) | có |
-| PolicyAgent (kiểm mềm) | TypeSafe `jev-latest`, timeout 1,5 s | có, chỉ câu rủi ro |
+| Advisor (soạn câu trả lời) | OpenAI `gpt-5.6-luna` (đổi được trong `/developer`) | có |
+| PolicyAgent (kiểm mềm) | OpenAI Decisions `gpt-6-luna` (`evaluators.policy`), timeout 1,5 s | có, chỉ câu rủi ro |
 | Compactor (gộp lượt cũ) | `gpt-4.1-mini` | có, chỉ khi > 16 tin nhắn |
 | MemoryAgent (trích fact) | `gpt-4.1-mini` | không (after_call) |
-| Extractor (chấm điểm) | `gpt-4.1-mini` | không (chỉ khi đánh giá) |
+| Extractor (chấm điểm) | `gpt-5.6-luna`, `reasoning_effort: low` (`product-extractor-v14`) | không (chỉ khi đánh giá) |
 | Embedding | `multilingual-e5-small` int8 ONNX, 118 MB, ~13 ms/câu | có |
 | ASR / TTS | Zipformer 30M / VieNeu | có (voice) |

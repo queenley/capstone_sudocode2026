@@ -183,6 +183,24 @@ def turn_clock(row: dict[str, Any], sent_at: datetime | None = None) -> datetime
     return sent_at or clock.at(row.get("business_day") or options.business_day())
 
 
+def turn_moments(turns: list[dict[str, Any]], business_day: Any = None) -> list[datetime]:
+    """When each turn happened on the shop's clock, not the server's: the moment the turn ran at (``meta.at``, the
+    business day or the moment a tester chose), else the last such moment plus the real time since it, so a
+    consultant's reply a minute later reads a minute later. A call older than ``meta.at`` starts at 10:00 on its
+    business day. *turns* are in order and carry ``created_at`` and ``meta``."""
+    moments: list[datetime] = []
+    anchor: tuple[datetime, datetime] | None = None
+    for turn in turns:
+        stamped = clock.parse_local((turn.get("meta") or {}).get("at"))
+        real = turn["created_at"]
+        if stamped is not None:
+            anchor = (stamped, real)
+        elif anchor is None:
+            anchor = (clock.at(business_day or options.business_day()), real)
+        moments.append(anchor[0] + (real - anchor[1]) if stamped is None else stamped)
+    return moments
+
+
 async def run_turn(row: dict[str, Any], **kwargs: Any) -> Outcome:
     """Take one turn (:func:`_run_turn`), counted as this pod's load while it runs (``runtime/load.py``)."""
     with load.turn():
@@ -374,6 +392,10 @@ class CallStore:
         reply = state.get("reply")
         if reply:
             rows.append(("agent", reply["text"], self._meta(state)))
+        # The turn's moment on the shop's clock (turn_clock): what the console and the call's memory show.
+        now = state.get("now")
+        if isinstance(now, datetime):
+            rows = [(speaker, text, {**meta, "at": now.astimezone(clock.VIETNAM).isoformat()}) for speaker, text, meta in rows]
         async with connection() as conn, conn.transaction():
             await require_writable_call(conn, self.call_id)
             cursor = await conn.execute("SELECT handoff_status FROM calls WHERE id = %s", (self.call_id,))
@@ -577,10 +599,11 @@ async def _remember_call(call_id: int, *, finalize: bool,
             cursor = await conn.execute("SELECT channel, business_day FROM calls WHERE id = %s", (call_id,))
             row = await cursor.fetchone()
         transcript, tool_log, number, turn_times = [], [], 0, {}
-        for turn in turns:
+        moments = turn_moments(turns, row["business_day"] if row else None)
+        for turn, moment in zip(turns, moments):
             if turn["speaker"] == "customer":
                 number += 1
-            turn_times[number] = turn["created_at"].isoformat()
+            turn_times[number] = moment.isoformat()
             transcript.append({"speaker": turn["speaker"], "text": turn["content"], "turn": number})
             for call in (turn["meta"] or {}).get("tool_calls") or []:
                 tool_log.append({**call, "turn": call.get("turn") or number})

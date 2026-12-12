@@ -1,8 +1,8 @@
 "use client";
-// One metric week by week, one line per series, the weeks a skills version went live marked. Shared by the
+// One metric run by run (each labelled by when it started), one line per series, the weeks a skills version went live marked. Shared by the
 // four rates and the performance figures; a percentage axis stops at 100, other units grow with their values.
 import { useState } from "react";
-import { format, Round, Run, Unit } from "./model";
+import { format, Round, Run, Unit, when } from "./model";
 
 const W = 520;
 const H = 240;
@@ -55,6 +55,7 @@ export default function TrendChart({
   const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, k) => +(k * step).toFixed(8));
   const y = (v: number) => PAD.top + innerH - (Math.max(0, Math.min(top, v)) / top) * innerH;
   const weeks = points.map((p) => p.week);
+  const labels = points.map(when);
   const ends = series.map((s) => {
     const i = s.values.map((v, k) => (v == null ? -1 : k)).filter((k) => k >= 0).pop() ?? 0;
     return { i, value: s.values[i] as number };
@@ -81,7 +82,7 @@ export default function TrendChart({
         <p className="sl-muted">Chưa đo.</p>
       ) : (
         <div className="ad-plot">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} theo tuần`}>
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} theo từng lần chạy`}>
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="ad-grid" />
@@ -90,10 +91,10 @@ export default function TrendChart({
                 </text>
               </g>
             ))}
-            {weeks.map((w, i) =>
+            {labels.map((w, i) =>
               points.length <= 6 || i % Math.ceil(points.length / 6) === 0 || i === points.length - 1 ? (
                 <text key={`${w}-${i}`} x={x(i)} y={H - 8} className="ad-tick" textAnchor="middle">
-                  {w.slice(5)}
+                  {w}
                 </text>
               ) : null,
             )}
@@ -142,20 +143,21 @@ export default function TrendChart({
                 onFocus={() => setHover(i)}
                 onBlur={() => setHover(null)}
                 tabIndex={0}
-                aria-label={`Tuần ${p.week}: ${series.map((s) => `${s.label} ${format(s.values[i], unit)}`).join(", ")}`}
+                aria-label={`${when(p)}: ${series.map((s) => `${s.label} ${format(s.values[i], unit)}`).join(", ")}`}
               />
             ))}
           </svg>
           {hover != null && (
             <div className="ad-tooltip" role="status" style={{ left: `${(x(hover) / W) * 100}%` }}>
-              <strong>Tuần {points[hover].week}</strong>
+              <strong>{when(points[hover])}</strong>
               {series.map((s) => (
                 <span key={s.key}>
                   <i className="ad-swatch" style={{ background: s.color }} aria-hidden /> {s.label}: {format(s.values[hover], unit)}
                 </span>
               ))}
               <small>
-                skills v{points[hover].skills_version ?? "đang chạy"} · {points[hover].advisor_model || "model ?"}
+                skills v{points[hover].skills_version ?? "đang chạy"} · {points[hover].advisor_model || "model ?"} ·{" "}
+                {points[hover].extractor_version || "extractor ?"}
               </small>
             </div>
           )}

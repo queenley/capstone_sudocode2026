@@ -16,6 +16,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 from functools import lru_cache
 from typing import Any, Mapping, Sequence
 
@@ -24,6 +25,7 @@ from langgraph.runtime import Runtime
 
 from ...agents.advisor import AdvisorFailure, AgentContext, Draft, shown_passages, system_prompt, _seen_in
 from ...agents.policy import PolicyInput
+from ...components import clock
 from ...components.context import compact, focus
 from ...components.context.budget import tokens as count_tokens
 from ...components.guardrails import actions, fallback, purchase
@@ -174,7 +176,8 @@ async def _knowledge(state: dict[str, Any], context: HotContext, said: str) -> d
     if context.harness is None or not said.strip():
         return None
     order_date, other_orders = _order_days(state, said)
-    found = await context.harness.data("kb_search", query=said, k=5, on=state["on"], order_date=order_date,
+    found = await context.harness.data("kb_search", query=with_product(said, state.get("seen_products") or []),
+                                       k=5, on=state["on"], order_date=order_date,
                                        other_order_dates=list(other_orders),
                                        about=[p["sku"] for p in state.get("seen_products") or [] if p.get("sku")],
                                        include=list(skill_book.LEARNED_CITES))
@@ -183,6 +186,35 @@ async def _knowledge(state: dict[str, Any], context: HotContext, said: str) -> d
     return {key: found.get(key) for key in ("hits", "top_score", "threshold", "abstain", "reason", "mode",
                                             "changelog", "version", "withheld", "explains", "version_differs")} | {
                                                 "order_date": order_date}
+
+
+#: Words that point back at a product already talked about, folded: "cái đó", "máy này", "con kia", "nó".
+POINTS_BACK = re.compile(
+    r"\b(?:(?:cai|may|con|chiec|loai|mau|san pham|sp|bo|doi|ban)\s+(?:do|nay|kia|ay|vua roi|luc nay|hoi nay)|no)\b")
+
+
+def with_product(said: str, seen: Sequence[Mapping[str, Any]]) -> str:
+    """*said*, with the product it points back at, for the knowledge search.
+
+    "cái đó bảo hành mấy năm" holds no word of the product, so the search
+    cannot find the passage written for it: the product last shown this call
+    is added to the query (never to what the advisor reads). Not when the
+    turn names a product of the call itself, nor when it points at nothing.
+    """
+    named = [p for p in seen if p.get("name")]
+    if not named:
+        return said
+    words = intake_text.plain(said)
+    if not POINTS_BACK.search(words) or any(_names(p["name"], words) for p in named):
+        return said
+    return f"{said} ({named[-1]['name']})"
+
+
+def _names(name: str, words: str) -> bool:
+    """Whether *words* (folded) name the product called *name*: a brand or model word of it, four letters or more."""
+    distinctive = [intake_text.plain(w) for w in re.findall(r"[^\W_]+", name)[1:]
+                   if len(w) >= 4 and any(c.isupper() for c in w)]
+    return any(re.search(rf"\b{re.escape(w)}\b", words) for w in distinctive)
 
 
 #: The turn mentions an order: the knowledge search then picks the policy version in force on that order's day.
@@ -583,7 +615,7 @@ async def _transfer(state: HotState, context: HotContext, agent_context: AgentCo
     """
     if state.get("handoff"):
         return {**_absorb(state, produced), "model_failures": 0,
-                "draft": {"text": fallback.line("tool_down", _who(state)), "fallback": True}}
+                "draft": {"text": _tool_down(state), "fallback": True}}
     reason = detail or _HANDOFF_DETAIL.get(state.get("route_reason") or "", "Trợ lý tự động không trả lời tiếp được.")
     said = [str(m.content) for m in state.get("messages") or [] if isinstance(m, HumanMessage)]
     story = " ".join(x for x in (reason, (summary or "").strip(),
@@ -604,12 +636,12 @@ async def _transfer(state: HotState, context: HotContext, agent_context: AgentCo
     update = _absorb(state, [*produced, entry])
     update["model_failures"] = 0
     if envelope.get("ok"):
-        update["draft"] = {"text": fallback.LINES["bridging"], "model": None, "model_calls": 0, "seconds": 0.0,
+        update["draft"] = {"text": fallback.bridging(_who(state), state.get("now")), "model": None, "model_calls": 0, "seconds": 0.0,
                            "fixed": True}
     else:
         logger.warning("Call %s: the harness could not transfer the call: %s", state.get("call_id"),
                        (envelope.get("error") or {}).get("message"))
-        update["draft"] = {"text": fallback.line("tool_down", _who(state)), "fallback": True}
+        update["draft"] = {"text": _tool_down(state), "fallback": True}
     return update
 
 
@@ -882,6 +914,10 @@ class _Attempt:
     correction: bool = False
     #: When the first token of the sentence being put together was generated, in ms of the turn.
     token_at: int | None = None
+    #: Sentences the customer heard in earlier turns of this call; empty when they asked to hear one again.
+    heard: tuple[str, ...] = ()
+    #: Whether an answer opening with one of those may be sent back once to be written again.
+    rewrite_repeat: bool = False
 
 
 def _soft_summary(reviews: Sequence[Any]) -> dict[str, Any] | None:
@@ -924,11 +960,14 @@ async def _streamed(state: HotState, context: HotContext, messages: list[Any], a
     carried: list[str] = []
     reviews = Reviews(_reviewer(state, context), head_start=review_head_start())
     view = replace(view, review_flags=reviews.flags)
+    heard = heard_before(state)
+    asks = customer_asks(state)
     corrected = False
     try:
         while True:
             # A retry is checked against every tool result of the turn, the abandoned runs' included.
-            attempt = _Attempt(said=list(carried), last_spoken=bool(carried), reviews=reviews)
+            attempt = _Attempt(said=list(carried), last_spoken=bool(carried), reviews=reviews, heard=heard,
+                               rewrite_repeat=regenerations == 0 and not asks)
             await _stream_once(state, context, messages, view, earlier + tuple(produced), timing, attempt)
             produced += [r for r in attempt.results if r not in produced]
             if not attempt.reasons:
@@ -1157,6 +1196,71 @@ def same_sentence(one: str, other: str) -> bool:
     return len(short) >= 5 and len(short & long) >= 0.9 * len(short)
 
 
+#: The customer asks to hear something again: then nothing said before is held back.
+ASKED_AGAIN = re.compile(r"\b(?:nhac lai|doc lai|noi lai|lap lai|chua nghe|nghe khong ro|khong nghe ro|gi co|sao co|"
+                         r"lai giup|lai cho|lai di|lai duoc khong|lai nhe)\b")
+#: Lines that are said again on purpose: an order read back or confirmed, a request the customer has not answered yet.
+SAID_AGAIN = re.compile(r"(?:tổng (?:cộng|đơn|tiền)|xác nhận đơn|lên đơn|mã đơn|đặt hàng|đọc lại đơn|cho em xin|"
+                        r"anh xác nhận|chị xác nhận|xác nhận giúp)", re.IGNORECASE)
+#: How many earlier messages of the call a repeat is looked for in.
+HEARD_MESSAGES = 8
+#: Why an answer that opened with an earlier turn's line is written again.
+REPEAT_REASON = ("khách đã nghe câu «{sentence}» ở lượt trước. Trả lời ngắn đúng điều khách vừa nói, không nhắc lại mã "
+                 "đơn, mã vận đơn, giá hay việc đã làm mà khách đã nghe; khách hỏi lại điều đó thì chỉ xác nhận ngắn.")
+
+
+def heard_before(state: HotState) -> tuple[str, ...]:
+    """The sentences the agent said in recent earlier turns, unless the customer now asks to hear something again."""
+    messages = list(state.get("messages") or [])
+    last_customer = next((str(m.content) for m in reversed(messages) if isinstance(m, HumanMessage)), "")
+    if ASKED_AGAIN.search(intake_text.plain(last_customer)):
+        return ()
+    heard: list[str] = []
+    for message in messages[-HEARD_MESSAGES:]:
+        if isinstance(message, AIMessage) and message.content:
+            splitter = SentenceSplitter()
+            heard += splitter.feed(str(message.content))
+            rest = splitter.flush()
+            heard += [rest] if rest else []
+    return tuple(heard)
+
+
+def repeats_earlier_turn(spoken: str, heard: Sequence[str], share: float = 0.9) -> bool:
+    """Whether *spoken* says again what an earlier turn said ("Nhân viên sẽ gọi xác nhận trước khi giao" each turn):
+    from five words up, at least *share* of the shorter one's words in the other, words of courtesy aside.
+
+    A question, an order read back or confirmed, and a request still unanswered are said again on purpose."""
+    if not heard or spoken.rstrip().endswith("?") or SAID_AGAIN.search(spoken):
+        return False
+    said = set(_content_words(spoken).split())
+    for sentence in heard:
+        short, long = sorted((said, set(_content_words(unmarked(sentence)).split())), key=len)
+        if len(short) >= 5 and len(short & long) >= share * len(short):
+            return True
+    return False
+
+
+#: Words that make the customer's turn a question: answering it with a fact said before is answering it.
+ASKS = re.compile(r"\?|\b(?:khong|bao nhieu|dau|nao|chua|phai khong|sao|gi|may|the nao|bao gio|luc nao|duoc khong|nhi)\b")
+#: How much of an opening line an earlier turn must hold for it to be written again, when the customer asked nothing.
+REWRITE_SHARE = 0.75
+
+
+def customer_asks(state: HotState) -> bool:
+    """Whether the customer's turn asks something, or says nothing: then an answer repeating a fact is not rewritten."""
+    last = next((str(m.content) for m in reversed(list(state.get("messages") or [])) if isinstance(m, HumanMessage)), "")
+    return not last.strip() or bool(ASKS.search(intake_text.plain(last)))
+
+
+#: Words of courtesy and address that differ between two tellings of the same line ("... ạ", "... chị nhé").
+COURTESY = {"da", "vang", "a", "nhe", "nha", "oi", "chi", "anh", "em", "minh", "ha"}
+
+
+def _content_words(sentence: str) -> str:
+    """*sentence* without its punctuation and its words of courtesy, for comparing what two lines say."""
+    return " ".join(word for word in re.findall(r"\w+", intake_text.plain(sentence)) if word not in COURTESY)
+
+
 async def _offer(state: HotState, context: HotContext, sentence: str, results: tuple[dict[str, Any], ...],
                  attempt: _Attempt, timing: dict[str, int | None]) -> bool:
     """Check one sentence and say it; False when it was blocked."""
@@ -1168,7 +1272,18 @@ async def _offer(state: HotState, context: HotContext, sentence: str, results: t
     if any(same_sentence(spoken, unmarked(said)) for said in attempt.said):
         attempt.last_spoken = False
         return True  # already said in this answer: a regeneration going on from it repeats its last line
-    if len(attempt.said) >= MAX_SENTENCES and not ORDER_SUMMARY.search(" ".join([*attempt.said, sentence])):
+    if attempt.said and repeats_earlier_turn(spoken, attempt.heard):
+        attempt.last_spoken = False
+        return True  # said in an earlier turn, and this answer already says something new
+    if not attempt.said and attempt.rewrite_repeat and repeats_earlier_turn(spoken, attempt.heard, REWRITE_SHARE):
+        # Opening, when the customer asked nothing, with what they already heard: written again once, then said.
+        attempt.reasons, attempt.blocked = [REPEAT_REASON.format(sentence=spoken)], sentence
+        return False
+    if _early_bridging(spoken, results, state.get("now")):
+        attempt.last_spoken = False
+        return True  # the transfer is not done yet: respond says the bridging line once the tool has run
+    if (len(attempt.said) >= MAX_SENTENCES and not ORDER_SUMMARY.search(" ".join([*attempt.said, sentence]))
+            and not _closing_question(spoken, attempt.said)):
         attempt.last_spoken = False
         return True  # past the length the rules allow: not said, the stream goes on to its end
     with stopwatch.span("guard"):
@@ -1189,6 +1304,33 @@ async def _offer(state: HotState, context: HotContext, sentence: str, results: t
     attempt.said.append(sentence)
     attempt.last_spoken = True
     return True
+
+
+def _tool_down(state: HotState) -> str:
+    """The tools-down line in the customer's channel: on a call they phone again, in a chat they write again."""
+    voice = state.get("input_mode") == "asr_transcript" or state.get("channel") == "hotline"
+    return fallback.line("tool_down_voice" if voice else "tool_down", _who(state))
+
+
+def _early_bridging(spoken: str, results: Sequence[dict[str, Any]], now: datetime | None = None) -> bool:
+    """Whether *spoken* says the customer is being put through when the model should not say it: not said.
+
+    Before ``handoff.transfer`` has run: the model tends to announce the transfer, then call the tool; heard first, the
+    line is a claim no tool has backed, and the review's correction follows it. Outside working hours, at all: when a
+    colleague will answer is the clock's to say (LN-01, LN-02), not the model's, whose opening time no source backs.
+    :func:`respond` says the bridging line, with that time, once the transfer is done. An offer ("em chuyển anh sang
+    đồng nghiệp nhé?") is a question, and is said."""
+    if spoken.rstrip().endswith("?") or not fallback.is_bridging(spoken):
+        return False
+    if now is not None and not clock.is_working_time(now):
+        return True
+    return not any(r.get("name") == "handoff.transfer" and (r.get("result") or {}).get("ok") for r in results)
+
+
+def _closing_question(spoken: str, said: Sequence[str]) -> bool:
+    """Whether *spoken*, past :data:`MAX_SENTENCES`, is still said: the answer's question when none was said yet.
+    Cut, the customer hears an answer with nothing to reply to ("Mình đặt không ạ?" as a fourth sentence)."""
+    return spoken.rstrip().endswith("?") and not any(unmarked(s).rstrip().endswith("?") for s in said)
 
 
 async def _say(context: HotContext, text: str, timing: dict[str, int | None], *, token_at: int | None = None) -> None:
@@ -1302,6 +1444,7 @@ def guard_input(state: HotState, context: HotContext, text: str, results: tuple[
         warnings=tuple(state.get("freshness") or []) if tier == "VERIFIED" else (),
         promotions=promotions(),
         on=state.get("on"),
+        now=state.get("now"),
         own_orders=frozenset(
             [str(o["order_id"]) for o in state.get("created_orders") or [] if o.get("order_id")]
             + [code for r in results if r.get("name") == "order.create" and (r.get("result") or {}).get("ok")
@@ -1407,9 +1550,10 @@ async def respond(state: HotState, runtime: Runtime[HotContext]) -> dict[str, An
     )
     if handoff is not None:
         if not fallback.is_bridging(text):
-            text = f"{text} {fallback.LINES['bridging']}".strip()
+            bridge = fallback.bridging(_who(state), state.get("now"))
+            text = f"{text} {bridge}".strip()
             if streamed:
-                await _say(context, fallback.LINES["bridging"], timing)
+                await _say(context, bridge, timing)
         brief = (handoff.get("args") or {}).get("brief") or {}
         # HANDOFF_AUTO_ACCEPT (test runs): the system accepts at once and the agent goes on answering.
         auto = handoff_auto_accept()

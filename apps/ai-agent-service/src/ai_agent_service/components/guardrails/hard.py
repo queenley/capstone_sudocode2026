@@ -26,12 +26,14 @@ from __future__ import annotations
 import re
 from itertools import combinations
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Iterable, Literal, Mapping
 
 from .. import clock
 from ..intake.itn import amounts, format_vnd
 from ..intake.pii import PATTERNS, TOKEN
 from . import Verdict
+from .fallback import is_bridging
 from .actions import COD_LIMIT_VND
 from .purchase import units_key
 
@@ -99,6 +101,22 @@ class GuardInput:
     on: str | None = None
     #: The codes of the orders this call created: the caller placed them, whoever the number belongs to.
     own_orders: frozenset[str] = field(default_factory=frozenset)
+    #: The turn's clock: whether a person can take the call now (LN-01, LN-02). None skips that check.
+    now: datetime | None = None
+
+
+#: A transfer said as happening now: "kết nối ngay", "chờ em một chút", "giữ máy".
+TRANSFER_NOW = re.compile(r"\b(?:ngay|liền|giữ máy|(?:chờ|đợi) (?:em|máy|chút|xíu|một)|một (?:chút|xíu|lát))\b", re.IGNORECASE)
+
+
+def _closed_bridging(text: str, view: GuardInput) -> list[str]:
+    """A transfer promised for now while the switchboard is closed (LN-01, LN-02): nobody takes it until it opens."""
+    if view.now is None or clock.is_working_time(view.now) or not is_bridging(text) or not TRANSFER_NOW.search(text):
+        return []
+    opening = clock.moment_label(clock.nearest_working_time(view.now, not_before=view.now))
+    return [f"Ngoài giờ làm việc (LN-01, LN-02): không hứa kết nối ngay hay bảo khách chờ máy; đồng nghiệp phản hồi "
+            f"khi vào ca, từ {opening}. Cần chuyển thì gọi handoff_transfer và không tự nói câu chuyển máy: hệ thống "
+            f"tự báo khách."]
 
 
 def numbers_in(value: Any) -> set[int]:
@@ -231,6 +249,7 @@ def check(view: GuardInput) -> Verdict:
         reasons.append("Không được nhận là người thật.")
     reasons += _tier(text, view)
     reasons += _not_started(text, view)
+    reasons += _closed_bridging(text, view)
     return Verdict(not reasons, tuple(dict.fromkeys(reasons)))
 
 

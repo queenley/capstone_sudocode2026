@@ -69,6 +69,27 @@ def _catalogue() -> dict:
     return _catalogue_at(str((btc_data_dir() / CATALOG_PATH).resolve()))
 
 
+def variant_label(name: str, variant: dict) -> str:
+    """*name* with the variant's size and colour, as a customer hears it: "Áo khoác gió Windbreak size S màu navy"."""
+    from ..memory.brief import COLOURS
+
+    size = f" size {variant['size']}" if variant.get("size") else ""
+    colour = f" màu {COLOURS.get(str(variant['color']), str(variant['color']))}" if variant.get("color") else ""
+    return f"{name}{size}{colour}"
+
+
+def product_name(sku: str) -> str | None:
+    """The catalogue's name for *sku*, a product's or a variant's (with its size and colour); None when unknown.
+    What an order read back says when no search this turn named it (PB-09: the exact variant)."""
+    for product in _catalogue().get("products") or []:
+        if product.get("sku") == sku:
+            return product.get("name")
+        for variant in product.get("variants") or []:
+            if variant.get("variant_sku") == sku:
+                return variant_label(str(product.get("name") or ""), variant)
+    return None
+
+
 def _index_keys() -> tuple[str, str]:
     return (json.dumps(_catalogue(), sort_keys=True, ensure_ascii=False),
             json.dumps(get_models_config().voice.lexicon.get('corrections') or {}, sort_keys=True, ensure_ascii=False))

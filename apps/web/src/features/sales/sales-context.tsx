@@ -14,6 +14,8 @@ type SalesData = {
   calls: AgentCall[] | null;
   orders: Order[] | null;
   callbacks: Callback[] | null;
+  /** The shop's business day, YYYY-MM-DD: "today" on these pages. */
+  businessDay: string | null;
   access: { calls: boolean; orders: boolean };
   checked: boolean;
   error: string;
@@ -38,21 +40,24 @@ export function SalesProvider({ token, role, children }: { token: string; role: 
   const [calls, setCalls] = useState<AgentCall[] | null>(null);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [callbacks, setCallbacks] = useState<Callback[] | null>(null);
+  const [businessDay, setBusinessDay] = useState<string | null>(null);
   const [access, setAccess] = useState({ calls: false, orders: false });
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
   const [focus, setFocus] = useState<{ id: number; at: number } | null>(null);
 
   const refresh = useCallback(async () => {
-    const [c, o, cb] = await Promise.allSettled([
+    const [c, o, cb, clock] = await Promise.allSettled([
       api<AgentCall[]>("/api/agent/calls?open_only=false&limit=100", token),
       api<Order[]>("/api/seller/orders", token),
       api<Callback[]>("/api/agent/callbacks", token),
+      api<{ day: string }>("/api/agent/clock", token),
     ]);
     setAccess({ calls: c.status === "fulfilled", orders: o.status === "fulfilled" });
     if (c.status === "fulfilled") setCalls(c.value);
     if (o.status === "fulfilled") setOrders(o.value);
     if (cb.status === "fulfilled") setCallbacks(cb.value);
+    if (clock.status === "fulfilled") setBusinessDay(clock.value.day);
     setError(c.status === "rejected" && o.status === "rejected" ? "Tài khoản này không có quyền vào trang bán hàng." : "");
     setChecked(true);
   }, [token]);
@@ -78,6 +83,7 @@ export function SalesProvider({ token, role, children }: { token: string; role: 
       calls,
       orders,
       callbacks,
+      businessDay,
       access,
       checked,
       error,
@@ -86,7 +92,7 @@ export function SalesProvider({ token, role, children }: { token: string; role: 
       focus,
       openCall,
     }),
-    [token, role, calls, orders, callbacks, access, checked, error, refresh, focus, openCall],
+    [token, role, calls, orders, callbacks, businessDay, access, checked, error, refresh, focus, openCall],
   );
 
   return <SalesContext.Provider value={value}>{children}</SalesContext.Provider>;

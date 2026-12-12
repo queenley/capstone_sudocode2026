@@ -1,12 +1,13 @@
 "use client";
-// The staff sign-in both workspaces share (/ban-hang, /admin). The login (/login) keeps the token and the role in
-// sessionStorage ("staff-token", "staff-role"). The role only decides which links are shown: the API checks every call.
+// The staff sign-in both workspaces share (/ban-hang, /admin). The login (/login) keeps the token and the role until
+// the token expires (lib/staff-token.ts). The role only decides which links are shown: the API checks every call.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Logo } from "@/components/brand/Logo";
+import { clearStaff, readStaff } from "@/lib/staff-token";
 
 export type StaffSession = {
-  /** null while the page has not read sessionStorage yet; "" when nobody is signed in. */
+  /** null while the page has not read the stored session yet; "" when nobody is signed in. */
   token: string | null;
   role: string;
   signOut: () => void;
@@ -17,13 +18,13 @@ export function useStaffSession(): StaffSession {
   const [role, setRole] = useState("");
 
   useEffect(() => {
-    setToken(sessionStorage.getItem("staff-token") || "");
-    setRole(sessionStorage.getItem("staff-role") || "");
+    const staff = readStaff();
+    setToken(staff?.token || "");
+    setRole(staff?.role || "");
   }, []);
 
   const signOut = useCallback(() => {
-    sessionStorage.removeItem("staff-token");
-    sessionStorage.removeItem("staff-role");
+    clearStaff();
     setToken("");
     setRole("");
   }, []);

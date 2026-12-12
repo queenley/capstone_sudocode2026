@@ -9,7 +9,8 @@ The flow, per message Zalo posts to ``POST /api/channels/zalo/webhook``:
    open; the agent's call carries their Zalo user id as ``channel_ref``, the
    key the agent identifies customers by (``crm.get_customer(zalo_id=...)``).
 4. The turn runs exactly as a web chat turn (``conversations.answer_turn``);
-   the reply goes back through the OA customer-service message API. When a
+   the reply goes back through the OA customer-service message API, as a few
+   short messages (:func:`bubbles`), then the product links. When a
    consultant has the conversation, the agent stays silent and the
    consultant's reply from the console is sent to Zalo instead.
 
@@ -35,6 +36,7 @@ Without send credentials, replies are logged in ``zalo_messages`` with status
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -317,6 +319,78 @@ async def send_image(user_id: str, url: str, caption: str = "", conversation_id:
     return {"status": status, "error": error}
 
 
+#: A reply is sent as a few short messages, as a person writes on Zalo (:func:`bubbles`), this far apart: they arrive
+#: in order and read as typed, not as one block. The first goes out at once.
+BUBBLE_PAUSE_S = 0.4
+#: A message grows to about this many characters before the next sentence starts a new one.
+BUBBLE_CHARS = 160
+#: A question gets its own message once what the reply said before it is this long.
+QUESTION_APART = 60
+#: The end of a sentence: . ! ? or … (and a closing quote or bracket), then space.
+_SENTENCE_END = re.compile(r"([.!?…][\"”')\]]?)\s+(?=\S)")
+#: "TP. HCM", "Q. 7": a one- or two-capital abbreviation, not the end of a sentence ("COD." is).
+_ABBREVIATION = re.compile(r"(?:^|\s)([^\W\d_]{1,2})\.$")
+
+
+def sentences(line: str) -> list[str]:
+    """The sentences of one line, in order: a break where a sentence ends before a capital, a digit or a quote."""
+    out, start = [], 0
+    for match in _SENTENCE_END.finditer(line):
+        following = line[match.end()]
+        if not (following.isupper() or following.isdigit() or following in "\"“("):
+            continue
+        end = match.start() + len(match.group(1))
+        abbreviation = _ABBREVIATION.search(line[start:end])
+        if abbreviation and abbreviation.group(1).isupper():
+            continue
+        out.append(line[start:end].strip())
+        start = end
+    out.append(line[start:].strip())
+    return [s for s in out if s]
+
+
+def bubbles(text: str) -> list[str]:
+    """*text* as the messages it is sent in: every paragraph (lines apart by a blank line) apart, its sentences
+    packed up to :data:`BUBBLE_CHARS`, a line break kept where a line ended, a closing question on its own once the
+    reply has said :data:`QUESTION_APART` characters before it. A sentence is never cut.
+
+    The web chat shows a reply the same way (``apps/web/src/lib/bubbles.ts``): keep the two in step."""
+    out: list[str] = []
+    said = 0
+    for paragraph in re.split(r"\r?\n[ \t]*\r?\n", text or ""):
+        current = ""
+        for line in re.split(r"\r?\n", paragraph):
+            for k, sentence in enumerate(sentences(line)):
+                joint = "\n" if k == 0 else " "
+                apart = current and (len(current) + len(joint) + len(sentence) > BUBBLE_CHARS
+                                     or (sentence.endswith("?") and said >= QUESTION_APART))
+                if apart:
+                    out.append(current)
+                    current = sentence
+                else:
+                    current = current + joint + sentence if current else sentence
+                said += len(sentence) + 1
+        if current:
+            out.append(current)
+    return out
+
+
+async def send_reply(user_id: str, reply: str, links: str = "", conversation_id: str | None = None) -> dict[str, Any]:
+    """Send the agent's *reply* as :func:`bubbles`, one Zalo message each, then *links* as the last one.
+
+    Stops at the first message that is not sent, so the customer never gets the end of a reply without its start;
+    the result is that message's (``sent`` when all went)."""
+    parts = [*bubbles(reply), *([links.strip()] if links.strip() else [])]
+    result: dict[str, Any] = {"status": "skipped"}
+    for index, part in enumerate(parts):
+        if index:
+            await asyncio.sleep(BUBBLE_PAUSE_S)
+        result = await send(user_id, part, conversation_id)
+        if result["status"] != "sent":
+            break
+    return result
+
+
 def qr_caption(qr: dict[str, Any]) -> str:
     """What goes under the transfer QR on Zalo: the amount and the note, which the picture also carries."""
     amount = f"{int(qr.get('amount_vnd') or 0):,}".replace(",", ".")
@@ -380,8 +454,8 @@ async def handle(app: Any, event: dict[str, Any]) -> dict[str, Any]:
     if result.get("waiting") or not result.get("reply"):
         # A consultant has it: their reply from the console goes to Zalo.
         return {"status": "waiting_for_staff", "conversation_id": conversation.id}
-    sent = await send(user_id, result["reply"] + product_links(result["reply"], result.get("seen_products") or []),
-                      conversation.id)
+    sent = await send_reply(user_id, result["reply"], product_links(result["reply"], result.get("seen_products") or []),
+                            conversation.id)
     qr = result.get("payment_qr")
     if sent["status"] == "sent" and qr and qr.get("qr_url"):
         # The bank transfer QR the turn made, as a picture after the words (api/routes/conversations.py).

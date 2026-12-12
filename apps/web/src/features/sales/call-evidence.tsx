@@ -45,6 +45,9 @@ const tool = (name?: string) => (name || "").replace("_", ".");
 const record = (value: unknown) => (value && typeof value === "object" ? (value as Record<string, unknown>) : {});
 const num = (value: unknown) => (typeof value === "number" ? value : undefined);
 const str = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+/** A server-clock moment of the call (*iso*) moved onto the shop's clock: the call's ``at`` plus the time since it began. */
+const shopClock = (call: { at?: string; started_at: string }, iso: string) =>
+  call.at ? Date.parse(call.at) + (Date.parse(iso) - Date.parse(call.started_at)) : Date.parse(iso);
 
 /** The products a turn (or a whole call) rests on: quoted, checked, ordered or named in a reply; first seen first.
  * A search's results count only when a reply names them: a search lists eight products, the customer heard one. */
@@ -239,8 +242,8 @@ export default function CallEvidence({ detail, token }: { detail: AgentCallDetai
           <dt>Kênh</dt>
           <dd>{CHANNEL_NAMES[detail.channel] || detail.channel}{detail.channel_ref ? ` · ${detail.channel_ref}` : ""}</dd>
           <dt>Bắt đầu</dt>
-          <dd>{new Date(detail.started_at).toLocaleString("vi-VN")}</dd>
-          {detail.ended_at && (<><dt>Kết thúc</dt><dd>{new Date(detail.ended_at).toLocaleString("vi-VN")}</dd></>)}
+          <dd>{new Date(detail.at || detail.started_at).toLocaleString("vi-VN")}</dd>
+          {detail.ended_at && (<><dt>Kết thúc</dt><dd>{new Date(shopClock(detail, detail.ended_at)).toLocaleString("vi-VN")}</dd></>)}
           <dt>Mã khách</dt>
           <dd>{detail.customer_id || "—"} · {detail.tier}</dd>
           <dt>Lane</dt>

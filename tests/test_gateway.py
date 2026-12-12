@@ -74,6 +74,24 @@ def test_local_rate_limit_is_bounded_and_explains_retry(gateway):
     assert max(map(len, module.app.state.rate_buckets.values())) <= 121
 
 
+def test_each_session_has_its_own_limit_behind_one_ip(gateway, monkeypatch):
+    module, client = gateway
+    monkeypatch.setattr(module, "RATE_LIMIT", 3)
+    monkeypatch.setattr(module, "RATE_LIMIT_PER_IP", 5)
+    upstream(module, lambda _: httpx.Response(200, json=[]))
+    first, second = {"Authorization": "Bearer one"}, {"Authorization": "Bearer two"}
+    assert [client.get("/api/catalog", headers=first).status_code for _ in range(4)] == [200, 200, 200, 429]
+    assert client.get("/api/catalog", headers=second).status_code == 200
+    # Made-up tokens share the IP's wider limit (5 here), so changing the token does not lift it.
+    assert client.get("/api/catalog", headers={"Authorization": "Bearer three"}).status_code == 200
+    assert client.get("/api/catalog", headers={"Authorization": "Bearer four"}).status_code == 429
+
+
+def test_dockerfile_trusts_the_load_balancer_for_the_customer_ip():
+    dockerfile = (Path(__file__).parents[1] / "apps/api-gateway/Dockerfile").read_text()
+    assert '"--proxy-headers", "--forwarded-allow-ips", "*"' in dockerfile
+
+
 def test_stream_is_forwarded_without_reformatting(gateway):
     module, client = gateway
     data = b'event: delta\ndata: {"text":"test"}\n\nevent: done\ndata: {}\n\n'

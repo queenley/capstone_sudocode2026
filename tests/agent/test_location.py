@@ -127,3 +127,27 @@ def test_an_order_to_a_place_written_out_in_full_keeps_its_consent(monkeypatch, 
     with pytest.raises(Reached):
         asyncio.run(crm.order_create(**args, call_id=context.call_id, turn_id=context.turn_id,
                                      purchase_authorization=token, idempotency_key=key))
+
+
+def test_location_lookup_reads_the_address_behind_its_vault_token():
+    """The model sees <ADDR_1>; the gazetteer must get the words (2026-12-05: a lookup of "Cầu Giấy, Hà Nội" found
+    nowhere and no order was placed)."""
+    from types import SimpleNamespace
+
+    from ai_agent_service.components.intake.pii import Vault
+    from ai_agent_service.mcp.tools import ToolGuardMiddleware
+
+    class Request(SimpleNamespace):
+        def override(self, **changes):
+            return Request(**{**self.__dict__, **changes})
+
+    vault = Vault()
+    token = vault.put("ADDR", "Cầu Giấy, Hà Nội")
+    context = SimpleNamespace(account_id=None, on=None, customer_phone=None, tier="UNKNOWN", lane="NEW",
+                              addresses={}, vault=vault, customer_id=None, call_id=None)
+    request = Request(runtime=SimpleNamespace(context=context), tool=SimpleNamespace(name="location_lookup",
+                                                                                     args={"place": {}}),
+                      tool_call={"name": "location_lookup", "args": {"place": token}, "id": "1"})
+    place = ToolGuardMiddleware.__new__(ToolGuardMiddleware)._with_context(request).tool_call["args"]["place"]
+    assert place == "Cầu Giấy, Hà Nội"
+    assert location.lookup(place)["found"]

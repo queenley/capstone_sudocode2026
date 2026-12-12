@@ -27,6 +27,7 @@ import { variantLabel } from "@/lib/catalog";
 import { catalogOnce } from "@/lib/mentions";
 import { account as accountStore, useAccount } from "@/lib/account";
 import { newKey } from "@/lib/cart-items";
+import { bubbles } from "@/lib/bubbles";
 import ReturningWelcome from "@/components/shop/ReturningWelcome";
 import Icon from "@/components/ui/Icon";
 import StepTrail, { mergeStep, type TurnStep } from "@/components/ui/StepTrail";
@@ -710,6 +711,9 @@ function ConversationWidget({ customerId, customerName = null }: { customerId?: 
                   ))}
                 {line.speaker === "customer" && (line.voice || line.text.includes(VOICE_MARK)) ? (
                   <CustomerWords line={line} audio={audio.current} />
+                ) : line.speaker === "assistant" && line.text ? (
+                  // A long reply as a few short bubbles, as a person writes in a chat (lib/bubbles.ts).
+                  bubbles(line.text).map((part, j) => <p key={j}>{part}</p>)
                 ) : (
                   <p>
                     {line.text ||

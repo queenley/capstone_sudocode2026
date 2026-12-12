@@ -617,7 +617,10 @@ def _embed() -> Any:
     from ...config.config_manager import embedding_dir, get_knowledge_config
 
     config = get_knowledge_config().embedding
-    embedder = semantic.load(embedding_dir() / config.name, model_file=config.model_file) if config else None
+    # ensure, as the knowledge server: the improve image ships no model, so the first round fetches it (to
+    # EMBEDDING_MODELS_DIR, on EFS in the cluster) and the next ones find it there.
+    embedder = (semantic.ensure(config.repo, embedding_dir() / config.name, model_file=config.model_file,
+                                threads=config.threads) if config else None)
     if embedder is None:
         raise ValueError("No embedding model: joining questions by meaning needs one")
     return lambda texts: embedder.embed(list(texts), kind="query")

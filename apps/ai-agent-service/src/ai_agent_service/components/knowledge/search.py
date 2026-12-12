@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Literal, Mapping, Sequence
 
 from .. import market
+from ..intake.spelling import QueryFixer
 from ..intake.text import plain
 from .corpus import THROUGH_TOOLS, Chunk, by_id, covers
 from .lexical import Lexical, fuse
@@ -121,6 +122,10 @@ class Result:
     explains: tuple[str, ...] = ()
     #: The other orders' days on which a passage of this result would not hold: which order is meant must be asked.
     version_differs: tuple[str, ...] = ()
+    #: What was searched for when it differs from *query*: typos fixed, diacritics put back (``intake.spelling``).
+    searched: str | None = None
+    #: Word as typed -> word searched for.
+    spelling: Mapping[str, str] = field(default_factory=dict)
 
 
 class KnowledgeBase:
@@ -134,6 +139,7 @@ class KnowledgeBase:
         embedder: Embedder | None = None,
         cache: Path | None = None,
         categories: Mapping[str, str] | None = None,
+        vocabulary: Sequence[str] = (),
     ) -> None:
         ids = [c.chunk_id for c in chunks]
         if len(ids) != len(set(ids)):
@@ -148,6 +154,10 @@ class KnowledgeBase:
         #: The catalogue's category of each SKU, for an entry written for a category.
         self._categories = dict(categories or {})
         self._vectors = Vectors(embedder, documents, cache=cache) if embedder is not None else None
+        #: Extra texts whose words a query may be corrected to (the catalogue's names).
+        self._vocabulary = tuple(vocabulary)
+        #: Typos and missing diacritics, fixed against the words of these passages before searching.
+        self._fixer = QueryFixer([*(c.indexed for c in chunks), *(c.title for c in chunks), *self._vocabulary])
 
     @property
     def mode(self) -> str:
@@ -156,7 +166,7 @@ class KnowledgeBase:
     def extended(self, extra: Sequence[Chunk]) -> "KnowledgeBase":
         """This base with *extra* chunks added (entries saved at runtime), same model and cache."""
         return KnowledgeBase([*self.chunks, *extra], settings=self.settings, embedder=self._embedder, cache=self._cache,
-                             categories=self._categories)
+                             categories=self._categories, vocabulary=self._vocabulary)
 
     def search(
         self,
@@ -188,6 +198,8 @@ class KnowledgeBase:
         whether the result abstains.
         """
         k = k or self.settings.top_k
+        fixed = self._fixer.fix(query)
+        asked, query = query, fixed.text
         lexical = self._lexical.ranking(query)
         rankings = [lexical]
         cosines: dict[str, float] = {}
@@ -224,8 +236,8 @@ class KnowledgeBase:
         explains = tuple(dict.fromkeys(entry for doc_id in withheld for entry in self._by_id[doc_id].changelog
                                        if entry in changelog))
         differs = tuple(other for other in other_order_dates if any(not hit.chunk.in_force(other) for hit in hits))
-        return Result(query, hits, top_score, reason is not None, reason, changelog, self.mode, withheld, explains,
-                      differs)
+        return Result(asked, hits, top_score, reason is not None, reason, changelog, self.mode, withheld, explains,
+                      differs, query if fixed.changed else None, dict(fixed.spelling))
 
     def _for_product(self, chunk: Chunk, about: Sequence[str]) -> bool:
         return bool(chunk.applies_to) and any(covers(chunk.applies_to, sku, self._categories.get(sku)) for sku in about)

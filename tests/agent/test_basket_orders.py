@@ -101,3 +101,100 @@ async def test_the_guard_counts_a_line_placed_earlier_in_the_same_run():
     # Lines seen twice (state and an earlier turn) count once.
     assert len(actions.placed_lines([{"name": "order.create", "args": call["args"],
                                       "result": {"ok": True, "data": {"order_id": "OD9"}}}] * 2)) == 1
+
+
+def test_a_cod_basket_above_the_limit_is_split_evenly_keeping_the_quoted_unit_prices():
+    one, two = actions.cod_split([("SKU-SS-AX40", 3_245_000), ("SKU-AP-PRO", 7_690_000)])
+    assert one == [("SKU-AP-PRO", 7_690_000)] and two == [("SKU-SS-AX40", 3_245_000)]
+    assert actions.cod_split([("SKU-A", SIX_M), ("SKU-B", 3_000_000)]) is None  # fits one COD order
+    assert actions.cod_split([("SKU-A", 11_000_000), ("SKU-B", 1_000_000)]) is None  # no two orders hold it
+    one, two = actions.cod_split([("A", 5_000_000), ("B", 4_000_000), ("C", 3_000_000)])
+    assert (one, two) == ([("A", 5_000_000)], [("B", 4_000_000), ("C", 3_000_000)])  # 5 | 7: the most even split
+
+
+class _Tool:
+    def __init__(self, name, answer):
+        self.name, self.answer, self.calls = name, answer, []
+
+    async def ainvoke(self, call):
+        self.calls.append(call["args"])
+        return ToolMessage(name=self.name, tool_call_id=call["id"], content=json.dumps(self.answer(call["args"])))
+
+
+class _PassGuard:
+    async def awrap_tool_call(self, request, handler):
+        return await handler(request)
+
+
+def _split_request(context, call_id="s1"):
+    call = {"id": call_id, "name": "order_split_cod",
+            "args": {"lines": [{"sku": "SKU-AP-PRO", "qty": 1}, {"sku": "SKU-SS-AX40", "qty": 1}],
+                     "address": "Ninh Kiều, Cần Thơ"}}
+    return SimpleNamespace(tool_call=call, runtime=SimpleNamespace(context=context), state={"messages": []})
+
+
+def _split_context(agreed):
+    async def judge(kind, payload):
+        return agreed
+    basket = {"SKU-AP-PRO|SKU-SS-AX40": [["SKU-AP-PRO", 7_690_000], ["SKU-SS-AX40", 3_245_000]]}
+    return AgentContext(call_id="test", tier="VERIFIED", customer_phone="0911000202",
+                        quotes={"SKU-AP-PRO": 7_690_000, "SKU-SS-AX40": 6_490_000}, order_quotes=basket, judge=judge)
+
+
+@pytest.mark.asyncio
+async def test_a_split_is_read_back_as_two_orders_before_anything_is_placed():
+    numbers = iter(["OD1", "OD2"])
+    create = _Tool("order_create", lambda args: {"ok": True, "data": {"order_id": next(numbers), "status": "created"}})
+    guard = ActionGuardMiddleware([create], _PassGuard())
+    result = await guard.awrap_tool_call(_split_request(_split_context(False)), AsyncMock())
+    envelope = json.loads(result.content)
+    assert envelope["error"]["code"] == "CONFIRMATION_REQUIRED" and not create.calls
+    assert [o["total_vnd"] for o in envelope["error"]["details"]["orders"]] == [7_690_000, 3_245_000]
+    assert "đơn 1 gồm" in envelope["error"]["message"] and "đơn 2 gồm" in envelope["error"]["message"]
+
+
+@pytest.mark.asyncio
+async def test_on_the_customers_yes_both_orders_are_placed_with_the_basket_prices():
+    numbers = iter(["OD1", "OD2"])
+    create = _Tool("order_create", lambda args: {"ok": True, "data": {"order_id": next(numbers), "status": "created"}})
+    context = _split_context(True)
+    result = await ActionGuardMiddleware([create], _PassGuard()).awrap_tool_call(_split_request(context), AsyncMock())
+    envelope = json.loads(result.content)
+    assert envelope["ok"] and [o["order_id"] for o in envelope["data"]["orders"]] == ["OD1", "OD2"]
+    first, second = create.calls
+    assert (first["sku"], first["price_vnd"], first["order_group"], first["basket_skus"]) == \
+        ("SKU-AP-PRO", 7_690_000, "1", ["SKU-SS-AX40"])
+    # The second machine at its price beside the first (QT-01), not the one-machine quote.
+    assert (second["sku"], second["price_vnd"], second["order_group"]) == ("SKU-SS-AX40", 3_245_000, "2")
+    assert first["payment"] == second["payment"] == "COD" and "split" not in context.consent
+    # The trace records the two organisers' calls, not the team's tool.
+    from ai_agent_service.agents.advisor import tool_results_of
+    asked = AIMessage(content="", tool_calls=[{"id": "s1", "name": "order_split_cod", "args": {}}])
+    assert [r["name"] for r in tool_results_of([asked, result])] == ["order.create", "order.create"]
+
+
+@pytest.mark.asyncio
+async def test_a_split_placed_on_a_yes_the_customer_gave_before_the_read_back_is_read_back_once():
+    numbers = iter(["OD1", "OD2"])
+    create = _Tool("order_create", lambda args: {"ok": True, "data": {"order_id": next(numbers), "status": "created"}})
+    context = _split_context(True)
+    await ActionGuardMiddleware([create], _PassGuard()).awrap_tool_call(_split_request(context), AsyncMock())
+    line = context.consent["read_back"]
+    assert line.startswith("Dạ em đọc lại hai đơn tách") and "đơn 1 gồm" in line and "đơn 2 gồm" in line
+    # Heard already (both totals in the agent's last words): not read a second time.
+    from dataclasses import replace
+    context = replace(_split_context(True), consent={},
+                      last_agent_said="Dạ đơn 1 là 7.690.000đ, đơn 2 là 3.245.000đ, chị đồng ý em lên đơn nhé?")
+    numbers = iter(["OD3", "OD4"])
+    await ActionGuardMiddleware([create], _PassGuard()).awrap_tool_call(_split_request(context), AsyncMock())
+    assert "read_back" not in context.consent
+
+
+@pytest.mark.asyncio
+async def test_the_two_orders_are_read_back_in_one_sentence_without_repeating_what_they_share():
+    context = _split_context(False)
+    result = await ActionGuardMiddleware([_Tool("order_create", dict)], _PassGuard()).awrap_tool_call(
+        _split_request(context), AsyncMock())
+    message = json.loads(result.content)["error"]["message"]
+    assert "đi cùng" not in message and message.count("<ADDR_") == 1 and message.count("thanh toán khi nhận") == 1
+    assert "7.690.000đ" in message and "3.245.000đ" in message and "tổng cả giỏ 10.935.000đ" in message

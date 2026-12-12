@@ -195,6 +195,9 @@ export type AgentCall = {
   } | null;
   warnings: string[];
   business_day: string | null;
+  /** When the call began on the shop's clock: its business day, or the moment a tester chose. */
+  at?: string;
+  /** The server's clock; for ordering, not for showing. */
   started_at: string;
   ended_at: string | null;
   turn_count: number;
@@ -219,6 +222,8 @@ export type AgentTurn = {
   speaker: "customer" | "agent" | "human_agent" | "system";
   content: string;
   meta: Record<string, unknown>;
+  /** When the turn happened on the shop's clock. */
+  at?: string;
   created_at: string;
 };
 

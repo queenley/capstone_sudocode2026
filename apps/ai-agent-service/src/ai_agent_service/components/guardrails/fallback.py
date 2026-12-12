@@ -2,7 +2,8 @@
 
 Admit first, never guess a number, and promise nothing the agent cannot do:
 it speaks only when the customer does, so no line says it will call or write
-back. The safe line is said when a draft is still blocked after two
+back; the safe line only offers a call back (PB-05), booked if the customer
+says yes. The safe line is said when a draft is still blocked after two
 regenerations; it is counted for the trace, and never sends the call to a
 person by itself (route, rule 1). The other lines are the table's, for the harness to say
 without a model. ``{who}`` is how the customer is addressed ("chị", or
@@ -12,9 +13,15 @@ without a model. ``{who}`` is how the customer is addressed ("chị", or
 from __future__ import annotations
 
 import re
+from datetime import datetime
 
-#: Says the information is missing in one of the phrases the organisers' grader reads ("chưa có thông tin").
-SAFE_LINE = "Dạ phần này em chưa có thông tin chắc chắn để báo {who} ạ."
+from .. import clock
+
+#: Says the information is missing in one of the phrases the organisers' grader reads ("chưa có thông tin"), then
+#: what PB-05 asks: the question is noted (``improvement/gaps.record``) and an answer offered on the customer's channel.
+#: An offer, not a promise: a call back is booked only if the customer says yes (``schedule_callback``).
+SAFE_LINE = ("Dạ phần này em chưa có thông tin chắc chắn để báo {who} ạ. Em đã ghi nhận câu hỏi, {who} muốn thì em "
+             "hẹn đồng nghiệp liên hệ lại trả lời {who} nhé?")
 
 #: Section 4.2: a number two customers share. The first thing the agent says,
 #: by the harness and not by a model, asked once, and revealing nobody.
@@ -22,9 +29,14 @@ AMBIGUOUS_QUESTION = "Dạ cho em xin tên của mình để em xem đúng thôn
 
 LINES = {
     "tool_down": "Dạ hệ thống tra cứu bên em đang chậm, {who} nhắn lại giúp em sau ít phút nhé ạ.",
+    # The same on a call: the customer phones again rather than writes.
+    "tool_down_voice": "Dạ hệ thống tra cứu bên em đang chậm, {who} gọi lại giúp em sau ít phút nhé ạ.",
     "asr_unclear": "Dạ em nghe chưa rõ, {who} nói lại giúp em được không ạ?",
     "model_error": "Dạ em xin lỗi, em chưa trả lời được ngay, {who} nhắc lại giúp em câu vừa rồi được không ạ?",
-    "bridging": "Dạ em kết nối anh/chị với đồng nghiệp phụ trách ngay ạ, anh/chị chờ em một chút.",
+    "bridging": "Dạ em kết nối {who} với đồng nghiệp phụ trách ngay ạ, {who} chờ em một chút.",
+    # The same transfer outside the switchboard's hours (LN-01, LN-02): nobody is there to take it "ngay".
+    "bridging_closed": ("Dạ em đã chuyển yêu cầu của {who} cho đồng nghiệp phụ trách ạ; giờ này bên em ngoài giờ làm "
+                        "việc nên đồng nghiệp sẽ phản hồi {who} khi vào ca, từ {opening}."),
     # Section 4.8: said once as a tool round starts, so the line is not silent;
     # never the answer, never in the transcript, never counted as the first token.
     "filler": "Dạ {who} chờ em một xíu ạ.",
@@ -50,6 +62,15 @@ def safe_line(lane: str, who: str = "anh/chị") -> str:
 def line(name: str, who: str = "anh/chị") -> str:
     """One of :data:`LINES`, to a customer addressed as *who*."""
     return LINES[name].format(who=who)
+
+
+def bridging(who: str = "anh/chị", now: datetime | None = None) -> str:
+    """The handoff line, to a customer addressed as *who*: "ngay" while the switchboard is open at *now* (or when
+    *now* is not known), else that a person answers from the next opening (LN-01, LN-02)."""
+    if now is None or clock.is_working_time(now):
+        return line("bridging", who)
+    opening = clock.nearest_working_time(now, not_before=now)
+    return LINES["bridging_closed"].format(who=who, opening=clock.moment_label(opening))
 
 
 #: Putting the customer through, in the words the model uses: "em chuyển nhân viên phụ trách", "em kết nối anh với

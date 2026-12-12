@@ -1,6 +1,7 @@
 import os
 import time
 import asyncio
+import hashlib
 import re
 import uuid
 from collections import deque
@@ -30,6 +31,11 @@ async def lifespan(app: FastAPI):
 MAX_BODY = 2 * 1024 * 1024
 MAX_FRAME = 256 * 1024
 RATE_PREFIX = "ratelimit"
+# Requests per minute for one caller: a signed-in session (its bearer token), or else the browser's IP.
+# Behind the ALB the IP is the customer's only because uvicorn runs with --forwarded-allow-ips (Dockerfile).
+RATE_LIMIT = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
+# Every caller behind one IP together, such as a class on one Wi-Fi.
+RATE_LIMIT_PER_IP = int(os.getenv("RATE_LIMIT_PER_IP_PER_MINUTE", "1200"))
 app = FastAPI(title="Telesales API Gateway", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
@@ -39,6 +45,38 @@ app.add_middleware(
 )
 
 
+def rate_keys(request: Request) -> list[tuple[str, int]]:
+    """The buckets a request counts against, each with its limit per minute."""
+    ip = "ip:" + (request.client.host if request.client else "unknown")
+    token = request.headers.get("authorization", "")
+    if token.lower().startswith("bearer ") and len(token) > 7:
+        # A token anyone can make up must not lift the limit, so the IP keeps a wider one of its own.
+        session = "token:" + hashlib.sha256(token[7:].encode()).hexdigest()[:32]
+        return [(session, RATE_LIMIT), (ip, RATE_LIMIT_PER_IP)]
+    return [(ip, RATE_LIMIT)]
+
+
+async def counted(request: Request, key: str, limit: int) -> int:
+    redis = request.app.state.redis
+    if redis:
+        bucket = f"{RATE_PREFIX}:{key}:{int(time.time() / 60)}"
+        return await redis.eval(
+            "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end; return n",
+            1, bucket, 120)
+    now = time.monotonic()
+    buckets = request.app.state.rate_buckets
+    queue = buckets.setdefault(key, deque())
+    while queue and queue[0] < now - 60:
+        queue.popleft()
+    if len(queue) <= limit:
+        queue.append(now)
+    if len(buckets) > 10000:
+        for old_key, old_queue in list(buckets.items()):
+            if not old_queue or old_queue[-1] < now - 60:
+                del buckets[old_key]
+    return len(queue)
+
+
 @app.middleware("http")
 async def rate_limit(request: Request, call_next):
     supplied = request.headers.get("x-request-id", "")
@@ -46,34 +84,14 @@ async def rate_limit(request: Request, call_next):
     if request.headers.get("content-length", "").isdigit() and int(request.headers["content-length"]) > MAX_BODY:
         return JSONResponse(status_code=413, content={"detail": "Request body is too large"})
     if request.url.path.startswith("/api/"):
-        key = request.client.host if request.client else "unknown"
-        now = time.monotonic()
-        redis = request.app.state.redis
-        if redis:
+        for key, limit in rate_keys(request):
             try:
-                minute = int(time.time() / 60)
-                bucket = f"{RATE_PREFIX}:{key}:{minute}"
-                count = await redis.eval(
-                    "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],ARGV[1]); end; return n",
-                    1, bucket, 120)
+                count = await counted(request, key, limit)
             except Exception:
+                return JSONResponse(status_code=503, content={"detail": "Rate limiter unavailable"})
+            if count > limit:
                 return JSONResponse(
-                    status_code=503, content={"detail": "Rate limiter unavailable"}
-                )
-        else:
-            buckets = request.app.state.rate_buckets
-            queue = buckets.setdefault(key, deque())
-            while queue and queue[0] < now - 60:
-                queue.popleft()
-            if len(queue) <= 120:
-                queue.append(now)
-            count = len(queue)
-            if len(buckets) > 10000:
-                for old_key, old_queue in list(buckets.items()):
-                    if not old_queue or old_queue[-1] < now - 60:
-                        del buckets[old_key]
-        if count > 120:
-            return JSONResponse(status_code=429, content={"detail": "Too many requests"}, headers={"Retry-After": "60"})
+                    status_code=429, content={"detail": "Too many requests"}, headers={"Retry-After": "60"})
     response = await call_next(request)
     response.headers["X-Request-ID"] = request.state.request_id
     return response

@@ -60,13 +60,11 @@ from langchain.tools import ToolRuntime, tool
 from langchain_core.tools import BaseTool
 
 from ..components import clock
-from ..components.context import focus
 from ..components.context.budget import Section, assemble
 from ..components.guardrails import actions, purchase
 from ..components.memory.brief import BriefLine
-from ..components.intake import pii
+from ..components.intake import commerce, pii
 from ..components.intake.itn import format_vnd
-from ..components.intake.text import plain
 from ..config.config_manager import get_lanes, load_prompt, load_prompt_yaml
 from ..llm import tracing
 from ..observability import stopwatch
@@ -74,7 +72,8 @@ from ..llm.callback_handler import text_of
 from ..mcp.client import dotted
 from ..components.context import skills as skill_book
 from ..mcp.tools import (ChainLookupMiddleware, LaneToolsMiddleware, StrictToolsMiddleware, ToolGuardMiddleware, CHAINED,
-                         envelope_of, parse_envelope, order_arguments, without_nulls)
+                         SPLIT, envelope_of, parse_envelope, order_arguments, order_split_cod, without_nulls)
+from langchain.agents.middleware.types import ToolCallRequest
 from .base import BaseAgent
 
 logger = logging.getLogger(__name__)
@@ -442,7 +441,12 @@ def _basket_block(lines: Sequence[tuple[str, int, int]]) -> str:
     if not lines:
         return ""
     items = ", ".join(f"{sku} {format_vnd(price)} x {qty}" for sku, price, qty in lines)
-    return f"Tổng giỏ (hệ thống đã cộng): {format_vnd(sum(p * q for _, p, q in lines))}, gồm {items}. Khách hỏi tổng thì đọc đúng số này."
+    total = sum(p * q for _, p, q in lines)
+    text = f"Tổng giỏ (hệ thống đã cộng): {format_vnd(total)}, gồm {items}. Khách hỏi tổng thì đọc đúng số này."
+    if total > actions.COD_LIMIT_VND:
+        text += (f" Giỏ vượt {format_vnd(actions.COD_LIMIT_VND)} nên một đơn COD không nhận; khách muốn COD thì đề nghị "
+                 "tách, khách đồng ý tách thì gọi order_split_cod với cả giỏ, hệ thống tự xếp hai đơn (QT-01).")
+    return text
 
 
 def _tool_block(results: Sequence[Mapping[str, Any]]) -> str:
@@ -556,11 +560,137 @@ def _asked_together(request: Any) -> list[str]:
 
 
 class ActionGuardMiddleware(AgentMiddleware):
-    """The guardrail before act (section 4.4): a write tool runs only if its arguments pass."""
+    """The guardrail before act (section 4.4): a write tool runs only if its arguments pass.
+
+    It also answers :data:`SPLIT`, the team's tool for a COD basket above the limit, with the organisers' tools it
+    holds (*tools*, run through *guard*, the tool guard): the calls that ran are carried on its result (``inner``),
+    and the trace records them as if the model had made them.
+    """
+
+    def __init__(self, tools: Sequence[Any] = (), guard: Any = None) -> None:
+        super().__init__()
+        self._tools = {getattr(t, "name", None): t for t in tools}
+        self._guard = guard
 
     async def awrap_tool_call(self, request: Any, handler: Any) -> Any:
         with stopwatch.span("tools"):
+            if (request.tool_call or {}).get("name") == SPLIT:
+                return await self._split(request)
             return await self._guarded(request, handler)
+
+    def _inner_request(self, name: str, args: Mapping[str, Any], request: Any, call_id: str) -> Any:
+        call = {"name": name, "args": dict(args), "id": call_id, "type": "tool_call"}
+        return ToolCallRequest(tool_call=call, tool=self._tools[name], state=request.state, runtime=request.runtime)
+
+    async def _through_guard(self, inner: Any) -> Any:
+        async def run(req: Any) -> Any:
+            return await req.tool.ainvoke(req.tool_call)
+        return await self._guard.awrap_tool_call(inner, run)
+
+    async def _split(self, request: Any) -> ToolMessage:
+        """:data:`SPLIT`: the basket priced as one, arranged into two COD orders each within the limit
+        (``actions.cod_split``), read back once as the two orders, and on the customer's yes each placed through
+        ``order_create`` exactly as if the model had called it (the same guard, the same signed consent)."""
+        call = request.tool_call
+        args = {k: v for k, v in (call.get("args") or {}).items() if v not in (None, "", [])}
+        lines = [{"sku": str(l["sku"]), "qty": int(l.get("qty") or 1)} for l in args.get("lines") or []
+                 if isinstance(l, Mapping) and l.get("sku")]
+        inner: list[dict[str, Any]] = []
+        context = getattr(getattr(request, "runtime", None), "context", None)
+
+        def answer(envelope: Mapping[str, Any]) -> ToolMessage:
+            return ToolMessage(content=json.dumps(envelope, ensure_ascii=False), tool_call_id=call["id"], name=SPLIT,
+                               additional_kwargs={"inner": inner})
+
+        def refused(code: str, message: str) -> ToolMessage:
+            return answer({"ok": False, "status": BLOCKED, "notify_customer": False,
+                           "error": {"code": code, "retryable": False, "message": message}})
+
+        if not isinstance(context, AgentContext) or "order_create" not in self._tools or self._guard is None:
+            return refused("PRECONDITION", "Tách đơn chưa dùng được ở đây; đề nghị khách chuyển khoản.")
+        if not lines:
+            return refused("PRECONDITION", "Gọi lại order_split_cod với đủ các món của giỏ (sku, qty).")
+        state = getattr(request, "state", None) or {}
+        order_quotes = {**context.order_quotes, **_order_quotes_in(state)}
+        units = order_quotes.get(purchase.units_key(lines))
+        if not units and "pricing_quote_order" in self._tools:
+            # The basket priced as one: a second machine is cheaper beside the first (QT-01), whichever order it is in.
+            quote_args = {"lines": lines, **({"address": args["address"]} if args.get("address") else {})}
+            quoted = await self._through_guard(self._inner_request("pricing_quote_order", quote_args, request,
+                                                                   f"{call['id']}-quote"))
+            inner.append({"name": "pricing_quote_order", "args": (getattr(quoted, "additional_kwargs", {}) or {}).get("args")
+                          or quote_args, "content": getattr(quoted, "content", "")})
+            envelope = parse_envelope(getattr(quoted, "content", "")) or {}
+            priced = purchase.quoted_units(envelope.get("data") or {}) if envelope.get("ok") else None
+            units = priced[1] if priced else None
+        if not units:
+            return refused("PRECONDITION", "Chưa báo giá được cả giỏ; gọi pricing_quote_order với cả giỏ rồi gọi lại.")
+        priced_units = [(str(sku), int(price)) for sku, price in units]
+        split = actions.cod_split(priced_units)
+        if not split:
+            fits = sum(p for _, p in priced_units) <= actions.COD_LIMIT_VND
+            return refused("PRECONDITION", "Giỏ không vượt 10.000.000đ: đặt bằng order_create, không cần tách." if fits
+                           else "Không xếp được thành hai đơn COD dưới 10.000.000đ; đề nghị khách chuyển khoản.")
+        orders = []
+        for group, (mine, other) in enumerate(((split[0], split[1]), (split[1], split[0])), start=1):
+            order: dict[str, Any] = ({"sku": mine[0][0], "qty": 1, "price_vnd": mine[0][1]} if len(mine) == 1 else
+                                     {"lines": [{"sku": sku, "qty": 1, "price_vnd": price} for sku, price in mine]})
+            order.update({"payment": "COD", "order_group": str(group), "basket_skus": [sku for sku, _ in other],
+                          **({"address": args["address"]} if args.get("address") else {})})
+            orders.append((order, mine))
+        prices = {sku: price for _, mine in orders for sku, price in mine}
+        quotes = {**context.quotes, **_quotes_in(state), **prices}
+        business = [order_arguments(_filled_order(order, context, quotes), context) for order, _ in orders]
+        if not all(b.get("address") for b in business):
+            return refused("PRECONDITION", actions.NO_ADDRESS)
+        delivery = purchase.estimated_delivery([*context.tool_results, *tool_results_of(state.get("messages") or [])])
+        said = _split_said(business, context, delivery, _names_in(state), quotes,
+                           sum(p for _, p in priced_units))
+        details = {"orders": [{"order_group": order["order_group"], "items": [sku for sku, _ in mine],
+                               "total_vnd": sum(p for _, p in mine)} for order, mine in orders]}
+        # Both orders' totals in the agent's last words: the customer heard the split read back before this yes.
+        heard = all(format_vnd(o["total_vnd"]) in (context.last_agent_said or "") for o in details["orders"])
+        agreed = None
+        if context.judge is not None:
+            agreed = await context.judge("purchase", {
+                "recent_messages": [{"speaker": who, "text": text[:600]} for who, text in context.recent],
+                "order": said})
+        if agreed is None:  # no answer from the PolicyAgent: a plain yes right after the two orders were read back
+            agreed = heard and purchase.agrees(context.customer_said or "")
+        if not agreed:
+            return answer({"ok": False, "status": BLOCKED, "notify_customer": False, "error": {
+                "code": "CONFIRMATION_REQUIRED", "retryable": False, "details": details,
+                "message": f"Đọc lại hai đơn cho khách đúng như sau rồi hỏi khách đồng ý: {said} Khách đồng ý thì gọi "
+                           "lại order_split_cod với cùng giỏ; chưa nói đơn đã tạo."}})
+        context.consent["split"] = {"prices": prices}
+        placed = []
+        try:
+            for order, mine in orders:
+                sub = self._inner_request("order_create", order, request, f"{call['id']}-{order['order_group']}")
+                result = await self._guarded(sub, self._through_guard)
+                extra = getattr(result, "additional_kwargs", {}) or {}
+                inner.append({"name": "order_create", "args": extra.get("args") or order,
+                              "content": getattr(result, "content", ""), "blocked_by": extra.get("blocked_by")})
+                envelope = parse_envelope(getattr(result, "content", "")) or {}
+                placed.append({"order_group": order["order_group"], "items": [sku for sku, _ in mine],
+                               "total_vnd": sum(p for _, p in mine), **(envelope.get("data") or {}),
+                               **({} if envelope.get("ok") else {"error": envelope.get("error")})})
+                if not envelope.get("ok"):
+                    break
+        finally:
+            context.consent.pop("split", None)
+        if all("error" not in o for o in placed) and len(placed) == len(orders):
+            if not heard:
+                # PB-09, as for one order: the customer who agreed hears the two orders read back once, in this reply.
+                context.consent["read_back"] = f"Dạ em đọc lại hai đơn tách: {said}"
+            return answer({"ok": True, "data": {"orders": placed}, "said_to_customer": (
+                ("Hệ thống vừa đọc lại hai đơn cho khách ngay trước câu của em. " if not heard else "") +
+                "Em nói mã từng đơn và tổng từng đơn đúng số total_vnd, một câu ngắn; không đọc lại món hay địa chỉ.")})
+        return answer({"ok": False, "status": BLOCKED, "notify_customer": True, "error": {
+            "code": "PARTIAL" if any("error" not in o for o in placed) else "PRECONDITION", "retryable": False,
+            "details": {"orders": placed},
+            "message": "Không tạo đủ hai đơn: báo khách đơn nào đã tạo (mã đơn) và lý do đơn còn lại chưa tạo; "
+                       "không gọi lại order_split_cod."}})
 
     async def _guarded(self, request: Any, handler: Any) -> Any:
         request = without_nulls(request)
@@ -587,8 +717,18 @@ class ActionGuardMiddleware(AgentMiddleware):
         if name == "schedule_callback" and not args.get("customer_phone") and context.customer_phone:
             args["customer_phone"] = context.customer_phone
         state = getattr(request, "state", None) or {}
+        if name == "handoff_transfer" and (ticket := transferred(context.tool_results, state)):
+            # A regeneration calling it again would open a second ticket for the same customer.
+            return guard_block(call, args, "ALREADY_DONE", f"Đã chuyển cho đồng nghiệp trong lượt này (phiếu {ticket}): "
+                               "không gọi lại handoff_transfer, không nói lại câu chuyển máy; hệ thống tự báo khách.",
+                               notify=False)
         quotes = {**context.quotes, **_quotes_in(state)}
         order_quotes = {**context.order_quotes, **_order_quotes_in(state)}
+        # One order of a split the customer just agreed to (ActionGuardMiddleware._split): its units' prices are the
+        # quote of the whole basket, the second machine's discount included (QT-01).
+        split = context.consent.get("split") if name == "order_create" and args.get("order_group") else None
+        if split:
+            quotes = {**quotes, **split["prices"]}
         if name == "order_create":
             args = _filled_order(args, context, quotes, order_quotes)
         codes, orders = _seen_in(state, context.tool_results)
@@ -612,10 +752,11 @@ class ActionGuardMiddleware(AgentMiddleware):
             pending = context.pending_purchase
             heard = bool(pending and pending.get("payload_hash") == record["payload_hash"]
                          and pending.get("owner") == record["owner"])
-            agreed = None
+            # A split's two orders were read back and agreed to together, in _split.
+            agreed = True if split else None
             # PB-09 asks the order read back once before order.create, not a second yes after it: a customer who asked
             # for the order hears it read back in the same reply that places it (the user's decision, 2026-11-10).
-            if context.judge is not None:
+            if agreed is None and context.judge is not None:
                 agreed = await context.judge("purchase", {
                     "recent_messages": [{"speaker": who, "text": text[:600]} for who, text in context.recent],
                     "order": record["read_back"]})
@@ -631,7 +772,7 @@ class ActionGuardMiddleware(AgentMiddleware):
                 return guard_block(call, args, "CONFIRMATION_REQUIRED", message, notify=False,
                                    details={} if heard else {"purchase_draft": record})
             context.consent["draft"] = purchase.authorize(record, context.turn_id)
-            if not heard:
+            if not heard and not split:
                 context.consent["read_back"] = record["read_back"]
         if not verdict.passed:
             return guard_block(call, args, "PRECONDITION", " ".join(verdict.reasons), notify=context.mode != "copilot")
@@ -639,6 +780,8 @@ class ActionGuardMiddleware(AgentMiddleware):
             # The shop's clock is Vietnam's, to the minute; the tool's own answer carries no offset.
             args["callback_at"] = re.sub(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(?::\d{2})?(?:\.\d+)?(?:\+07:00|Z)?$", r"\1", str(args["callback_at"]))
         result = await handler(request.override(tool_call={**call, "args": args}))
+        if name == "order_create" and context.consent.get("read_back"):
+            result = with_read_back(result)
         return with_correction(result, flagged)
 
 
@@ -662,6 +805,23 @@ def guard_block(call: Mapping[str, Any], args: Mapping[str, Any], code: str, mes
                        additional_kwargs={"args": dict(args), "blocked_by": "guardrail"})
 
 
+#: Told with an order the system read back in this very reply: the reply goes on from it, not over it again.
+READ_BACK_SAID = ("Hệ thống vừa đọc lại đơn này cho khách ngay trước câu của em (PB-09). Em chỉ nói thêm mã đơn và ngày "
+                  "giao dự kiến trong một câu ngắn; không nhắc lại món, giá, thanh toán hay địa chỉ.")
+
+
+def with_read_back(result: Any) -> Any:
+    """*result* of an ``order_create`` that placed the order, with :data:`READ_BACK_SAID` (2026-12-05: the reply read
+    the whole order again right after the read-back, every figure twice in one answer)."""
+    if not isinstance(result, ToolMessage):
+        return result
+    envelope = parse_envelope(result.content)
+    if envelope is None or not envelope.get("ok"):
+        return result
+    envelope["said_to_customer"] = READ_BACK_SAID
+    return result.model_copy(update={"content": json.dumps(envelope, ensure_ascii=False)})
+
+
 def with_correction(result: Any, flagged: Sequence[str]) -> Any:
     """*result* with what the reviews flagged in the sentence just said, for the reply to correct."""
     if not flagged or not isinstance(result, ToolMessage):
@@ -671,6 +831,22 @@ def with_correction(result: Any, flagged: Sequence[str]) -> Any:
         return result
     envelope["correct_first"] = "Câu vừa nói với khách có lỗi, đính chính trong câu trả lời: " + " ".join(flagged)
     return result.model_copy(update={"content": json.dumps(envelope, ensure_ascii=False)})
+
+
+def _split_said(business: Sequence[Mapping[str, Any]], context: AgentContext, delivery: str | None,
+                names: Mapping[str, str], quotes: Mapping[str, int], total: int) -> str:
+    """The two orders of a split as they are read back (PB-09), in one sentence: what each holds, then the payment,
+    address and day they share, and the basket's total. Each order's own read-back says what it goes with and the
+    basket total again, twice over in a row."""
+    parts = []
+    for order in business:
+        alone = {k: v for k, v in order.items() if k not in ("basket_skus", "order_group")}
+        parts.append(purchase.draft(alone, context, delivery, names=names, quotes=quotes)["read_back"]
+                     .removeprefix("Dạ em đọc lại đơn: ").rstrip("."))
+    items = [part.split(", thanh toán", 1)[0] for part in parts]
+    shared = "thanh toán" + parts[0].split(", thanh toán", 1)[1] if ", thanh toán" in parts[0] else ""
+    each = "; ".join(f"đơn {i} gồm {item}" for i, item in enumerate(items, start=1))
+    return f"{each}; cả hai đơn {shared}, tổng cả giỏ {format_vnd(total)}."
 
 
 def _filled_order(args: Mapping[str, Any], context: AgentContext, quotes: Mapping[str, int],
@@ -788,7 +964,24 @@ def _created_in(state: Mapping[str, Any]) -> list[dict[str, Any]]:
                 created.append({"order_id": data["order_id"], "sku": order.get("sku") or purchase.target(order),
                                 "skus": sorted({line["sku"] for line in purchase.lines_of(order)}),
                                 "no_address": not order.get("address")})
+        if isinstance(message, ToolMessage) and message.name == SPLIT:
+            for inner in message.additional_kwargs.get("inner") or []:
+                data = (parse_envelope(inner.get("content")) or {}).get("data") or {}
+                order = inner.get("args") or {}
+                if inner.get("name") == "order_create" and data.get("order_id"):
+                    created.append({"order_id": data["order_id"], "sku": order.get("sku") or purchase.target(order),
+                                    "skus": sorted({line["sku"] for line in purchase.lines_of(order)}),
+                                    "no_address": not order.get("address")})
     return created
+
+
+def transferred(earlier: Sequence[Mapping[str, Any]], state: Mapping[str, Any]) -> str | None:
+    """The ticket of a ``handoff.transfer`` that already succeeded this turn, in an earlier draft or this run."""
+    for result in [*earlier, *tool_results_of(state.get("messages") or [])]:
+        envelope = result.get("result") or {}
+        if str(result.get("name", "")).replace("_", ".", 1) == "handoff.transfer" and envelope.get("ok"):
+            return str((envelope.get("data") or {}).get("ticket_id") or "đã tạo")
+    return None
 
 
 def _updated_in(state: Mapping[str, Any], earlier: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -806,13 +999,24 @@ def _updated_in(state: Mapping[str, Any], earlier: Sequence[Mapping[str, Any]]) 
 
 
 def _names_in(state: Mapping[str, Any]) -> dict[str, str]:
-    """Product names from the searches already in this run: what a read-back says instead of a code."""
+    """Product names from the searches already in this run: what a read-back says instead of a code.
+
+    A variant is named with its size and colour ("Áo khoác gió Windbreak size S màu navy"): an order is placed on the
+    variant's code, which no search item carries, and PB-09 reads back the exact variant (2026-12-05: a read-back
+    said "1 sản phẩm đã chọn" for SKU-JK-WND-S-NAVY)."""
     names: dict[str, str] = {}
     for message in state.get("messages") or []:
         if isinstance(message, ToolMessage) and message.name == "catalog_search":
             data = (envelope_of(message) or {}).get("data") or {}
-            names.update({item["sku"]: item["name"] for item in data.get("items") or [] if item.get("sku") and item.get("name")})
+            for item in data.get("items") or []:
+                if not (item.get("sku") and item.get("name")):
+                    continue
+                names[item["sku"]] = item["name"]
+                for variant in item.get("variants") or []:
+                    if variant.get("variant_sku"):
+                        names[variant["variant_sku"]] = commerce.variant_label(item["name"], variant)
     return names
+
 
 
 def _quotes_in(state: Mapping[str, Any]) -> dict[str, int]:
@@ -873,6 +1077,9 @@ class AdvisorAgent(BaseAgent):
         from config, for offline tests."""
         super().__init__("advisor", provider=provider, model=model, generation=generation, llm=llm)
         self._tools = [*(tools or ()), *([load_skill] if tools else [])]
+        if "order_create" in {getattr(t, "name", None) for t in self._tools}:
+            # The team's tool for a COD basket above the limit: ActionGuardMiddleware answers it with order_create.
+            self._tools.append(tool(order_split_cod, parse_docstring=True))
         names = [tool.name for tool in self._tools]
         retry = [ModelRetryMiddleware(max_retries=retries, initial_delay=1.0, on_failure="error")] if retries else []
         openai = getattr(self.llm, "_llm_type", "") == "openai-chat"
@@ -888,7 +1095,7 @@ class AdvisorAgent(BaseAgent):
                 ToolCallLimitMiddleware(run_limit=self.TOOL_CALLS_PER_RUN, exit_behavior="continue"),
                 LaneToolsMiddleware(get_lanes(), names),
                 *([StrictToolsMiddleware()] if openai else []),
-                ActionGuardMiddleware(),
+                ActionGuardMiddleware(self._tools, guard),
                 guard,
             ],
             context_schema=AgentContext,
@@ -999,6 +1206,12 @@ def tool_results_of(produced: Sequence[Any]) -> list[dict[str, Any]]:
             if call["name"] == LOAD_SKILL:
                 continue  # how the model reads a procedure, not a business tool: no trace, no evidence
             answer = answers.get(call["id"])
+            if call["name"] == SPLIT and answer is not None:
+                # The team's tool is the organisers' calls it made: those are what ran, and what the trace records.
+                results += [{"name": dotted(inner["name"]), "args": dict(inner.get("args") or {}),
+                             "result": parse_envelope(inner.get("content")), "blocked_by": inner.get("blocked_by")}
+                            for inner in answer.additional_kwargs.get("inner") or []]
+                continue
             envelope = parse_envelope(answer.content) if answer is not None else None
             blocked_by = answer.additional_kwargs.get("blocked_by") if answer is not None else None
             if answer is None:

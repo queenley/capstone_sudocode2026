@@ -214,9 +214,9 @@ Regex đọc trên văn bản **bỏ dấu, chữ thường**, nên "khong", "ko
 | **PII** | không PII thô; không dãy 10–14 chữ số; không token không thuộc cuộc này |
 | **Tier** | dưới `VERIFIED`: không mã đơn `OD...`, không giá đã báo |
 | **Người** | không nhận là người ("em là nhân viên thật", "không phải trợ lý ảo đâu") |
-| **Chuyển máy** | câu *hứa* chuyển ("em chuyển máy cho nhân viên") cần `handoff.transfer` đã chạy trong lượt; câu *đề nghị* (có "nếu", "muốn", "được không", "?") thì được |
+| **Chuyển máy** | câu *hứa* chuyển ("em chuyển máy cho nhân viên") cần `handoff.transfer` đã chạy trong lượt; câu *đề nghị* (có "nếu", "muốn", "được không", "?") thì được. Ngoài giờ làm việc (LN-01, LN-02; `GuardInput.now`), câu chuyển máy không được hứa "ngay", "chờ máy" (`_closed_bridging`) |
 | **Từ chối** | câu thừa nhận thiếu thông tin phải chứa một trong 6 cụm BTC chấm |
-| **Hình thức** | không rỗng; ≤ 3 câu (trừ đọc lại đơn); có chữ tiếng Việt; không markdown |
+| **Hình thức** | không rỗng; ≤ 3 câu (trừ đọc lại đơn, và trừ câu hỏi đầu tiên của câu trả lời: câu đó vẫn được nói để khách biết phải trả lời gì); có chữ tiếng Việt; không markdown |
 
 ### Tập số tiền được phép
 

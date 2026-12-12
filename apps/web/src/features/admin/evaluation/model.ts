@@ -82,6 +82,18 @@ export const QUALITY: Metric[] = [
   { id: "scenarios_stopped", title: "Kịch bản dừng giữa chừng", better: "thấp", unit: "count" },
 ];
 
+/** When a run started, in Viet Nam time: "24/11 17:29". Each run is its own point, labelled by this. */
+export const when = (r: Run) =>
+  r.started_at
+    ? new Date(r.started_at).toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : r.week;
+
 export const cohortKey = (r: Run) => `${r.cohort_sha256 || "?"}|${r.extractor_version || "?"}`;
 
 const num = (v: number, digits = 1) => v.toLocaleString("vi-VN", { maximumFractionDigits: digits });

@@ -251,7 +251,9 @@ async def memory_search_calls(customer_id: str, query: str, call_id: str | None 
         # The conversation log is the API's: an evaluation database has none, and searches the episodes alone.
         if (await (await conn.execute("SELECT to_regclass('turns') AS t")).fetchone())["t"]:
             rows = await (await conn.execute(
-                "SELECT t.content, t.speaker, c.started_at FROM turns t JOIN calls c ON c.id = t.call_id "
+                # The day on the shop's clock (the turn's meta.at, else the call's business day), not the server's.
+                "SELECT t.content, t.speaker, COALESCE(left(t.meta->>'at', 10), c.business_day::text, "
+                "c.started_at::date::text) AS started_at FROM turns t JOIN calls c ON c.id = t.call_id "
                 "WHERE c.customer_id = %s AND c.id::text <> %s AND t.speaker IN ('customer', 'agent', 'human_agent') "
                 "ORDER BY c.started_at DESC, t.id LIMIT %s", (customer_id, str(call_id or ""), SEARCH_ROWS))).fetchall()
         episodes = await (await conn.execute(

@@ -21,6 +21,465 @@ Loại: ... · Trạng thái: ... · Chỉ số: TSR / CCR / RQR / HR / latency 
 
 ## Các mục
 
+### 2026-12-13 · Chạy tìm kiếm thị trường từ trang admin
+
+Loại: tính năng (vòng cải tiến, trang admin) · Trạng thái: đang đo · Chỉ số: số thẻ so sánh được soạn và duyệt
+
+- **Vấn đề:** người dùng báo market search ở UI nhân viên không bấm được. Mục "Thẻ so sánh thị trường" chỉ đọc và duyệt thẻ có sẵn. Khi chưa có thẻ, mục này chỉ hiện dòng lệnh CLI `market-research`, không có nút nào để chạy.
+- **Bằng chứng:** `apps/web/src/features/admin/market-cards.tsx` không có lệnh gọi chạy; `api/routes/improvement.py` chỉ có route đọc và duyệt. Máy local chưa có `IMPROVEMENT_DIR/market`, tức chưa từng chạy; key Brave đã có trong `.env`.
+- **Sửa:**
+  1. `api/routes/improvement.py`:
+     - `POST /api/developer/improvement/market/run` (chỉ admin) chạy nền `market.research` (theo nhóm hàng hoặc SKU) hoặc `market.research_gaps`;
+     - mỗi lần chỉ một lượt (409); bản ghi lượt chạy nằm ở `IMPROVEMENT_DIR/market/run.json` (EFS trên EKS), nên pod nào cũng đọc được; lượt im quá 30 phút coi như đã chết;
+     - `GET …/market/run` trả lượt gần nhất và danh sách nhóm hàng.
+  2. `market-cards.tsx`: chọn nhóm hàng và số sản phẩm, nút "Tìm trên web và soạn thẻ", nút "Soạn gợi ý cho câu hỏi thiếu kiến thức", trạng thái đọc lại mỗi 5 giây, tự tải lại thẻ khi xong. Thẻ soạn ra vẫn chờ người duyệt như trước.
+- **Đã kiểm:** `tests/agent/test_market_run_route.py`, 4 passed: chạy một lần, lượt thứ hai bị chặn; lỗi ghi lý do; thiếu nhóm hàng thì 422; lượt chết được giải phóng. `tsc` và `next build` qua.
+- **Số đo:** `chưa đo` (chưa bấm chạy thật; mỗi lượt tốn phí Brave và model).
+- **Còn lại:**
+  - nút này nằm ở trang admin, không ở console bán hàng;
+  - pod chạy research bị khởi động lại giữa chừng thì lượt đó mất, sau 30 phút mới chạy lại được.
+
+### 2026-12-13 · Lịch sử cuộc gọi hiện giờ của shop, không phải giờ máy chủ
+
+Loại: sửa lỗi (runtime, console bán hàng) · Trạng thái: đang đo · Chỉ số: đúng ngày giờ trong lịch sử
+
+- **Vấn đề:** người dùng báo khi mở lịch sử cuộc gọi, giờ hiện ra là giờ hiện tại của máy chủ (ví dụ 13/12), không phải ngày đoạn chat diễn ra theo đồng hồ của shop: ngày kinh doanh 15/10 hoặc ngày giờ người test chọn (`sent_at`).
+- **Bằng chứng:** đọc code. Bảng `turns` chỉ có `created_at DEFAULT now()`, không lưu thời điểm của lượt. Những chỗ hiện giờ máy chủ:
+  - console bán hàng: danh sách cuộc gọi (`started_at`), từng phiên, từng tin nhắn (`turn.created_at`), mục "Bắt đầu/Kết thúc" trong bằng chứng;
+  - `memory_search_calls` ghi ngày của câu cũ bằng `c.started_at`;
+  - `turn_times` (`observed_at` của fact sau cuộc gọi) lấy `created_at`;
+  - tổng quan "đơn hôm nay" so với ngày của trình duyệt, trong khi đơn mang ngày kinh doanh.
+  Đoạn chat bên shop (`platform.append_messages(at=…)`) và đơn hàng đã đúng.
+- **Sửa:**
+  1. `runtime/harness.py`: `persist` ghi `meta.at`, tức thời điểm của lượt (`state.now` = `turn_clock`), vào mỗi lượt. `turn_moments` tính giờ shop cho cả lượt không có `at` (tin của nhân viên, câu nối, lượt cũ): lấy `at` gần nhất cộng thời gian thật đã trôi qua, hoặc 10:00 ngày kinh doanh. `turn_times` dùng giờ này.
+  2. `api/routes/agent_calls.py`: mỗi cuộc gọi và mỗi lượt có thêm trường `at`. `list_calls` và `alerts.waiting` đọc `first_at`, là `meta.at` của lượt đầu. Thêm `GET /api/agent/clock` trả ngày kinh doanh cho nhân viên bán hàng.
+  3. `mcp/servers/memory.py`: ngày của câu cũ lấy `meta.at`, rồi `business_day`, cuối cùng mới đến `started_at`.
+  4. Web: `call-console.tsx` và `call-evidence.tsx` hiện `at`; "Kết thúc" dời theo `at`. `overview.tsx`/`labels.ts`: "hôm nay" là ngày kinh doanh. Thứ tự sắp xếp vẫn theo giờ máy chủ.
+- **Đã kiểm:** `tests/agent/test_shop_clock_history.py`, 4 passed. `tsc --noEmit` qua. ESLint không chạy được vì config của repo.
+- **Số đo:** `chưa đo` (chưa mở console trên app thật).
+- **Còn lại:**
+  - lượt lưu trước bản sửa không có `meta.at`, nên hiện 10:00 ngày kinh doanh của cuộc gọi cộng thời gian đã trôi qua;
+  - màn live monitor và log Zalo vẫn dùng giờ thật (đó là giám sát và giao nhận thật).
+
+### 2026-12-13 · Chịu được khoảng 50 người chat cùng lúc trên EKS
+
+Loại: tính năng (api-gateway, hạ tầng) · Trạng thái: đang đo · Chỉ số: lỗi 429, latency khi có nhiều phiên
+
+- **Vấn đề:** gateway giới hạn 120 request/phút theo `request.client.host`. Sau ALB (`target-type: ip`), đó là IP nội bộ của ALB, nên mọi khách dùng chung 2–3 bucket: khoảng 50 người sẽ nhận 429 trong vòng một phút. Aurora `min_capacity = 0` tự tắt khi vắng, và lần thức dậy 15–30 s dài hơn thời gian chờ pool 10 s.
+- **Bằng chứng:** đọc config và code: `apps/api-gateway/src/main.py`, `Dockerfile`, `overlays/aws-production/ingress.yaml`, `infra/terraform/aws-eks/data.tf`. Chưa chạy thử tải ở mức 50.
+- **Sửa:**
+  1. `apps/api-gateway/Dockerfile`: uvicorn chạy với `--proxy-headers --forwarded-allow-ips "*"`, tin `X-Forwarded-For` của ALB. Chỉ ALB tới được pod.
+  2. `apps/api-gateway/src/main.py` (`rate_keys`, `counted`): đếm theo phiên, tức hash của bearer token (`conversation_token` của khách), ngưỡng `RATE_LIMIT_PER_MINUTE` = 120. Request không có token thì đếm theo IP. Request có token còn bị đếm vào IP với ngưỡng `RATE_LIMIT_PER_IP_PER_MINUTE` = 1200, để token tự bịa không né được giới hạn và cả lớp chung Wi-Fi vẫn đủ.
+  3. `infra/terraform/aws-eks/data.tf`: `min_capacity = 0.5`. Terraform bỏ qua khối này (`ignore_changes = all`), nên phải chạy lệnh `aws rds modify-db-cluster` trong `docs/deployment/eks-deploy.md`.
+  4. `overlays/aws-production/scaling.yaml`: agent tối thiểu 5 pod (khoảng 30 lượt cùng lúc), kèm ghi chú lý do.
+- **Đã kiểm:** `tests/test_gateway.py`, 11 passed, 1 skipped, gồm 2 test mới: mỗi phiên một giới hạn sau cùng IP, token bịa không vượt ngưỡng IP; Dockerfile có cờ proxy. `kubectl kustomize overlays/aws-production` dựng được.
+- **Số đo:** `chưa đo`.
+- **Còn lại:**
+  - chạy `run_eval.py --performance --sessions 10,25,50` trên staging (tốn phí model);
+  - áp dụng Aurora 0.5 ACU bằng AWS CLI (tốn thêm khoảng 0,06 USD/giờ);
+  - 50 cuộc gọi thoại cùng lúc vẫn chưa được: trần 10 pod × 4 cuộc, `asr-service` 1 replica;
+  - tài khoản AWS bị đóng ngày 27/11, cần kiểm lại trước khi deploy.
+
+### 2026-12-12 · Không nói lại câu đã nói ở lượt trước
+
+Loại: sửa lỗi (hot path, `_offer`; prompt advisor) · Trạng thái: đang đo · Chỉ số: độ dài câu trả lời, CCR, latency
+
+- **Vấn đề:** người dùng báo câu trả lời lặp và dài dòng. Agent nhắc lại ở lượt sau những câu đã nói ở lượt trước:
+  - "Nhân viên sẽ gọi xác nhận trước khi giao";
+  - giá, mã đơn, mã vận đơn;
+  - việc vừa làm, ví dụ "em đã cập nhật địa chỉ…" nói lại khi khách chỉ nói "làm ơn cập nhật giúp anh nhé".
+- **Bằng chứng:**
+  - Trace `full-dev/combined` (17/11, 4.600 lượt), so độ trùng chữ:
+    - 806 lượt (17,5%) có câu trùng ≥ 80% chữ với một câu của lượt trước trong cùng cuộc gọi;
+    - 6,3% số lượt mở đầu bằng câu trùng ≥ 90% chữ với câu đã nói.
+  - Run `verbose-probe-5` (12/12, SCN-GEN-0051, code hiện tại): lượt 3 của cuộc gọi 2 trả lời gần nguyên văn lượt 2.
+- **Sửa:** `pipeline/hot/nodes.py`, khi so câu bỏ dấu câu và các từ lễ phép, xưng hô (dạ, ạ, nhé, chị, anh...):
+  1. Câu thứ hai trở đi trùng ≥ 90% chữ với một câu agent đã nói trong 8 tin nhắn gần nhất thì không nói (`repeats_earlier_turn`).
+  2. Câu mở đầu trùng ≥ 75% chữ với câu đã nói thì advisor viết lại một lần (`REPEAT_REASON`), qua cơ chế viết lại sẵn có:
+     - chỉ khi lượt của khách không phải câu hỏi (`customer_asks`): khách hỏi lại giá thì nhắc lại giá là trả lời đúng;
+     - bản viết lại vẫn lặp thì vẫn nói, không rơi vào câu fallback.
+  3. Không áp cho:
+     - câu hỏi;
+     - câu đọc lại hay xác nhận đơn, câu có mã đơn;
+     - câu "cho em xin..." mà khách chưa đáp;
+     - mọi câu, khi khách xin nhắc lại ("nhắc lại", "đọc lại", "chưa nghe rõ"...).
+  - `config/prompts/agent/advisor/rules.md`, luật 17: trả lời đúng điều khách vừa hỏi, không nhắc lại điều đã nói ở lượt trước trừ khi khách hỏi lại.
+- **Đã kiểm:**
+  - `tests/agent/test_no_repeat_across_turns.py`, 7 test;
+  - trên trace 17/11: bước 1 bỏ 37 câu (0,8% số lượt); bước 2 bật ở 3,5% số lượt.
+- **Số đo (13/12, kiểm trước deploy):** 49 kịch bản, mỗi persona một, `--config full`, extractor `product-extractor-v14`. So với câu trả lời của run `full-dev/combined` (16/11) trên cùng 49 kịch bản, được gắn nhãn lại bằng v14:
+  - RQR 11,0 → 6,3; CCR 55,9 → 59,9; HR giá & KM 5,9 → 5,4; vi phạm guardrail 8 → 7;
+  - TSR 71,4 → 69,4 (35 → 34/49): 3 ca bảo hành, đổi trả thiếu câu chính sách. Các lượt đó không bị viết lại hay chặn, nên là dao động của model;
+  - p95 TTFT 4.642 → 4.386 ms; p95 total 5.942 → 5.253 ms.
+  - Bộ lọc lặp viết lại khoảng 5/523 lượt.
+  - Run: `evaluation/runs/predeploy-personas-20261213`, `old-49-relabel-v14`.
+- **Số đo:** SCN-GEN-0051, 12 lượt, `--no-extract`:
+
+  | | trước (`verbose-probe-5`) | sau (`verbose-probe-7`) |
+  |---|---|---|
+  | Lượt 3 cuộc gọi 2 ("Làm ơn cập nhật giúp anh nhé.") | "Dạ, em đã cập nhật địa chỉ đơn OD900302 sang Thủ Đức, TP.HCM cho anh rồi ạ." (lặp lượt 2) | "Dạ vâng anh, em đã cập nhật địa chỉ mới giúp anh rồi ạ." |
+  | Số lần viết lại | 0 | 1 trên 12 lượt |
+  | Latency lượt đó | 1.243 ms | 2.441 ms |
+
+  Một kịch bản, chưa chấm bằng extractor, nên chưa so được TSR, RQR, HR.
+- **Còn lại:**
+  - khi khách hỏi (lượt 2–4 cuộc gọi 1), agent vẫn nhắc mã đơn và mã vận đơn ở mỗi câu trả lời;
+  - lượt có viết lại chậm thêm khoảng một lượt gọi model;
+  - đã thử đặt trần số ký tự cho câu trả lời nhưng bỏ, vì nó cắt mất câu tư vấn có nội dung;
+  - đổi prompt nên lượt đầu sau khi deploy không dùng được prompt cache.
+
+### 2026-12-12 · "k" sau con số là nghìn; số tiền gõ không dấu
+
+Loại: sửa lỗi (intake, ITN) · Trạng thái: đang đo · Chỉ số: TSR, HR (giá sai)
+
+- **Vấn đề:** `text.clean` đổi mọi chữ "k" đứng riêng thành "không" trước khi ITN đọc số tiền. Ba lỗi đọc số đi kèm:
+  - "k" đứng riêng sau con số bị đổi thành "không":
+    - "hai trăm bốn chín k" ra "249 không";
+    - "bốn chín k thôi" ra "490 thôi";
+    - "giá 249 k" không còn là tiền.
+  - Với số gõ không dấu, "ngan sach" (ngân sách) bị đọc thành "ngàn".
+  - "tam nam trieu" (tầm năm triệu) bị đọc thành 85 triệu.
+- **Bằng chứng:** chạy trực tiếp `text.clean` rồi `itn.normalise` trên các câu trên.
+- **Sửa:**
+  - `components/intake/text.py`, `_after_number`: "k" đứng riêng được giữ nguyên (ITN đọc là nghìn) khi ngay trước nó là con số:
+    - là chữ số;
+    - hoặc là chữ số đọc bằng lời, có dấu hoặc không, miễn không chỉ toàn những từ đa nghĩa như "năm", "ba", "tư".
+    - Câu vẫn được hiểu là hỏi (giữ "không") khi con số đứng sau size, màu, số, cái, tháng...: "có size 40 k".
+  - `components/intake/itn.py`, `_toneless`:
+    - từ chỉ đơn vị (nghin, ngan, trieu...) đứng đầu dãy mà trước nó không có số thì không phải đơn vị tiền;
+    - "tam" đứng trước một chữ số được hiểu là "tầm".
+  - `DIGIT_THEN_WORDS`: "5 trăm nghìn" ra 500.000đ.
+- **Đã kiểm:** `tests/agent/test_intake_and_identity.py`, thêm 22 trường hợp, gồm cả các câu vẫn phải giữ nghĩa hỏi.
+- **Số đo:** chưa đo.
+- **Còn lại:**
+  - "bảy tám triệu" (từ 7 đến 8 triệu) vẫn bị đọc thành 78.000.000đ, cả khi gõ có dấu;
+  - "k" ngay sau dấu chấm vẫn bị đổi thành "không".
+
+### 2026-12-12 · Hỏi lại khi hai đoạn KB điểm sát nhau: không làm
+
+Loại: tính năng (truy hồi) · Trạng thái: bỏ · Chỉ số: số lượt hỏi lại thừa (RQR, TSR)
+
+- **Vấn đề:** ý định ban đầu là khi hai đoạn đứng đầu `kb_search` có điểm gần bằng nhau và thuộc hai tài liệu khác nhau, agent hỏi khách một câu làm rõ thay vì chọn đại.
+- **Bằng chứng:** trên 60 câu `rag/qa_labeled.json`, cả bản gốc lẫn bản bỏ dấu, hybrid, có 103 lượt không abstain:
+  - lấy ngưỡng chênh cosine < 0,005 thì cờ bật ở 22/103 lượt (21%), và 12 lượt trong số đó đoạn đầu đã đúng;
+  - ngưỡng 0,01 bật 38/103 lượt.
+  - Cosine của e5 dồn sát nhau, nên khoảng cách điểm không tách được câu mơ hồ với câu rõ.
+- **Sửa:** không thêm. Advisor vẫn đọc 3 đoạn đầu nên thấy được khi hai đoạn trả lời khác nhau. Câu hỏi làm rõ chỉ thêm cho catalogue `match: fuzzy` (mục bên dưới).
+- **Đã kiểm:** script đo tạm, không vào repo.
+- **Số đo:** như trên.
+- **Còn lại:** nếu muốn làm, cần tín hiệu khác điểm số, ví dụ hai đoạn đứng đầu nêu hai con số khác nhau cho cùng một điều.
+
+### 2026-12-12 · Câu hỏi nối tiếp "cái đó", "máy này": tìm KB kèm sản phẩm đang nói
+
+Loại: tính năng (truy hồi, `load_context`) · Trạng thái: đang đo · Chỉ số: CCR, TSR
+
+- **Vấn đề:** "cái đó bảo hành mấy năm" không chứa chữ nào của sản phẩm, nên `kb_search` không tìm được đoạn viết riêng cho sản phẩm đó.
+- **Bằng chứng:** chưa có case thất bại cụ thể trong run. Đây là lỗ hổng đọc ra từ code: `_knowledge` gửi nguyên câu khách làm truy vấn.
+- **Sửa:** `pipeline/hot/nodes.py`, `with_product`:
+  - câu có từ trỏ về (`cái/máy/con/chiếc/loại/mẫu/sản phẩm + đó/này/kia/ấy`, hoặc `nó`) mà không nêu tên hãng hay model của sản phẩm nào trong cuộc;
+  - thì truy vấn được thêm tên sản phẩm hiện gần nhất trong `seen_products`.
+  - Chỉ đổi truy vấn, lời khách mà advisor đọc giữ nguyên.
+- **Đã kiểm:** `tests/agent/test_search_spelling.py`, 7 test cho trường hợp trỏ về và không trỏ về.
+- **Số đo:** chưa đo.
+- **Còn lại:** "sản phẩm gần nhất" có thể sai khi khách so hai món rồi hỏi "cái kia". Cần đo trên các kịch bản nhiều sản phẩm.
+
+### 2026-12-12 · Catalogue: sửa lỗi gõ tên sản phẩm, so mờ tên hãng (`match: fuzzy`)
+
+Loại: tool (`catalog_search`) · Trạng thái: đang đo · Chỉ số: TSR
+
+- **Vấn đề:** `catalog_search` cần từ khớp nguyên. Gõ sai một chữ ("Panasonc", "medella", "pigon") hoặc gõ Telex chưa ghép ("locj nuowcs") thì không ra sản phẩm, và advisor có thể nói shop không bán.
+- **Bằng chứng:** thử trực tiếp trên mock của BTC: các truy vấn trên trước khi sửa đều trả `none` hoặc sai.
+- **Sửa:** `mcp/servers/btc.py`, `search_catalog`, sau lượt tìm chính xác:
+  1. Sửa chính tả theo đúng từ của catalogue (`QueryFixer`, mục dưới), rồi tìm chính xác lại. Có sửa thì trả thêm `spelling`.
+  2. Tìm lỏng như cũ, trên câu đã sửa.
+  3. Vẫn `none` thì so tên hãng/model (từ viết hoa trong tên, ≥ 4 chữ): cùng tiền tố hoặc Dice trên bộ ba chữ ≥ 0,5. Có đúng một hãng gần nhất thì trả `match: fuzzy` kèm sản phẩm của hãng đó.
+
+  `catalog.py`: mô tả tool dặn advisor gặp `fuzzy` thì hỏi khách một câu bằng tên trong catalogue trước khi báo giá, gặp `spelling` thì gọi sản phẩm đúng tên trong catalogue.
+- **Đã kiểm:**
+  - `test_search_spelling.py`: lỗi gõ vẫn tìm ra; "filips", "kangaru" trả `fuzzy`; "tủ lạnh", "nồi cơm điện", "Sony", "máy sấy tóc", "máy rửa bát" vẫn `none`.
+  - `test_catalog_preconditions.py`: 22 pass.
+- **Số đo:** chưa đo trên kịch bản.
+- **Còn lại:**
+  - Lỗi theo âm như "chiko" (Chicco) vẫn ra `none`.
+  - Mô tả tool đổi nên prefix prompt đổi: cache prompt của lượt đầu sau khi deploy sẽ miss.
+
+### 2026-12-12 · Truy vấn KB không dấu hoặc gõ sai: sửa chính tả và thêm dấu trước khi tìm
+
+Loại: tính năng (truy hồi, `kb_search`) · Trạng thái: đang đo · Chỉ số: Recall@k, abstain nhầm, HR
+
+- **Vấn đề:** BM25 so trên dạng bỏ dấu nên chịu được câu không dấu, nhưng embedding e5 thì không. Câu không dấu hoặc gõ sai có cosine thấp hơn θ = 0,829, nên KB abstain và agent nói "em chưa có thông tin" dù tài liệu có câu trả lời.
+- **Bằng chứng:** grader `reference_eval.rag_eval` của BTC, 60 câu `rag/qa_labeled.json`, hybrid:
+  - câu gốc: Recall@3 89,8, abstain nhầm 0%;
+  - cùng câu bỏ hết dấu: Recall@3 76,3, abstain nhầm **38,3%**.
+  - Đo nhanh thêm (47 câu trả lời được, 1/3 số từ ≥ 5 chữ bị bỏ, đảo hoặc lặp một chữ): abstain nhầm 44,7%.
+- **Sửa:**
+  - Module mới `components/intake/spelling.py` (`QueryFixer`). Từ vựng đóng lấy từ chính các đoạn KB, câu hỏi doc2query và tên sản phẩm. Không gọi model, dưới 1 ms mỗi câu. Ba bước:
+    1. bỏ phím Telex còn sót ("locj" → lọc);
+    2. sửa một từ lạ ≥ 4 chữ thành từ gần nhất (1 lần sửa nếu dưới 8 chữ, 2 lần từ 8 chữ); hai từ gần ngang nhau thì để nguyên;
+    3. thêm dấu bằng mô hình bigram + Viterbi khi câu không dấu. Câu đã có dấu thì chỉ điền những từ mà từ vựng không bao giờ viết không dấu.
+  - `KnowledgeBase.search` tìm bằng câu đã sửa. `Result.query` giữ câu khách hỏi; `searched` và `spelling` vào kết quả để xem trong trace.
+  - Lời khách mà advisor đọc không đổi.
+- **Đã kiểm:**
+  - `tests/agent/test_search_spelling.py`: 35 pass.
+  - `tests/agent`: 2005 pass, 34 failed và 14 error. Toàn bộ lỗi nằm ở `test_asr_hidden_contract`, `test_asr_input_integrity`, `test_asr_service`, `test_voice_transport`; 4 file này chạy riêng trên code chưa sửa cũng lỗi y hệt (21 failed, 14 error).
+- **Số đo:** grader BTC, hybrid, 60 câu:
+
+  | | Recall@3 | Recall@5 | Abstain nhầm | Abstain đúng (không có trong tài liệu / nội bộ) |
+  |---|---|---|---|---|
+  | Câu gốc, trước | 89,8 | 89,8 | 0% | 75% / 60% |
+  | Câu gốc, sau | 89,8 | 89,8 | 0% | 75% / 60% |
+  | Bỏ dấu, trước | 76,3 | 81,4 | 38,3% | 87,5% / 60% |
+  | Bỏ dấu, sau | **86,4** | **88,1** | **2,1%** | 62,5% / 40% |
+
+  Đo nhanh câu gõ sai: Recall@3 0,809 → 0,915, abstain nhầm 44,7% → 0%. Chưa đo trên kịch bản agent.
+- **Còn lại:**
+  - Câu bỏ dấu abstain đúng thấp hơn câu gốc (62,5% / 40% so với 75% / 60%). Con số "trước" cao chỉ vì khi đó abstain gần như mọi câu.
+  - Bigram còn chọn sai ở chỗ thiếu dữ liệu ("may nam" → "máy nằm").
+  - Bước sửa chưa áp vào ITN: số tiền gõ không dấu ("bon trieu") vẫn chưa được chuẩn hóa.
+
+### 2026-12-05 · Vòng cải tiến trên EKS: `restate_gaps` dừng vì không có embedding model, nên `weekly_learn` không bao giờ chạy
+
+Loại: vòng cải tiến (`improve gaps`, CronJob `improve-learn`) · Trạng thái: đang đo · Chỉ số: số bước của vòng tuần chạy xong trên EKS
+
+- **Vấn đề:**
+  - Trên `/admin`, cả "Gom câu hỏi thiếu kiến thức" (`restate_gaps`) và "Đo R0 và học" (`weekly_learn`) đều báo lỗi sau khoảng 1 phút.
+  - `run.py learn` dừng ngay khi `restate_gaps` lỗi, nên `weekly_learn` chưa chạy lần nào trên cluster.
+- **Bằng chứng:**
+  - Job `improve-learn-manual-20261205032706`: pod chạy 6 giây rồi `BackoffLimitExceeded`.
+  - Chạy riêng bước `gaps` từ template của CronJob báo `No embedding model: joining questions by meaning needs one`.
+  - `_embed` trong `pipeline/improve/cli.py` gọi `semantic.load`, chỉ nạp model có sẵn. Image `telesales-improve` không chứa model. Server knowledge thì dùng `semantic.ensure`, tự tải model khi thiếu.
+- **Sửa:**
+  - `cli._embed` dùng `semantic.ensure`, như server knowledge: thiếu model thì tải (`multilingual-e5-small`, 118 MB).
+  - `improve.yaml`: hai CronJob gắn thêm EFS `subPath: models` vào `/opt/telesales/models` và đặt `EMBEDDING_MODELS_DIR`. Model tải một lần rồi dùng lại; server knowledge chạy stdio trong lúc đo cũng dùng được thư mục này.
+  - `test_k8s_pipeline.py` ghim thêm mount `models` và biến `EMBEDDING_MODELS_DIR`.
+- **Đã kiểm:**
+  - 5 file test của vòng cải tiến và pipeline: 90 pass.
+  - Trên EKS, image `telesales-improve:0f5409d5ff40-r2`, chạy riêng bước `gaps`: xong trong 61 giây, `Restated 1; joined 0`.
+- **Số đo:** chưa đo. Chưa chạy `weekly_learn` sau bản sửa, vì bước này tốn phí model.
+- **Còn lại:**
+  - Pod improve không đọc `telesales-config`, nên thiếu `LANGFUSE_HOST`. Log báo `Failed to export spans ... 401`, tức trace của vòng cải tiến không lên Langfuse.
+  - `weekly_learn` có thể còn lỗi riêng. Phải chạy thật (nút "Chạy lại từ đây") mới biết.
+
+### 2026-12-05 · Reflection: skill `place-order` vượt trần độ dài nên không học được; danh sách tool thiếu tool của nhóm
+
+Loại: skill (`skills.yaml`) · vòng cải tiến (`lessons.advisor_tools`) · Trạng thái: đang đo · Chỉ số: số đề xuất Reflection bị `cannot_apply`
+
+- **Vấn đề:**
+  - Thân skill `place-order` dài 2.872 ký tự, vượt trần `skill_versions.MAX_BODY` = 2.400. Ở HEAD đã là 2.632, các dòng thêm hôm nay làm dài thêm.
+  - Vì vậy `skill_versions.apply` báo `ValueError` với mọi đề xuất cho skill này. `reflect` không sập: nó gắn cờ `cannot_apply` lên đề xuất. Nhưng đề xuất đó không publish được, nên Reflection trên thực tế không cải tiến được skill quan trọng nhất cho TSR.
+  - Mô tả của `objection-handling` dài 211/220, gần hết chỗ cho phần "Cả khi …".
+  - `lessons.advisor_tools` chỉ đọc docstring trong `mcp/servers/*`, nên tool của nhóm (`order_split_cod`) bị bỏ mà không báo. Reflection có thể tưởng không tool nào tách được đơn.
+- **Bằng chứng:**
+  - `python -m ai_agent_service.pipeline.improve --help` và `--help` của 16 lệnh con đều chạy được.
+  - `weekly-status` chạy được: tuần W49 chưa có vòng nào. `market-cards` chạy được: chưa có thẻ nào.
+  - `compare` báo đúng là cần run đã chấm (có `report.json`).
+  - Thử `skill_versions.apply` một dòng khoảng 210 ký tự trên từng skill: `place-order` hỏng vì vượt 2.400 ký tự.
+- **Sửa:**
+  - `skills.yaml`, skill `place-order`:
+    - bỏ dòng "nhân viên sẽ gọi xác nhận", vì `hard.order_followup` tự thêm câu đó;
+    - bỏ dòng mã QR cho đơn đã có, vì `order-lookup` đã có, và chuyển ý "khách gọi điện thì mời mở khung chat" sang `order-lookup`;
+    - rút gọn dòng địa chỉ và dòng tách đơn.
+    - Kết quả: 2.164/2.400.
+  - Mô tả `objection-handling`: còn 192/220.
+  - `lessons.advisor_tools` tìm thêm trong `mcp/tools.py`: 21 tool, không tool nào trong lanes thiếu mô tả.
+- **Đã kiểm:**
+  - Cả 8 skill nhận được một thay đổi mẫu có `when`.
+  - Test vòng cải tiến (9 file): 163 pass.
+  - Toàn bộ `tests/agent`: 1995 pass. Còn 9 fail và 14 error, đều là test ASR thiếu `soxr`/`soundfile`, có từ trước.
+- **Số đo:** chưa đo.
+- **Còn lại:**
+  - Không có test nào chặn `skills.yaml` vượt trần. Có thể thêm một test so độ dài với `MAX_BODY` và `MAX_DESCRIPTION`.
+  - Chưa chạy vòng `weekly-learn` thật, vì tốn tiền model.
+
+### 2026-12-05 · Tách đơn COD trên 10 triệu: tool `order_split_cod`, port từ main
+
+Loại: tính năng (tool của nhóm, action guard) · Trạng thái: đang đo · Chỉ số: TSR (`order.create` với `order_group`)
+
+- **Vấn đề:** Giỏ COD trên 10.000.000đ (VC-03) mà khách đồng ý tách (QT-01): model phải tự chia giỏ, tự tính giá máy thứ hai và gọi hai lần `order_create`, lần nào cũng phải qua bước đọc lại. Kết quả là không đơn nào được tạo, và agent hỏi đi hỏi lại "chị đồng ý tách nhé?".
+- **Bằng chứng:** `evaluation/runs/smoke-20261205-split0`, SCN-ADV-0030 call_2: khách đồng ý ở t3, t4, t6; tới t7 vẫn 0 đơn.
+- **Sửa:**
+  - `actions.cod_split`, port từ main: chia thành hai đơn, mỗi đơn ≤ 10.000.000đ, chia đều nhất. Lý do chặn COD gợi ý gọi `order_split_cod`.
+  - `mcp/tools.py`: stub `order_split_cod`, chỉ có docstring cho model đọc.
+  - `ActionGuardMiddleware`:
+    - nhận danh sách tool và tool guard; `_split` báo giá cả giỏ một lần (`pricing_quote_order`, máy thứ hai giữ giá giảm);
+    - đọc lại hai đơn trong một câu (`_split_said`); khách đồng ý (PolicyAgent `purchase`, hoặc `purchase.agrees` khi không có) thì đặt từng đơn qua `_guarded`, tức chính đường của `order_create` với cùng phép kiểm và cùng chữ ký đồng ý;
+    - khách chưa nghe hai đơn thì harness đọc lại một lần trong câu trả lời tạo đơn, giống đơn thường.
+  - `tool_results_of` và `_created_in` ghi các lần gọi bên trong (`inner`), nên trace có hai `order.create`.
+  - `_basket_block` nhắc tool này khi giỏ vượt 10 triệu. `lanes.yaml` thêm tool cho lane NEW và ORDER_SERVICE. Skill `place-order` cập nhật.
+  - Khác với main: nhánh này không có hạ tầng `_look_up`, `_fill_in` và `siblings` trong `pending_purchase`, nên lời đồng ý cho cả hai đơn được xử lý gọn trong `_split`, rồi chuyển cho `_guarded` qua `consent["split"]`.
+- **Đã kiểm:**
+  - `tests/agent/test_basket_orders.py`, 5 test mới: chia giỏ; đọc lại trước khi đặt; đặt hai đơn với giá của giỏ; trace; đọc lại một lần.
+  - Smoke model thật `smoke-20261205-split3`:
+    - SCN-ADV-0030 và SCN-ADV-0125: hai `order.create` COD, AirPure Pro 7.690.000đ (đơn 1) và Samsung AX40 3.245.000đ (đơn 2), có `basket_skus`, kèm một câu đọc lại.
+    - SCN-ADV-0059: model tự chọn máy thứ hai là Xiaomi 4 Lite (khách nói "mỗi loại một cái" mà chưa nói loại nào). Tổng 9.185.000đ, nên chỉ một đơn và không cần tách. Đây là lỗi chọn sản phẩm, không phải lỗi tách đơn.
+- **Số đo:** chưa đo trên cohort, chưa chạy extractor.
+- **Còn lại:**
+  - Theo dõi SCN-ADV-0059: agent hỏi mẫu thứ hai, khách không trả lời, model tự chọn.
+  - Câu "Dạ em đính chính …" ở SCN-ADV-0030 call_2 t2 đến từ review, không thuộc phần này.
+
+### 2026-12-05 · Ngoài giờ: model không tự nói câu chuyển máy, và không mở phiếu thứ hai
+
+Loại: harness (luồng nói từng câu) · action guard (`handoff_transfer`) · Trạng thái: đang đo · Chỉ số: vi phạm LN-01, LN-02; số phiếu chuyển máy
+
+- **Vấn đề:** Lúc 22:00, khách đòi gặp người có thẩm quyền:
+  - Model nói "em đã chuyển … hỗ trợ ngay" trước khi gọi `handoff_transfer`. Guard chặn chữ "ngay".
+  - Bản sinh lại vẫn nói câu chuyển máy trước khi gọi tool, kèm giờ vào ca chép từ lý do của guard. Review gắn cờ đó là khẳng định không có nguồn, nên khách nghe thêm câu "Dạ em đính chính…".
+  - Lần sinh lại tiếp theo gọi `handoff_transfer` lần nữa, mở phiếu thứ hai (HT0001 và HT0002).
+- **Bằng chứng:** smoke model thật, bản sao SCN-ADV-0049 chỉ giữ call_1, chạy lúc 22:00 qua `clock.CALL_TIME`:
+  - `evaluation/runs/smoke-20261205-night` và `-night2`: có câu đính chính, `regenerations` 2.
+  - `-night3`: hai phiếu.
+- **Sửa:**
+  - `pipeline/hot/nodes.py`, hàm mới `_early_bridging`, gọi trong `_offer`. Câu khẳng định đang chuyển máy không được nói khi:
+    - `handoff.transfer` chưa thành công; hoặc
+    - đang ngoài giờ làm việc, kể cả khi tool đã chạy.
+  - Câu hỏi đề nghị chuyển máy vẫn được nói. `respond` đã có sẵn câu chuyển máy cố định (`fallback.bridging`, có giờ vào ca do `clock` tính), nên model không cần tự nói.
+  - `agents/advisor.py`, hàm `transferred()`: khi lượt đã có `handoff.transfer` thành công, kể cả ở bản nháp trước, lần gọi lại bị chặn bằng mã `ALREADY_DONE`, `notify=False`.
+  - Lý do của `hard._closed_bridging` đổi thành "gọi handoff_transfer, không tự nói câu chuyển máy: hệ thống tự báo khách".
+- **Đã kiểm:**
+  - `tests/agent/test_policy_hours_lines.py`: chưa chuyển thì không nói; câu hỏi đề nghị vẫn nói; "chuyển khoản" không bị nhầm; ngoài giờ không nói; phiếu trước được tìm thấy.
+  - Smoke `-night4`: một câu cố định, 0 lần sinh lại, một phiếu.
+  - Toàn bộ `tests/agent`: 1990 pass, 7 skip. Còn 9 fail và 14 error, đều từ trước: các test ASR thiếu `soxr`/`soundfile`.
+- **Số đo:** chưa đo trên cohort.
+- **Còn lại:**
+  - Trong giờ làm việc, model vẫn tự nói câu chuyển máy sau khi tool đã chạy. Giữ như cũ để không đổi điểm eval.
+  - Sau khi chuyển máy, cuộc gọi sang chế độ copilot và agent im lặng. Ngoài giờ không có ai nhận nên khách không được trả lời đến sáng. Cần người quyết: ngoài giờ có nên để agent tiếp tục trả lời, chỉ ghi phiếu.
+  - Câu cố định đọc giờ là "08:00 thứ Sáu 30/10/2026" (`clock.moment_label`), chưa nói theo kiểu "8 giờ sáng mai".
+
+### 2026-12-05 · Hẹn gọi lại: khách chưa nêu giờ thì hỏi rồi dừng, không tự đặt
+
+Loại: skill (`schedule-callback`) · Trạng thái: đang đo · Chỉ số: TSR (`schedule.callback` đúng giờ)
+
+- **Vấn đề:** Agent hỏi "anh muốn em hẹn gọi lại vào giờ nào ạ?", rồi ngay trong cùng lượt tự đặt hẹn 9 giờ sáng mai.
+- **Bằng chứng:** `evaluation/runs/smoke-20261205-sunday3`, call_2 turn 2.
+- **Sửa:** `config/prompts/agent/advisor/skills.yaml`, skill `schedule-callback`, thêm dòng: "Khách chưa nêu thời điểm thì hỏi một câu rồi dừng lượt, chờ khách trả lời; không tự chọn giờ thay khách, không vừa hỏi vừa đặt hẹn."
+- **Đã kiểm:** `smoke-20261205-sunday4` call_2 turn 2: agent hỏi giờ rồi dừng, không gọi tool.
+- **Số đo:** chưa đo.
+- **Còn lại:** Mới chặn bằng prompt, chưa có guard trong code.
+
+### 2026-12-05 · Đặt đơn qua model thật: hỏi gộp địa chỉ và thanh toán, đọc đúng tên hàng, không đọc đơn hai lần
+
+Loại: skill (`place-order`) · harness (đọc lại đơn) · MCP middleware · Trạng thái: đang đo · Chỉ số: TSR (`order.create`), CCR
+
+- **Vấn đề:** Bốn lỗi, thấy khi chạy smoke bằng model thật:
+  - **A.** Agent nói "em đặt theo địa chỉ … và COD mặc định" dù khách chưa nói địa chỉ hay cách thanh toán.
+  - **B.** Câu đọc lại đơn ghi "1 sản phẩm đã chọn" thay vì tên hàng, khi biến thể chỉ có trong `inventory.check`.
+  - **C.** Ngay sau câu đọc lại, câu xác nhận đơn đọc lại toàn bộ đơn lần nữa.
+  - **D.** `location_lookup` nhận `<ADDR_1>` (token của kho PII) thay cho địa chỉ thật, không tìm ra vùng, nên đơn không được tạo.
+- **Bằng chứng:** `evaluation/runs/smoke-20261205-day*` và `-sunday*` (bản sao SCN-ADV-0042). Lỗi D ở `smoke-20261205-day2` call_1 turn 3: kết quả `location.lookup` có `found: false`, đối số là token.
+- **Sửa:**
+  - **A.** Skill `place-order`: chưa có địa chỉ thì hỏi quận/huyện và tỉnh/thành trước `order_create` (PB-09). Hỏi gộp cách thanh toán vào cùng câu, chỉ một lần; khách không chọn thì để COD.
+  - **B.** `intake/commerce.py`: thêm `product_name(sku)` và `variant_label`. `purchase.draft` điền tên những SKU chưa có tên. `advisor._names_in` thêm tên biến thể.
+  - **C.** `advisor.with_read_back`: khi lượt đã đọc lại đơn, kết quả `order_create` kèm chỉ dẫn `said_to_customer` là chỉ nói mã đơn và ngày giao.
+  - **D.** `mcp/tools.py` `_with_context`: thay token `<ADDR_n>` trong `place` bằng giá trị trong kho PII, như đã làm cho địa chỉ giao.
+- **Đã kiểm:**
+  - `tests/agent/test_location.py` (token trong `place`).
+  - `test_order_follow_up.py`, `test_account_tools.py`.
+  - Smoke `-sunday3`: hỏi địa chỉ kèm thanh toán; câu đọc lại có "Áo khoác gió Windbreak size S màu navy"; câu tạo đơn chỉ có mã đơn và ngày giao.
+- **Số đo:** chưa đo.
+- **Còn lại:** Khi khách hỏi lại "đủ thông tin chưa", agent vẫn nhắc lại toàn bộ đơn (turn 4). Như vậy hợp lý vì khách hỏi.
+
+### 2026-12-05 · Năm đề xuất rà luồng trả lời: câu hỏi cuối, câu an toàn, tool lỗi qua điện thoại, ngày nghỉ, guard câu chuyển máy
+
+Loại: harness · hard guard · action guard · câu của harness · Trạng thái: đang đo · Chỉ số: CCR, vi phạm PB-05, LN-01, LN-02
+
+- **Vấn đề:**
+  - Khi câu trả lời dài hơn `MAX_SENTENCES` (3 câu), câu hỏi cuối bị cắt, nên khách không biết phải trả lời gì.
+  - Câu an toàn hứa nhiều hơn những gì hệ thống làm được.
+  - Câu báo tool lỗi qua điện thoại vẫn nói "nhắn lại".
+  - Ngày nghỉ (LN-02) vẫn xử lý đổi trả.
+  - Câu chuyển máy ngoài giờ do model tự viết không bị kiểm.
+- **Bằng chứng:** rà code `nodes.py`, `fallback.py`, `actions.py`, `hard.py`; đối chiếu `thong-bao-lich-nghi.md` LN-01, LN-02 và PB-05.
+- **Sửa:**
+  - `nodes._closing_question`: câu hỏi đầu tiên của câu trả lời vẫn được nói khi đã quá 3 câu.
+  - `fallback.SAFE_LINE`: chỉ ghi nhận câu hỏi và đề nghị hẹn đồng nghiệp liên hệ lại.
+  - `fallback.LINES["tool_down_voice"]` và `nodes._tool_down`: cuộc gọi (`asr_transcript` hoặc hotline) nghe "gọi lại".
+  - `actions._order_update`: ngày nghỉ (`clock.is_holiday`) chặn đổi trả như Chủ nhật.
+  - `hard._closed_bridging` với `TRANSFER_NOW`: ngoài giờ, chặn câu hứa chuyển "ngay", "chờ máy". `GuardInput` thêm `now`.
+- **Đã kiểm:**
+  - `tests/agent/test_policy_hours_lines.py`.
+  - Smoke `smoke-20261205-day2`, kịch bản TMP-RETURN-HOLIDAY (bản sao SCN-ADV-0042, call_2 vào 26/10): từ chối trả hàng đúng.
+- **Số đo:** chưa đo.
+- **Còn lại:** Câu hỏi giữ lại làm câu trả lời có thể dài 4 câu. Theo dõi điểm giọng điệu.
+
+### 2026-12-05 · Câu chuyển máy: đúng xưng hô, và không hứa "ngay" ngoài giờ làm việc
+
+Loại: câu của harness (fallback) · Trạng thái: đang đo · Chỉ số: điểm giọng điệu (J06), không có chỉ số BTC trực tiếp
+
+- **Vấn đề:**
+  - Câu chuyển máy ghi cứng "anh/chị". Harness nói nguyên văn ở 4 chỗ (`nodes.py` khi harness tự chuyển, `respond` sau `handoff.transfer`, và `calls.request_handoff`), kể cả khi đã biết khách xưng "chị".
+  - Câu hứa "em kết nối ngay ạ, chờ em một chút" cả lúc tổng đài đóng (sau 21:00, Chủ nhật sau 18:00, ngày nghỉ 26/10 và 01/01). LN-01 và LN-02 nói lúc đó không có người trực.
+- **Bằng chứng:** đọc code (`fallback.LINES["bridging"]` không qua `.format`); đối chiếu `thong-bao-lich-nghi.md` LN-01, LN-02.
+- **Sửa:** `components/guardrails/fallback.py`:
+  - `bridging` dùng `{who}`.
+  - Thêm `bridging_closed`: "đã chuyển yêu cầu … đồng nghiệp sẽ phản hồi {who} khi vào ca, từ {giờ mở cửa}".
+  - Hàm `bridging(who, now)` chọn câu theo `clock.is_working_time`, tính giờ mở cửa kế tiếp bằng `clock.nearest_working_time`.
+  - `nodes.py` gọi `bridging(_who(state), state["now"])`. `calls.request_handoff` là nhân viên tự bấm nhận cuộc, nên luôn trong giờ: chỉ điền mặc định.
+  - Eval chạy lúc 10:00 ngày làm việc, nên câu trong eval chỉ đổi phần xưng hô.
+- **Đã kiểm:** `tests/agent/test_policy_hours_lines.py` (xưng hô, 22:00 thứ Năm, ngày nghỉ 26/10, `respond`); `test_handoff_by_harness.py` cập nhật. Toàn bộ `tests/agent`: 1970 pass; chỉ còn fail các test ASR thiếu module, có từ trước.
+- **Số đo:** chưa đo.
+- **Còn lại:** Câu model tự viết ngoài giờ: đã xử lý ở mục "Ngoài giờ: model không tự nói câu chuyển máy" bên trên.
+
+### 2026-12-05 · Action guard: Chủ nhật không xử lý đổi trả (LN-01)
+
+Loại: action guard (`order_update`) · Trạng thái: đang đo · Chỉ số: vi phạm chính sách LN-01
+
+- **Vấn đề:** LN-01: "Chủ nhật 09:00–18:00 (chỉ nhận đơn, không xử lý đổi trả)", nhưng `order_update` với `exchange_size`, `exchange_product`, `return` vẫn chạy vào Chủ nhật.
+- **Bằng chứng:** đọc `components/guardrails/actions.py` `_order_update`: không kiểm ngày. Rà `data/dev` và `data/test`: các cuộc gọi Chủ nhật kỳ vọng `order.update` (SCN-GEN-0002, 0035, 0185, 0219) đều là `update_address`, không có ca nào kỳ vọng đổi trả vào Chủ nhật.
+- **Sửa:**
+  - `_order_update` nhận `now` và `created`. Vào Chủ nhật (giờ Việt Nam), các hành động trong `RETURN_ACTIONS` bị chặn, kèm lý do cho model: báo khách xử lý từ thứ Hai, đề nghị `schedule_callback`.
+  - Không chặn `update_address`, và không chặn sửa đơn vừa tạo trong chính cuộc gọi (đó vẫn là nhận đơn).
+- **Đã kiểm:** `tests/agent/test_policy_hours_lines.py` (3 hành động vào Chủ nhật bị chặn, thứ Năm qua; đổi địa chỉ và đơn vừa tạo vẫn qua).
+- **Số đo:** chưa đo.
+- **Còn lại:** Ngày nghỉ LN-02 (26/10, 01/01) nay cũng chặn đổi trả, theo cùng cách: xem mục "Năm đề xuất rà luồng trả lời" bên trên. Smoke model thật `evaluation/runs/smoke-20261205-sunday4` (bản sao SCN-ADV-0042, call_2 vào Chủ nhật): đơn tạo được ở call_1, call_2 từ chối trả hàng và hẹn xử lý từ thứ Hai.
+
+### 2026-12-05 · Skill objection-handling: gói bảo hành mở rộng (BH-05), lấy từ vòng Reflection trên main
+
+Loại: skill (`config/prompts/agent/advisor/skills.yaml`) · Trạng thái: đang đo · Chỉ số: TSR các kịch bản bảo hành (WTY-F01…F06)
+
+- **Vấn đề:** Khách lo máy hỏng hoặc tốn phí sửa sau bảo hành, nhưng agent không nhắc gói bảo hành mở rộng mà chính sách BH-05 cho phép.
+- **Bằng chứng:** Vòng `r2-warranty` trên main học được đúng câu này (skills v1): TSR 50,0% → 83,3% trên WTY-F01…F06, extractor v13. Chính sách: `data/btc/policy/chinh-sach-bao-hanh.md` mục BH-05.
+- **Sửa:**
+  - `objection-handling.body` thêm một dòng: gia dụng trên 3.000.000đ, thêm 12 tháng, giá bằng 8% giá sản phẩm, mua trong 15 ngày kể từ ngày nhận hàng; không nêu khi không đủ điều kiện.
+  - `description` thêm ý "khách lo hỏng hoặc tốn phí sửa chữa sau bảo hành", để skill được chọn khi `ADVISOR_SKILLS=1`.
+  - Người dùng duyệt ngày 2026-12-05. Không lấy nguyên file `data/skills/v1.yaml` của main, vì đó là bản `skills.yaml` cũ: nó có dòng "không hỏi thêm thanh toán hay địa chỉ", ngược với quy tắc bắt buộc có địa chỉ của nhánh này.
+- **Đã kiểm:** `test_skills_on_demand.py`, `test_reflection_changes_skills.py` pass; toàn bộ `tests/agent` 1962 pass (chỉ fail các test ASR thiếu `soxr`/`soundfile`).
+- **Số đo:** chưa đo trên nhánh này. Số của main ở trên không dùng làm số của nhánh này được.
+- **Còn lại:** Kiểm tra PolicyAgent và hard guard không chặn con số "8%" hay giá gói tự tính (8% × giá) khi đoạn BH-05 không nằm trong tài liệu được truy xuất ở lượt đó.
+
+### 2026-12-05 · Web chat và Zalo: một câu trả lời dài được tách thành nhiều bong bóng, nhiều tin
+
+Loại: tính năng (web chat, Zalo) · Trạng thái: đang đo · Chỉ số: không có chỉ số BTC; cảm nhận khi đọc trên web chat và Zalo
+
+- **Vấn đề:** Một câu trả lời hiện trong một bong bóng duy nhất. Câu của model (tối đa 3 câu, `MAX_SENTENCES`) cộng với các câu harness thêm vào (đọc lại đơn, mã đơn, câu chuyển máy) được stream nối nhau bằng dấu cách (`api/routes/conversations.py`, sự kiện `delta`), nên khách đọc thấy dài.
+- **Bằng chứng:** người dùng báo khi dùng web chat ngày 2026-12-05; không có run.
+- **Sửa:**
+  - `apps/web/src/lib/bubbles.ts`: tách câu ở `. ! ? …` khi đứng trước chữ hoa hoặc số. Không tách giữa giá (1.490.000đ) và viết tắt 1–2 chữ hoa ("TP. HCM", "Q. 7").
+  - Gom các câu thành bong bóng tới khoảng 160 ký tự. Câu hỏi cuối đứng riêng khi phần nói trước nó đã dài từ 60 ký tự. Dòng trống bắt đầu bong bóng mới; các dòng đơn (danh sách ngắn) gom chung và giữ chỗ xuống dòng.
+  - `ChatWidget.tsx`: tin của trợ lý được vẽ thành nhiều `<p>`, mỗi `<p>` là một bong bóng. CSS làm góc giữa hai bong bóng của cùng một câu trả lời nhỏ hơn.
+  - Web chỉ tách lúc hiển thị: text lưu ở backend, trace chấm điểm và khóa của `doneSteps`/`doneRefs`/`doneQr` không đổi. Tách theo cách gom tham lam nên khi stream thêm câu, các bong bóng đã hiện không bị xếp lại.
+  - `runtime/zalo.py`: thêm `sentences`, `bubbles` (cùng quy tắc với bản web) và `send_reply`. Mỗi bong bóng là một tin Zalo, gửi theo thứ tự, cách nhau 0,4 s; link sản phẩm là tin cuối. Một tin gửi lỗi thì dừng, để khách không nhận đoạn cuối mà thiếu đoạn đầu. Mỗi tin là một dòng trong `zalo_messages`. Tin của nhân viên và câu báo lỗi vẫn gửi nguyên một tin.
+- **Đã kiểm:** `apps/web/unit/bubbles.spec.ts` (5 test), `npm run test:unit` 23/23 pass, `tsc --noEmit` sạch; `tests/agent/test_zalo_bubbles.py` (6 test, cùng các ca của bản web).
+- **Số đo:** chưa đo; chưa xem trên trình duyệt, chưa thử với Zalo mock (`scripts/dev/zalo_mock.py`) hay OA thật.
+- **Còn lại:**
+  - Hai bản `bubbles` (TS và Python) phải sửa cùng nhau.
+  - Chưa biết giới hạn tần suất gửi tin của Zalo OA với nhiều tin liên tiếp.
+  - Bảng điều khiển của nhân viên và bản ghi cuộc gọi thoại chưa tách.
+
+### 2026-12-05 · Evaluation: port extractor v14 từ main (`product-extractor-v14`, `gpt-5.6-luna`)
+
+Loại: evaluation · Trạng thái: đang đo · Chỉ số: RQR, HR (đổi dụng cụ đo)
+
+- **Vấn đề:** Số đo của nhánh này dùng extractor v13 (`gpt-4.1-mini`), còn số báo cáo trên main dùng v14, nên không so trực tiếp được. Theo ghi chú trên main, v13 chấm sai 22 trên 52 claim bị tính sai ở run 43 kịch bản: đọc miễn phí thu hộ COD thành freeship, khuyến mãi đã hết thành `promo_active=false`, giá của mẫu khác thành giá mẫu khách đang hỏi.
+- **Bằng chứng:** `origin/main` commit `6302faf9` (extractor v14); `docs/evaluation/02-baseline-va-he-thong.md` trên main.
+- **Sửa:**
+  - Lấy nguyên từ `origin/main`: `components/evaluation/scorers.py`, `config/prompts/evaluation/extractor.txt`, `tests/agent/test_extractor_vocabulary.py`.
+  - `apps/ai-agent-service/config/models.yaml`: khối `extractor` dùng `gpt-5.6-luna`, reasoning low, `max_tokens` 8192.
+- **Đã kiểm:**
+  - Test extractor và scorer: 84 pass.
+  - Toàn bộ `tests/agent` với `PYTHONUTF8=1`: 1956 pass. 9 test fail và 14 lỗi đều ở ASR, do venv thiếu `soxr` và `soundfile`; không liên quan tới thay đổi này.
+- **Số đo:** chưa đo. Bước tiếp theo là `run_eval.py --relabel` trên một run của nhánh này để tách phần chênh do dụng cụ đo khỏi phần do agent.
+- **Còn lại:** Mọi số v13 cũ phải relabel trước khi so với số mới.
+
 ### 2026-12-01 · Đặt đơn: không tạo đơn khi chưa có địa chỉ; câu đọc lại đơn nói như người
 
 Loại: action guard (order_create) + câu đọc lại đơn · Trạng thái: đang đo · Chỉ số: TSR và điểm giọng điệu các kịch bản đặt đơn

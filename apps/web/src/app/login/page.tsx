@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import { api } from "@/services/api";
+import { saveStaff } from "@/lib/staff-token";
 
 /** Where to go after signing in: ?next= when it is a page of this site, else the role's home. */
 function destination(role: string): string {
@@ -57,8 +58,7 @@ export default function LoginPage() {
                 "",
                 { username, password },
               );
-              sessionStorage.setItem("staff-token", result.access_token);
-              sessionStorage.setItem("staff-role", result.role);
+              saveStaff(result.access_token, result.role);
               router.push(destination(result.role));
             } catch (e) {
               setError(e instanceof Error ? e.message : "Đăng nhập không thành công");

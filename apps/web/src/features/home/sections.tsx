@@ -3,134 +3,72 @@ import Link from "next/link";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import ProductCard from "@/components/product/ProductCard";
 import Icon from "@/components/ui/Icon";
-import { categoryName, discountPercent, fetchProducts, money, ShopProduct } from "@/lib/catalog";
+import { categoryName, discountPercent, fetchProducts, ShopProduct } from "@/lib/catalog";
 import { shopContext } from "@/lib/shop-context";
 import { RANGE, ROWS, TERMS } from "./content";
 
 // The home page's sections, in page order (HomeStore, app/(shop)/page.tsx): a store front, as shoppers expect one.
-// A short hero whose window turns through four featured products; then the products lead the page.
+// A hero of the four departments as cut-out photographs on the brand green; then the products lead the page.
 
-const HERO_MS = 4000;
+/** The hero's four departments: the listing each opens, its cut-out photograph (public/hero, cut from the
+ * catalogue's own pictures) and where it stands on the green disc. */
+const HERO_ITEMS: { slug: string; picture: string; alt: string; width: number; height: number; spot: string }[] = [
+  { slug: "thoi-trang/ao-khoac", picture: "/hero/coat.webp", alt: "Người mẫu mặc áo khoác dáng dài màu đen", width: 460, height: 932, spot: "coat" },
+  { slug: "gia-dung/may-loc-khong-khi", picture: "/hero/purifier.webp", alt: "Máy lọc không khí trụ tròn màu trắng", width: 276, height: 537, spot: "purifier" },
+  { slug: "thoi-trang/giay", picture: "/hero/shoes.webp", alt: "Đôi giày chạy địa hình màu xám dây cam", width: 537, height: 819, spot: "shoes" },
+  { slug: "me-be", picture: "/hero/bottles.webp", alt: "Hai bình sữa cho bé", width: 387, height: 374, spot: "bottles" },
+];
 
 /**
- * The hero: a full-width band on the brand green whose four slides, one featured product each, move on by
- * themselves every four seconds, in a loop; the four dots under them say which one shows and pick one. The band
- * holds still while the pointer or the keyboard is on it, when paused, and under reduced motion; a swipe turns
- * it on a phone. (The client's choice over the taste kit's "no carousel" rule, 2026-11-28.)
+ * The hero: the shop's promise on the left; in the right corner a deep green disc holding the four departments as
+ * cut-out photographs, each a link to its listing with a glass label of its name and how many products it holds.
+ * Everything rises in once on load (CSS, reduced motion rests); a photograph lifts and its shadow deepens under
+ * the pointer or the keyboard.
  */
 export function HomeHero({ products }: { products: ShopProduct[] | null }) {
-  const slides = (products || []).slice(0, 4);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [held, setHeld] = useState(false);
-  const [still, setStill] = useState(false);
-  const touch = useRef<number | null>(null);
-
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setStill(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  const running = !paused && !held && !still && slides.length > 1;
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % slides.length), HERO_MS);
-    return () => window.clearTimeout(timer);
-  }, [running, index, slides.length]);
-
-  const go = (next: number) => setIndex((next + slides.length) % slides.length);
-
+  const count = (slug: string) =>
+    (products || []).filter((p) => p.category === slug || p.category.startsWith(slug + "/")).length;
   return (
     <section className="s-home-hero s-home-block" data-enter aria-labelledby="home-h">
-      <h1 id="home-h" className="s-home-hero__h1 s-wrap">Gia dụng, thời trang và đồ mẹ bé chính hãng</h1>
-      <div
-        className="s-home-show"
-        aria-roledescription="băng chuyền"
-        aria-label="Sản phẩm nổi bật"
-        onMouseEnter={() => setHeld(true)}
-        onMouseLeave={() => setHeld(false)}
-        onFocus={() => setHeld(true)}
-        onBlur={() => setHeld(false)}
-        onTouchStart={(event) => { touch.current = event.touches[0].clientX; }}
-        onTouchEnd={(event) => {
-          const from = touch.current;
-          touch.current = null;
-          if (from === null) return;
-          const moved = event.changedTouches[0].clientX - from;
-          if (Math.abs(moved) > 40) go(index + (moved < 0 ? 1 : -1));
-        }}
-      >
-        {slides.length > 0 ? (
-          <>
-            <div className="s-home-show__viewport">
-              <div className="s-home-show__track" style={{ transform: `translateX(-${index * 100}%)` }}>
-                {slides.map((product, i) => {
-                  const off = discountPercent(product.price, product.listPrice);
-                  return (
-                    <div
-                      key={product.ref}
-                      className={`s-home-show__slide${i === index ? " is-on" : ""}`}
-                      aria-hidden={i !== index}
-                      aria-roledescription="trang"
-                      aria-label={`${i + 1} / ${slides.length}: ${product.name}`}
-                    >
-                      <div className="s-wrap s-home-show__row">
-                        <div className="s-home-show__info">
-                          <span className="s-home-show__cat">{categoryName(product.category)}</span>
-                          <strong>{product.name}</strong>
-                          <span className="s-home-show__price">
-                            {money(product.price)}
-                            {off > 0 && <s>{money(product.listPrice)}</s>}
-                            {off > 0 && <span className="s-home-show__off">-{off}%</span>}
-                          </span>
-                          <span className="s-home-show__actions">
-                            <Link className="s-btn s-btn-lg s-home-show__buy" href={`/san-pham/${encodeURIComponent(product.ref)}`}
-                              tabIndex={i === index ? 0 : -1}>
-                              Xem sản phẩm
-                            </Link>
-                            <button type="button" className="s-btn s-btn-lg s-home-show__ask" tabIndex={i === index ? 0 : -1}
-                              onClick={() => shopContext.openChat()}>
-                              <Icon name="assistant" size={20} /> Hỏi tư vấn
-                            </button>
-                          </span>
-                        </div>
-                        <Link className="s-home-show__pic" href={`/san-pham/${encodeURIComponent(product.ref)}`}
-                          tabIndex={-1} aria-hidden="true">
-                          {product.image && <img src={product.image} alt="" loading={i === 0 ? "eager" : "lazy"} decoding="async" />}
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="s-home-show__dots">
-              {slides.map((product, i) => (
-                <button
-                  key={product.ref}
-                  type="button"
-                  className={`s-home-show__dot${i === index ? " is-on" : ""}`}
-                  aria-label={`Xem ${product.name}`}
-                  aria-current={i === index ? "true" : undefined}
-                  onClick={() => go(i)}
-                >
-                  <span style={i === index && running ? { animationDuration: `${HERO_MS}ms` } : undefined} key={`${i}-${index}`} />
-                </button>
-              ))}
-              {!still && slides.length > 1 && (
-                <button type="button" className="s-home-show__pause" onClick={() => setPaused((value) => !value)}
-                  aria-pressed={paused} aria-label={paused ? "Chạy tiếp" : "Tạm dừng"} title={paused ? "Chạy tiếp" : "Tạm dừng"}>
-                  {paused ? "▶" : "❚❚"}
-                </button>
-              )}
-            </div>
-          </>
-        ) : (
-          <div className="s-wrap"><div className="s-home-show__placeholder s-home-skeleton" aria-hidden="true" /></div>
-        )}
+      <div className="s-wrap s-home-hero__row">
+        <div className="s-home-hero__copy">
+          <p className="s-home-hero__eyebrow">Hàng chính hãng · bảo hành đến 36 tháng</p>
+          <h1 id="home-h" className="s-home-hero__h1">
+            Gia dụng, thời trang <span>và đồ mẹ bé chính hãng</span>
+          </h1>
+          <p className="s-home-hero__lead">
+            Máy lọc không khí, giày, áo khoác và đồ cho bé từ các hãng chính hãng. Nội thành giao trong 1–2 ngày,
+            trả tiền khi nhận hàng.
+          </p>
+          <div className="s-home-hero__actions">
+            <Link className="s-btn s-btn-lg s-home-hero__buy" href="/khuyen-mai">Xem ưu đãi</Link>
+            <button type="button" className="s-btn s-btn-lg s-home-hero__ask" onClick={() => shopContext.openChat()}>
+              <Icon name="assistant" size={20} /> Hỏi tư vấn
+            </button>
+          </div>
+          <ul className="s-home-hero__facts">
+            <li><strong>Miễn phí giao</strong> từ 2.000.000₫</li>
+            <li><strong>Đổi trả</strong> trong 7 ngày</li>
+          </ul>
+        </div>
+        <div className="s-home-hero__stage">
+          <span className="s-home-hero__disc" aria-hidden="true" />
+          {HERO_ITEMS.map((item, i) => {
+            const n = count(item.slug);
+            return (
+              <Link key={item.slug} href={`/danh-muc/${item.slug}`}
+                className={`s-home-hero__item s-home-hero__item--${item.spot}`}
+                style={{ "--i": i } as React.CSSProperties}>
+                <img src={item.picture} alt={item.alt} width={item.width} height={item.height}
+                  loading="eager" decoding="async" />
+                <span className="s-home-hero__chip">
+                  <strong>{categoryName(item.slug)}</strong>
+                  <span>{products ? `${n} sản phẩm` : "Xem ngay"} →</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
@@ -258,15 +196,15 @@ function Skeleton() {
   );
 }
 
-/** The whole page: the catalogue is read once, the hero takes the first four featured products. */
+/** The whole page: the catalogue is read once; the hero counts each department, the featured row takes twelve. */
 export function HomeStore() {
   const { products, failed } = useProducts();
-  const showcase = useMemo(() => (products ? featured(products, 16) : null), [products]);
+  const showcase = useMemo(() => (products ? featured(products, 12) : null), [products]);
   return (
     <>
-      <HomeHero products={showcase} />
+      <HomeHero products={products} />
       <CategoryStrip />
-      <ProductSections products={products} failed={failed} showcase={showcase ? showcase.slice(4) : []} />
+      <ProductSections products={products} failed={failed} showcase={showcase || []} />
       <TermsStrip />
     </>
   );

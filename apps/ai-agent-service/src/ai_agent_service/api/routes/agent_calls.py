@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import datetime
 from typing import Any, AsyncIterator, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -16,8 +17,9 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from src.api.routes.shared import staff
 
+from ...components import clock
 from ...mcp.servers import btc
-from ...runtime import alerts, calls, platform, zalo
+from ...runtime import alerts, calls, harness, options, platform, zalo
 from ...runtime.db import connection
 from ...runtime.calls import Actor, CallError
 
@@ -31,7 +33,11 @@ def _actor(request: Request) -> Actor:
     return Actor(id=actor_id, is_staff=True, label=f"{role}:{actor_id}")
 
 
-def _call(row: dict[str, Any], turn_count: int | None = None) -> dict[str, Any]:
+def _call(row: dict[str, Any], turn_count: int | None = None, at: datetime | None = None) -> dict[str, Any]:
+    if at is None:
+        # The call's first turn on the shop's clock (list_calls reads it from meta.at), else 10:00 on its business day.
+        at = clock.parse_local(row.get("first_at")) or (clock.at(row["business_day"]) if row.get("business_day")
+                                                          else row["started_at"])
     return {
         "id": row["id"], "conversation_id": str(row["conversation_id"]) if row.get("conversation_id") else None,
         "phone_last4": row.get("phone_last4"), "channel": row["channel"], "channel_ref": row.get("channel_ref"),
@@ -40,6 +46,8 @@ def _call(row: dict[str, Any], turn_count: int | None = None) -> dict[str, Any]:
         "brief": list(row.get("brief") or []), "brief_object": row.get("brief_object"),
         "warnings": list(row.get("warnings") or []),
         "business_day": row["business_day"].isoformat() if row.get("business_day") else None,
+        # started_at is the server's clock; at is the shop's (the business day, or the moment a tester chose).
+        "at": at.isoformat(),
         "started_at": row["started_at"].isoformat(), "ended_at": row["ended_at"].isoformat() if row.get("ended_at") else None,
         "turn_count": int(turn_count if turn_count is not None else row.get("turn_count") or 0),
         "handoff_status": row.get("handoff_status"), "handoff_reason": row.get("handoff_reason"),
@@ -150,6 +158,13 @@ async def handoff_stream(request: Request) -> StreamingResponse:
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
+@router.get("/clock")
+async def get_clock(request: Request) -> dict[str, str]:
+    """The shop's business day (the Admin page chooses it), so the sales pages say "today" of that day."""
+    _actor(request)
+    return {"day": options.business_day(), "time": "10:00", "zone": "Asia/Ho_Chi_Minh"}
+
+
 @router.get("/callbacks")
 async def list_callbacks(request: Request) -> list[dict[str, Any]]:
     """Call-backs the assistant booked (``schedule.callback``), soonest first.
@@ -189,11 +204,13 @@ async def get_call(call_id: int, request: Request) -> dict[str, Any]:
     visible = sum(1 for t in turns if t["speaker"] == "customer")
     from ...runtime import steps
 
+    moments = harness.turn_moments(turns, row.get("business_day"))
     # The tool steps of the turn in progress (runtime/steps.py), from any pod; [] between turns.
-    return {**_call(row, visible), "held_by_you": row.get("accepted_by") == actor.id,
+    return {**_call(row, visible, moments[0] if moments else None), "held_by_you": row.get("accepted_by") == actor.id,
             "live_steps": await steps.live(call_id), "turns": [
         {"id": t["id"], "turn_id": t["turn_id"], "speaker": t["speaker"], "content": t["content"],
-         "meta": t["meta"] or {}, "created_at": t["created_at"].isoformat()} for t in turns]}
+         "meta": t["meta"] or {}, "at": moment.isoformat(), "created_at": t["created_at"].isoformat()}
+        for t, moment in zip(turns, moments)]}
 
 
 @router.post("/calls/{call_id}/end")

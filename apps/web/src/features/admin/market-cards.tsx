@@ -28,6 +28,17 @@ type Card = {
   note?: string;
 };
 
+type Run = {
+  state: "running" | "done" | "failed";
+  kind: "products" | "gaps";
+  category?: string | null;
+  round: string;
+  started_at: string;
+  finished_at?: string;
+  summary?: { queries: number; items: number };
+  error?: string;
+};
+
 const LABEL: Record<Card["status"], string> = {
   pending: "Chờ duyệt",
   flagged: "Bị cổng chặn",
@@ -43,6 +54,10 @@ export default function MarketCards({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
+  const [run, setRun] = useState<Run | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [category, setCategory] = useState("");
+  const [limit, setLimit] = useState(3);
   const currentToken = useRef(token);
   currentToken.current = token;
 
@@ -69,6 +84,54 @@ export default function MarketCards({ token }: { token: string }) {
         });
     return () => controller.abort();
   }, [token, reload]);
+
+  // The last research run; read again every 5 seconds while one runs, then the cards it drafted.
+  useEffect(() => {
+    if (!token) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const read = async () => {
+      try {
+        const value = await api<{ run: Run | null; categories: string[] }>(
+          "/api/developer/improvement/market/run",
+          token,
+        );
+        if (stopped) return;
+        setCategories(value.categories || []);
+        setRun((previous) => {
+          if (previous?.state === "running" && value.run?.state !== "running") setReload((n) => n + 1);
+          return value.run;
+        });
+        if (value.run?.state === "running") timer = setTimeout(read, 5000);
+      } catch {
+        // An older service has no run endpoint: the cards still work.
+      }
+    };
+    read();
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [token, run?.state === "running" ? run.round : ""]);
+
+  async function start(kind: "products" | "gaps") {
+    setBusy(true);
+    setMessage("");
+    try {
+      const value = await api<{ run: Run }>("/api/developer/improvement/market/run", token, {
+        kind,
+        category: kind === "products" ? category : null,
+        limit,
+      });
+      setRun(value.run);
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Không chạy được tìm kiếm thị trường");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const running = run?.state === "running";
 
   async function decide(card: Card, decision: "approved" | "rejected") {
     setBusy(true);
@@ -116,16 +179,55 @@ export default function MarketCards({ token }: { token: string }) {
       >
         Tải lại
       </button>
-      {message && <p role="status">{message}</p>}
-      {!cards.length && (
-        <p>
-          Chưa có thẻ. Chạy{" "}
-          <code>
-            python -m ai_agent_service.pipeline.improve market-research
-            --category …
-          </code>
+      <div className="faq-actions">
+        <label>
+          Nhóm hàng{" "}
+          <select value={category} disabled={busy || running} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">Chọn nhóm hàng</option>
+            {categories.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Số sản phẩm{" "}
+          <input
+            type="number"
+            min={1}
+            max={20}
+            value={limit}
+            disabled={busy || running}
+            onChange={(e) => setLimit(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
+          />
+        </label>
+        <button disabled={!token || busy || running || !category} onClick={() => start("products")}>
+          Tìm trên web và soạn thẻ
+        </button>
+        <button
+          className="ad-btn-quiet"
+          disabled={!token || busy || running}
+          onClick={() => start("gaps")}
+          title="Soạn câu trả lời từ web cho các câu hỏi còn thiếu kiến thức; người duyệt quyết định ở mục câu hỏi"
+        >
+          Soạn gợi ý cho câu hỏi thiếu kiến thức
+        </button>
+      </div>
+      <p>
+        <small>Mỗi lượt gọi API tìm kiếm và mô hình nên tốn phí; mỗi lần chỉ chạy một lượt. Thẻ soạn ra vẫn chờ người duyệt.</small>
+      </p>
+      {run && (
+        <p role="status">
+          {run.state === "running"
+            ? `Đang tìm (${run.kind === "gaps" ? "câu hỏi thiếu kiến thức" : run.category || "sản phẩm"}), bắt đầu ${new Date(run.started_at).toLocaleTimeString("vi-VN")}…`
+            : run.state === "done"
+              ? `Lượt ${run.round} xong: ${run.summary?.queries ?? 0} truy vấn, ${run.summary?.items ?? 0} mục.`
+              : `Lượt ${run.round} lỗi: ${run.error}`}
         </p>
       )}
+      {message && <p role="status">{message}</p>}
+      {!cards.length && <p>Chưa có thẻ. Chọn nhóm hàng rồi bấm “Tìm trên web và soạn thẻ”.</p>}
       {cards.map((card) => (
         <article key={card.id} className="market-card">
           <button

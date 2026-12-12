@@ -29,6 +29,33 @@ TEENCODE = {
     "hnay": "hôm nay", "bjo": "bây giờ", "zậy": "vậy", "dzậy": "vậy", "vk": "vợ", "đt": "điện thoại",
 }
 
+#: Number words, with and without diacritics, before which a lone "k" is nghìn.
+NUMBER_WORDS = {
+    "một", "mốt", "hai", "ba", "bốn", "tư", "năm", "lăm", "nhăm", "sáu", "bảy", "bẩy", "tám", "chín", "mười",
+    "mươi", "trăm", "linh", "lẻ", "mot", "bon", "tu", "nam", "lam", "sau", "bay", "tam", "chin", "muoi",
+    "tram", "le",
+}
+#: Alone they are also other words ("năm" a year, "ba" a father, "tư" fourth): a run of only these is no price.
+WEAK_NUMBERS = {"một", "ba", "tư", "năm", "linh", "lẻ", "mot", "tu", "nam", "le", "sau", "bay", "tam", "lam"}
+#: A number after these is a size or a count, so "k" after it still asks: "có size 40 k", "số 3 k".
+COUNTED_BY = {"size", "sai", "cỡ", "số", "so", "màu", "mau", "loại", "loai", "bản", "ban", "đôi", "doi",
+              "cái", "cai", "chiếc", "chiec", "tháng", "thang", "ngày", "ngay", "lít", "lit", "người", "nguoi",
+              "tuổi", "tuoi", "phòng", "phong", "tầng", "mã"}
+
+
+def _after_number(before: str) -> bool:
+    """Whether the text *before* a lone "k" ends in an amount: "249 k", "hai trăm bốn chín k", not "size 40 k"."""
+    words = re.findall(r"[\wÀ-ỹđĐ]+", re.split(r"[.!?;\n]", before)[-1].lower())
+    run: list[str] = []
+    while words and (words[-1].isdigit() or words[-1] in NUMBER_WORDS):
+        run.append(words.pop())
+    if not run:
+        return False
+    if words and words[-1] in COUNTED_BY:
+        return False
+    return any(word.isdigit() for word in run) or bool(set(run) - WEAK_NUMBERS)
+
+
 _WORD = re.compile(r"(?<![\w.,])([A-Za-zÀ-ỹđĐ]+)(?![\w])")
 
 
@@ -56,6 +83,8 @@ def clean(text: str) -> tuple[str, bool]:
     def swap(match: re.Match[str]) -> str:
         nonlocal changed
         word = match.group(1)
+        if word.lower() == "k" and _after_number(match.string[:match.start()]):
+            return word
         plain = TEENCODE.get(word.lower())
         if plain is None:
             return word

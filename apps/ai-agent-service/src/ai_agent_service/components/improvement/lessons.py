@@ -92,6 +92,8 @@ def advisor_tools() -> dict[str, str]:
     names = sorted({name for tools in get_lanes().values() for name in tools if name != "load_skill"})
     modules = [importlib.import_module(f"ai_agent_service.mcp.servers.{m}")
                for m in ("account", "catalog", "crm", "knowledge", "memory", "order")]
+    # The team's own tools (order_split_cod) live beside the guards that answer them, not in a server.
+    modules.append(importlib.import_module("ai_agent_service.mcp.tools"))
     found: dict[str, str] = {}
     for name in names:
         fn = next((getattr(m, name) for m in modules if callable(getattr(m, name, None))), None)

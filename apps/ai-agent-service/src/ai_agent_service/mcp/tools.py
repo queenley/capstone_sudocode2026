@@ -42,7 +42,7 @@ import logging
 import re
 import time
 import uuid
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence, TypedDict
 
 from langchain.agents.middleware import AgentMiddleware
 from langchain.agents.middleware.types import ToolCallRequest
@@ -420,6 +420,11 @@ class ToolGuardMiddleware(AgentMiddleware):
             addresses = {**addresses, **{token: value for token, (kind, value) in vault.entries.items() if kind == "ADDR"}}
         if addresses and "address" in accepted:
             args["address"] = with_addresses(args.get("address"), addresses)
+        if vault is not None and isinstance(args.get("place"), str) and ADDRESS_TOKEN.search(args["place"]):
+            # location_lookup's place is an address too: the model sees <ADDR_1>, the gazetteer must read the words
+            # (2026-12-05: "Cầu Giấy, Hà Nội" reached it as <ADDR_1>, found nowhere, and no order was placed).
+            known = {token: value for token, (kind, value) in vault.entries.items() if kind == "ADDR"}
+            args["place"] = ADDRESS_TOKEN.sub(lambda m: known.get(m.group(0), m.group(0)), args["place"])
         customer = getattr(context, "customer_id", None)
         if "customer_id" in accepted:
             args["customer_id"] = customer
@@ -507,6 +512,32 @@ def chained_lookups(messages: Sequence[Any]) -> list[dict[str, Any]]:
             if (name, sku) not in done:
                 calls.append({"name": name, "args": args, "id": f"chain-{uuid.uuid4().hex[:12]}", "type": "tool_call"})
     return calls
+
+
+#: The team's tool for a COD basket above the limit: the system arranges and prices the orders (QT-01, VC-03).
+SPLIT = "order_split_cod"
+
+
+class SplitLine(TypedDict):
+    """One product of the basket to split."""
+
+    sku: str
+    qty: int
+
+
+async def order_split_cod(lines: list[SplitLine], address: str | None = None) -> str:
+    """Place a cash-on-delivery basket above 10.000.000đ as two COD orders, each at most 10.000.000đ.
+
+    Use it only when the customer agreed to split the basket. The system prices the basket, arranges the orders so the
+    second-machine discount is kept (QT-01), and places each one with the shop's order tool. The first call returns the
+    orders to read back (CONFIRMATION_REQUIRED, each order's items and total); after the customer agrees, call it again
+    with the same basket and the orders are placed.
+
+    Args:
+        lines: Every product of the basket, each with its code (the variant's for a size or colour) and quantity.
+        address: The delivery address the customer gave, if any.
+    """
+    raise RuntimeError("order_split_cod runs in ActionGuardMiddleware")  # never reached: the middleware answers it
 
 
 class ChainLookupMiddleware(AgentMiddleware):

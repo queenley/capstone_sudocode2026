@@ -122,7 +122,8 @@ def check(
         "order_update": lambda: (["Xác nhận danh tính trước khi sửa đơn."]
                                  if tier != "VERIFIED" and args.get("order_id") not in created_ids
                                  else _order_update(args, orders=orders | created_ids, trusted=trusted,
-                                                    updated=updated, agreed=(intents or {}).get("change"))),
+                                                    updated=updated, agreed=(intents or {}).get("change"),
+                                                    now=now, created=created_ids)),
         # Whose order it is, the tool checks against the orders the system trusts (trusted_orders, account_id):
         # the change itself is the customer's to ask for, and moves no money.
         "order_set_payment": lambda: [],
@@ -157,6 +158,31 @@ def placed_lines(results: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     return list(lines.values())
 
 
+def cod_split(units: Sequence[tuple[str, int]], limit: int = COD_LIMIT_VND) -> tuple[list[tuple[str, int]], list[tuple[str, int]]] | None:
+    """Two COD orders for a basket above the limit (QT-01, VC-03): ``(order 1, order 2)`` units, each at most *limit*,
+    the most even split, the dearest unit in order 1; None when the basket fits one order or no two orders can hold it.
+
+    *units* are ``(sku, unit price)`` as one ``pricing.quote_order`` of the whole basket priced them, so a unit keeps
+    the price it has beside the others (the second machine's discount: QT-01 keeps it across the two orders).
+    """
+    units = sorted(units, key=lambda u: -u[1])
+    total = sum(price for _, price in units)
+    if total <= limit or not units or len(units) > 12:
+        return None
+    best: tuple[int, int] | None = None
+    for mask in range(1 << (len(units) - 1)):  # the dearest unit always in order 1
+        first = units[0][1] + sum(units[i + 1][1] for i in range(len(units) - 1) if mask >> i & 1)
+        second = total - first
+        if first <= limit and 0 < second <= limit and (best is None or abs(first - second) < best[0]):
+            best = (abs(first - second), mask)
+    if best is None:
+        return None
+    mask = best[1]
+    one = [units[0], *(units[i + 1] for i in range(len(units) - 1) if mask >> i & 1)]
+    two = [units[i + 1] for i in range(len(units) - 1) if not mask >> i & 1]
+    return one, two
+
+
 def _cod_order(args: Mapping[str, Any], line: int, placed: Sequence[Mapping[str, Any]], said: str,
                quotes: Mapping[str, int] | None = None) -> list[str]:
     """VC-03 on the whole order: the COD lines of this call in the same ``order_group`` with this one.
@@ -178,7 +204,8 @@ def _cod_order(args: Mapping[str, Any], line: int, placed: Sequence[Mapping[str,
     with_placed = f" (gồm {len(same)} món đã đặt trong cuộc gọi)" if same else ""
     if group is None:
         return [f"Đơn COD {format_vnd(total)}{with_placed} vượt giới hạn {format_vnd(COD_LIMIT_VND)}; đề nghị chuyển "
-                "khoản, hoặc hỏi khách có muốn tách thành hai đơn, mỗi đơn COD tối đa 10.000.000đ (order_group \"1\", \"2\")."]
+                "khoản, hoặc hỏi khách có muốn tách thành hai đơn; khách đồng ý tách thì gọi order_split_cod với cả giỏ, hệ thống "
+                "tự xếp hai đơn COD và giữ ưu đãi mua kèm (QT-01)."]
     return [f"Đơn tách {group} COD {format_vnd(total)}{with_placed} vẫn vượt giới hạn {format_vnd(COD_LIMIT_VND)}; "
             "xếp lại các món giữa hai đơn hoặc đề nghị chuyển khoản."]
 
@@ -277,11 +304,28 @@ def _order_of_lines(args: Mapping[str, Any], *, tier: str, has_phone: bool, trus
     return reasons + _cod_order(args, total, placed, said)
 
 
+#: The order changes that are an exchange or a return: what LN-01 says is not handled on a Sunday.
+RETURN_ACTIONS = frozenset({"exchange_size", "exchange_product", "return"})
+
+
 def _order_update(args: Mapping[str, Any], *, orders: frozenset[str], trusted: frozenset[str] | None,
-                  updated: Sequence[Mapping[str, Any]] = (), agreed: bool | None = None) -> list[str]:
+                  updated: Sequence[Mapping[str, Any]] = (), agreed: bool | None = None,
+                  now: datetime | None = None, created: frozenset[str] = frozenset()) -> list[str]:
     order_id, action = args.get("order_id"), args.get("action")
     if not order_id:
         return ["Thiếu order_id."]
+    local = now.astimezone(clock.VIETNAM) if now is not None else None
+    if action in RETURN_ACTIONS and order_id not in created and local is not None:
+        # LN-01: on a Sunday the shop takes orders only; LN-02: on a day off nobody works. A change to an order placed
+        # in this very call is still taking that order; an address change is not an exchange or a return.
+        if clock.is_holiday(local.date()):
+            return ["Hôm nay bên em nghỉ (LN-02), không xử lý đổi trả: chưa gọi order_update. Báo khách yêu cầu đổi/trả "
+                    "sẽ được xử lý từ ngày làm việc kế tiếp, nói điều kiện đổi trả theo chính sách nếu khách hỏi, và đề "
+                    "nghị hẹn giờ gọi lại (schedule_callback) nếu khách muốn."]
+        if local.weekday() == 6:
+            return ["Chủ nhật bên em chỉ nhận đơn, không xử lý đổi trả (LN-01): chưa gọi order_update. Báo khách yêu cầu "
+                    "đổi/trả sẽ được xử lý từ thứ Hai, nói điều kiện đổi trả theo chính sách nếu khách hỏi, và đề nghị "
+                    "hẹn giờ gọi lại (schedule_callback) nếu khách muốn."]
     if any(done.get("order_id") == order_id and done.get("action") == action
            and done.get("new_variant_sku") == args.get("new_variant_sku")
            and done.get("new_address") == args.get("new_address") for done in updated):

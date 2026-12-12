@@ -7,6 +7,7 @@ import AdminTools from "@/features/admin/admin-tools";
 import AgentConsole from "./agent-console";
 import FaqAdmin from "@/features/admin/faq-admin";
 import KnowledgeGaps from "@/features/admin/knowledge-gaps";
+import { staffToken } from "@/lib/staff-token";
 
 type Row = Record<string, unknown>;
 type Detail = { brief: Row; messages: ChatMessage[]; memory_timeline: Row[] };
@@ -17,7 +18,7 @@ type CatalogProductForm = Pick<
 export default function Workspace({ role }: { role: string }) {
   const [token, setToken] = useState("");
   useEffect(() => {
-    setToken(sessionStorage.getItem("staff-token") || "");
+    setToken(staffToken());
   }, []);
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState("");

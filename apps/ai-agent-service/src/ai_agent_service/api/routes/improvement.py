@@ -14,6 +14,7 @@ proposal's author.
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -26,6 +27,8 @@ from ...runtime import airflow_pipeline, evaluations, k8s_pipeline
 from ...runtime.db import connection
 
 router = APIRouter(prefix="/api/developer", tags=["improvement"])
+logger = logging.getLogger(__name__)
+
 READ = {"admin", "developer"}
 ADMIN = {"admin"}
 
@@ -155,6 +158,108 @@ async def market_gap_suggestions(request: Request) -> dict[str, Any]:
     from ...components.improvement import market_gaps
 
     return {"suggestions": await asyncio.to_thread(market_gaps.suggestions)}
+
+
+class ResearchRun(BaseModel):
+    """What to research: battlecards for a category or some SKUs, or draft answers for the open knowledge gaps."""
+
+    kind: Literal["products", "gaps"] = "products"
+    category: str | None = Field(default=None, max_length=120)
+    skus: list[str] = Field(default_factory=list, max_length=20)
+    limit: int = Field(default=5, ge=1, le=20)
+
+
+#: The run this process started, so a second click does not start another; its record is shared through
+#: IMPROVEMENT_DIR (EFS on EKS), so any pod can show it.
+_running: asyncio.Task | None = None
+#: A run that has said nothing for this long is taken as dead (its pod restarted) and may be started again.
+STALE_SECONDS = 1800
+
+
+def _run_path():
+    return battlecards._folder() / "run.json"
+
+
+def _run_record() -> dict[str, Any] | None:
+    import json
+
+    try:
+        return json.loads(_run_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _save_run(record: dict[str, Any]) -> None:
+    import json
+
+    path = _run_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(record, ensure_ascii=False, default=str), encoding="utf-8")
+    temp.replace(path)
+
+
+def _busy(record: dict[str, Any] | None) -> bool:
+    from datetime import datetime, timezone
+
+    if not record or record.get("state") != "running":
+        return False
+    started = datetime.fromisoformat(str(record.get("started_at")))
+    return (datetime.now(timezone.utc) - started).total_seconds() < STALE_SECONDS
+
+
+async def _research(body: ResearchRun, record: dict[str, Any]) -> None:
+    from datetime import datetime, timezone
+
+    from ...pipeline.improve import market
+
+    try:
+        if body.kind == "gaps":
+            report = await market.research_gaps(round_name=record["round"], limit=body.limit)
+            summary = {"queries": report.get("queries", 0), "items": len(report.get("gaps") or [])}
+        else:
+            report = await market.research(category=body.category, skus=body.skus, round_name=record["round"],
+                                           limit=body.limit)
+            summary = {"queries": report.get("queries", 0), "items": len(report.get("products") or [])}
+        record.update(state="done", summary=summary)
+    except Exception as error:  # the person reads why on the page; the log keeps the trace
+        logger.exception("Market research %s failed", record["round"])
+        record.update(state="failed", error=str(error)[:300] or type(error).__name__)
+    record["finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    await asyncio.to_thread(_save_run, record)
+
+
+@router.get("/improvement/market/run")
+async def market_run(request: Request) -> dict[str, Any]:
+    """The last research run (any pod's) and the categories one can be run for."""
+    staff(request, READ)
+    products = await asyncio.to_thread(battlecards.products)
+    categories = sorted({str(p.get("category") or "") for p in products} - {""})
+    return {"run": await asyncio.to_thread(_run_record), "categories": categories}
+
+
+@router.post("/improvement/market/run", status_code=202)
+async def start_market_run(body: ResearchRun, request: Request) -> dict[str, Any]:
+    """Start a research run in the background: it searches the web (the provider's key) and asks the market model,
+    so it costs money; one at a time. The cards it drafts wait for a person, as from the CLI."""
+    global _running
+    from datetime import datetime, timezone
+
+    staff(request, ADMIN)
+    if body.kind == "products" and not body.category and not body.skus:
+        raise HTTPException(422, "Chọn một nhóm hàng hoặc ít nhất một mã sản phẩm")
+    if body.kind == "products" and not await asyncio.to_thread(battlecards.products, category=body.category,
+                                                                 skus=body.skus):
+        raise HTTPException(422, "Không có sản phẩm đang bán thuộc nhóm hoặc mã đó")
+    if (_running and not _running.done()) or _busy(await asyncio.to_thread(_run_record)):
+        raise HTTPException(409, "Đang có một lượt tìm kiếm thị trường chạy; chờ nó xong")
+    now = datetime.now(timezone.utc)
+    record = {"state": "running", "kind": body.kind, "category": body.category, "skus": body.skus,
+              "limit": body.limit, "round": f"market-{'gaps-' if body.kind == 'gaps' else ''}{now:%Y%m%d-%H%M%S}",
+              "started_at": now.isoformat(timespec="seconds"), "started_by": _reviewer(request)}
+    await asyncio.to_thread(_save_run, record)
+    _running = asyncio.create_task(_research(body, dict(record)))
+    return {"run": record}
 
 
 @router.post("/improvement/market/cards/{card_id}/review")

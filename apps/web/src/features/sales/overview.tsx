@@ -9,9 +9,9 @@ import { SalesIcon, salesHref } from "./nav";
 import { useSales } from "./sales-context";
 
 export default function Overview() {
-  const { calls, orders, callbacks, waiting } = useSales();
+  const { calls, orders, callbacks, waiting, businessDay } = useSales();
   const open = (calls || []).filter((c) => !c.ended_at);
-  const todayOrders = (orders || []).filter((o) => isToday(o.created_at) && o.status !== "cancelled");
+  const todayOrders = (orders || []).filter((o) => isToday(o.created_at, businessDay) && o.status !== "cancelled");
   const revenue = todayOrders.reduce((sum, o) => sum + Number(o.total), 0);
   const pending = (orders || []).filter((o) => o.status === "confirmed");
   const byChannel = useMemo(() => {

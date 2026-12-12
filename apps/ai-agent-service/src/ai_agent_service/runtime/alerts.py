@@ -139,7 +139,8 @@ async def waiting() -> list[dict[str, Any]]:
     """Calls that wait for a consultant, the longest wait first."""
     async with connection() as conn:
         cursor = await conn.execute(
-            "SELECT c.*, (SELECT count(*) FROM turns t WHERE t.call_id = c.id AND t.speaker = 'customer') AS turn_count "
+            "SELECT c.*, (SELECT count(*) FROM turns t WHERE t.call_id = c.id AND t.speaker = 'customer') AS turn_count, "
+            "(SELECT t.meta->>'at' FROM turns t WHERE t.call_id = c.id AND t.meta ? 'at' ORDER BY t.id LIMIT 1) AS first_at "
             "FROM calls c WHERE c.handoff_status = 'pending' AND c.ended_at IS NULL "
             "ORDER BY c.handoff_requested_at NULLS LAST, c.started_at LIMIT 50")
         return list(await cursor.fetchall())

@@ -66,6 +66,45 @@ def test_spoken_amounts_are_normalised(said, amount):
     assert [span.value for span in itn.money_spans(itn.normalise(said, REFERENCE_DAY))] == [amount]
 
 
+@pytest.mark.parametrize("typed,written,amounts", [
+    # A lone "k" after a number is thousands, not "không": the teencode pass ran first and made it 490.
+    ("hai trăm bốn chín k", "249.000đ", [249_000]),
+    ("bốn chín k thôi", "49.000đ thôi", [49_000]),
+    ("giá 249 k không em", "giá 249 k không em", [249_000]),
+    ("hai tram bon chin k", "249.000đ", [249_000]),
+    # After a size, a colour, a count, or with no number at all, it still asks.
+    ("có size 40 k", "có size 40 không", []),
+    ("còn màu 2 k", "còn màu 2 không", []),
+    ("con 2 cai k", "con 2 cai không", []),
+    ("năm k", "năm không", []),
+    ("sp nay co ship k", "sản phẩm nay co ship không", []),
+])
+def test_k_after_a_number_is_thousands(typed, written, amounts):
+    said = itn.normalise(text.clean(typed)[0], REFERENCE_DAY)
+    assert said == written
+    assert [span.value for span in itn.money_spans(said)] == amounts
+
+
+@pytest.mark.parametrize("typed,written", [
+    ("bon trieu tam", "4.800.000đ"),
+    ("muoi lam trieu", "15.000.000đ"),
+    ("ba tram nam muoi nghin", "350.000đ"),
+    ("duoi muoi lam cu", "duoi 15.000.000đ"),
+    ("tam tram nghin", "800.000đ"),
+    ("5 trăm nghìn", "500.000đ"),
+    ("2 trieu", "2 triệu"),
+    # "ngan sach" is ngân sách, not a thousand; "tam" before a digit is tầm (about), not eight.
+    ("ngan sach nam trieu", "ngan sach 5.000.000đ"),
+    ("tam nam trieu", "tam 5.000.000đ"),
+    ("tam bon trieu ruoi", "tam 4.500.000đ"),
+    # No scale, no money: "nam" is a year, "nguoi" a count.
+    ("bao hanh 2 nam", "bao hanh 2 nam"),
+    ("nha co 5 nguoi", "nha co 5 nguoi"),
+])
+def test_amounts_typed_without_diacritics(typed, written):
+    assert itn.normalise(text.clean(typed)[0], REFERENCE_DAY) == written
+
+
 def test_confirmation_answers():
     assert resolver.confirms("dạ đúng rồi") is True
     assert resolver.confirms("không phải") is False

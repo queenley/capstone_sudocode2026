@@ -18,6 +18,7 @@ from uuid import uuid4
 
 from ...config.config_manager import btc_data_dir
 from ...config.database import derived_key
+from ..intake import commerce
 from ..intake.itn import format_vnd
 from ..intake.text import plain
 
@@ -200,6 +201,11 @@ def draft(args: Mapping[str, Any], context: Any, delivery: str | None = None, *,
     address = context.vault.put("ADDR", order["address"]) if order["address"] else None
     payment = {"COD": "thanh toán khi nhận hàng", "bank": "chuyển khoản"}.get(order["payment"], f"thanh toán {order['payment']}")
     lines = lines_of(order)
+    for line in lines:
+        # The variant's code is never among this turn's searched products when the search was an earlier turn:
+        # its name, size and colour come from the catalogue, so the read-back names what is bought (PB-09).
+        if not known.get(line["sku"]):
+            known[line["sku"]] = commerce.product_name(line["sku"])
     total = sum(line["price_vnd"] * line["qty"] for line in lines)
     items = ", ".join(_item(line, known.get(line["sku"])) for line in lines)
     # One unit of one product: its price is the total, said once (2026-12-01: "đơn giá X, tổng X" read as a form).
