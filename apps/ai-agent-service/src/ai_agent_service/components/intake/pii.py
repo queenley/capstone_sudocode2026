@@ -64,6 +64,9 @@ PROVINCES = re.compile(r"\b(" + "|".join([
     "binh phuoc", "long an", "tien giang", "ben tre", "tra vinh", "vinh long", "dong thap", "an giang", "kien giang",
     "can tho", "hau giang", "soc trang", "bac lieu", "ca mau",
 ]) + r")\b")
+#: A part that names a way to pay ("…, Đà Nẵng, COD") ends the address: "COD" is short and capitalised like a place
+#: name, and inside the address token the payment the customer chose was never seen (2026-12-13).
+PAYMENT_PART = re.compile(r"\b(cod|tien mat|khi nhan|chuyen khoan|ck|bank|momo|zalo ?pay|quet ma|qr|thanh toan)\b")
 #: Where a part of an address ends: a comma, the sentence, or a closing particle.
 #: A dot inside a name ("TP.HCM") is not an end.
 ADDRESS_END = re.compile(r"[,;!?]|\.(?=\s|$)|\s+(nhe|nha|a|nhen|do|ne|va|con|thi|roi|nhe em|nha em)\b|$")
@@ -111,6 +114,8 @@ def _place(part: str, plain: str) -> bool:
     """Whether one comma-separated part is a place: a marker, a province, or a short title-case name."""
     words = part.split()
     if not words:
+        return False
+    if PAYMENT_PART.search(plain):
         return False
     if ADMIN_MARKER.search(plain) or PROVINCES.search(plain):
         return True

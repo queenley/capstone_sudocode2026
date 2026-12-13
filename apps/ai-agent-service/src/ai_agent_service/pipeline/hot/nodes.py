@@ -652,6 +652,31 @@ _HANDOFF_DETAIL = {
 }
 
 
+def _has_address(said: Sequence[str], facts: Mapping[str, Any], context: HotContext) -> bool | None:
+    """True when the call surely holds a delivery address; None when the rules cannot tell (never False: an address
+    they do not read may still be in the call)."""
+    if facts.get("delivery_area") or any(kind == "ADDR" for kind, _ in context.vault.entries.values()):
+        return True
+    return True if any(call_state.PLACE_WORDS.search(intake_text.plain(text)) for text in said) else None
+
+
+def _order_step(state: HotState, context: HotContext, phone: str | None) -> str | None:
+    """``call_state.order_step`` from the call's state: what the order still needs, or that it is ready."""
+    from ...agents.advisor import asks_payment
+    from ...components.guardrails.actions import PAYMENT_WORDS
+
+    said = [str(m.content).lower() for m in state.get("messages") or [] if isinstance(m, HumanMessage)]
+    facts = state.get("call_facts") or {}
+    payment = facts.get("payment") or ("đã chọn" if said and PAYMENT_WORDS.search(intake_text.plain(said[-1])) else None)
+    quotes = list((state.get("quotes") or {}).keys())
+    return call_state.order_step(
+        wanted=any(call_state.WANTS.search(text) or call_state.WANTS_PLAIN.search(intake_text.plain(text))
+                   for text in said), sku=quotes[-1] if quotes else None,
+        has_phone=bool(phone), has_address=_has_address(said, facts, context),
+        payment=payment, needs_payment=asks_payment(), placed=bool(state.get("created_orders")),
+        awaiting_yes=bool(state.get("pending_purchase")))
+
+
 def _agent_context(state: HotState, context: HotContext, summary: str | None) -> AgentContext:
     """The slice of the state the advisor may read (section 3.2), with what the tier withholds left out."""
     tier = state.get("tier") or "UNKNOWN"
@@ -690,7 +715,8 @@ def _agent_context(state: HotState, context: HotContext, summary: str | None) ->
         warnings=tuple(state.get("freshness") or []) if tier == "VERIFIED" else (),
         must_not_ask=tuple(brief.get("must_not_ask") or []) if tier == "VERIFIED" else (),
         working_summary=summary,
-        call_state=call_state.lines(state.get("call_facts"), state.get("quotes"), _last_agent_text(state)),
+        call_state=call_state.lines(state.get("call_facts"), state.get("quotes"), _last_agent_text(state))
+        + tuple(step for step in (_order_step(state, context, phone),) if step),
         block_reasons=tuple(state.get("block_reasons") or []),
         tool_results=tuple(state.get("tool_results") or []),
         quotes=dict(state.get("quotes") or {}),

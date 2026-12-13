@@ -21,6 +21,36 @@ Loại: ... · Trạng thái: ... · Chỉ số: TSR / CCR / RQR / HR / latency 
 
 ## Các mục
 
+### 2026-12-13 · Khách đã đủ thông tin đặt hàng thì tạo đơn ngay, không chỉ "em đã ghi nhận" rồi dừng
+
+Loại: prompt (call_state, hot graph) · Trạng thái: đang đo · Chỉ số: số lượt từ khi khách đủ thông tin tới khi tạo đơn; TSR các kịch bản đặt hàng qua web chat
+
+- **Vấn đề:** khách đã nói muốn đặt, đã có số điện thoại, rồi gửi địa chỉ kèm "chuyển khoản". Agent chỉ xác nhận lại địa chỉ và dừng. Đơn và mã QR chỉ có khi khách hỏi "giờ tôi phải làm gì tiếp theo".
+- **Bằng chứng:** cuộc 175 trên quivo.io.vn ngày 13/12 (không lưu hội thoại). Trace của lượt có địa chỉ chỉ gọi `location.lookup` và `delivery.estimate`, không gọi `order_create`, và guard cho qua. Prompt không cho advisor biết đơn đã đủ để tạo.
+- **Sửa:**
+  1. `pipeline/hot/call_state.py`:
+     - `order_step(...)` tính bước kế tiếp của đơn từ trạng thái thật: khách đã muốn đặt (`WANTS`, `WANTS_PLAIN`), mã hàng đã báo giá, có số điện thoại, có địa chỉ, có cách thanh toán (khi `ORDER_ASK_PAYMENT` bật), đơn đã tạo hay đang chờ khách đồng ý;
+     - còn thiếu: dặn advisor hỏi gộp đúng những thứ còn thiếu trong câu này;
+     - đã đủ: dặn gọi `order_create` ngay lượt này.
+  2. `pipeline/hot/nodes.py`:
+     - `_order_step` thêm dòng đó vào `call_state` của advisor mỗi lượt;
+     - `_has_address`: chắc có địa chỉ khi có token ADDR, `delivery_area`, hoặc lời khách có từ địa danh (`PLACE_WORDS`: quận, huyện, phường, xã, tổ, ấp, tỉnh, HCM, Hà Nội…);
+     - không chắc thì trả None, và advisor tự xem khách đã nói địa chỉ chưa. Không bao giờ báo "thiếu địa chỉ" khi khách có thể đã nói.
+  3. Chỗ sửa nằm trước advisor vì web chat stream từng câu, nên không sinh lại được lượt đã trả lời.
+  4. `components/intake/pii.py`: `PAYMENT_PART`. Phần sau dấu phẩy là cách thanh toán thì địa chỉ dừng ở đó. Trước đây "…, Đà Nẵng, COD" bị gộp thành một token ADDR vì "COD" ngắn, viết hoa như tên địa danh; cách thanh toán khách đã chọn bị che, và agent hỏi lại COD hay chuyển khoản.
+- **Đã kiểm:**
+  - `tests/agent/test_order_next_step.py` (mới, có cả test cho `PAYMENT_PART`) cùng 2 file test đặt hàng đều qua;
+  - cả bộ `tests/agent`: 2080 passed; chỉ còn lỗi ASR và voice do môi trường Windows, giống trước khi sửa;
+  - chạy với model thật (graph thật, web chat), 3 kịch bản, mỗi kịch bản 2 lần, đều tạo đơn đúng lượt:
+    - 5 lượt của cuộc 175: địa chỉ cùng "chuyển khoản" trong một câu;
+    - tên, số và địa chỉ trong một câu, cách thanh toán ở câu sau;
+    - địa chỉ có ", COD" ở cuối. Lần đầu kịch bản này hỏi lại thanh toán, nên có sửa 4.
+- **Số đo:** chưa đo trên cohort.
+- **Còn lại:**
+  - deploy lại ai-agent-service;
+  - `PAYMENT_PART` đổi cách che địa chỉ, nên cũng đổi lượt eval có địa chỉ kèm cách thanh toán;
+  - đơn vẫn được tạo khi khách chưa nói tên. Từ trước, tên không bắt buộc.
+
 ### 2026-12-13 · Xin số điện thoại, tên, địa chỉ và cách thanh toán trong một câu khi khách muốn đặt; không tự chọn COD
 
 Loại: prompt (lane, skill `place-order`) · Trạng thái: đang đo · Chỉ số: số lượt từ khi khách nói đặt tới khi tạo đơn; TSR các kịch bản đặt hàng qua web chat
