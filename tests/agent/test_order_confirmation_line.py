@@ -28,7 +28,7 @@ def test_an_answer_that_says_it_all_gets_nothing():
 def test_the_staff_call_is_said_when_the_model_left_it_out():
     said = "Dạ em đã tạo đơn OD600001 thanh toán COD, giao trong 2 ngày ạ."
     assert order_followup(said, [placed(call=True)]) == (
-        "Dạ đơn OD600001 nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao ạ.")
+        "Dạ vì đơn thanh toán khi nhận hàng trên 2 triệu, nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao ạ.")
 
 
 def test_code_and_payment_are_said_when_missing():
@@ -49,8 +49,8 @@ def test_a_failed_or_other_tool_says_nothing():
 def test_two_orders_split_each_get_their_line():
     said = "Dạ em đã tách hai đơn, thanh toán khi nhận hàng ạ."
     assert order_followup(said, [placed("OD600001", call=True), placed("OD600002")]) == (
-        "Dạ đơn OD600001 đã được tạo, nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao ạ. "
-        "Dạ đơn OD600002 đã được tạo ạ.")
+        "Dạ đơn OD600001 đã được tạo ạ. Dạ vì đơn OD600001 thanh toán khi nhận hàng trên 2 triệu, nhân viên bên em "
+        "sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao ạ. Dạ đơn OD600002 đã được tạo ạ.")
 
 
 @pytest.mark.asyncio
@@ -62,5 +62,5 @@ async def test_respond_says_the_followup_after_the_answer():
              "tool_results": [placed(call=True)]}
     update = await nodes.respond(state, SimpleNamespace(context=HotContext()))
     assert update["reply"]["text"] == (
-        "Dạ em đã tạo đơn OD600001, giao trong 2 ngày ạ. Dạ đơn OD600001 thanh toán khi nhận hàng (COD), "
-        "nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao ạ.")
+        "Dạ em đã tạo đơn OD600001, giao trong 2 ngày ạ. Dạ đơn OD600001 thanh toán khi nhận hàng (COD) ạ. "
+        "Dạ vì đơn thanh toán khi nhận hàng trên 2 triệu, nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao ạ.")

@@ -327,22 +327,25 @@ def order_followup(text: str, results: Iterable[Mapping[str, Any]]) -> str | Non
     staff calls to confirm it within 4 working hours before it ships (QT-COD). Said by the harness rather than
     regenerated, as :func:`moved_callback`: the facts are the tool's, and nothing else of the answer was wrong.
     """
+    placed = [result for result in results
+              if result.get("name") == "order.create" and (result.get("result") or {}).get("ok")
+              and ((result.get("result") or {}).get("data") or {}).get("order_id")]
     lines = []
-    for result in results:
-        envelope = result.get("result") or {}
-        data = envelope.get("data") or {}
-        order_id = str(data.get("order_id") or "")
-        if result.get("name") != "order.create" or not envelope.get("ok") or not order_id:
-            continue
+    for result in placed:
+        data = result["result"]["data"]
+        order_id = str(data["order_id"])
         payment = str((result.get("args") or {}).get("payment") or "COD")
-        call = bool(data.get("needs_confirmation_call")) and not CONFIRMATION_CALL.search(text)
         parts = [] if order_id.lower() in text.lower() else ["đã được tạo"]
         if not PAYMENT_SAID.search(text):
             parts.append(PAYMENT_WORDS.get(payment, f"thanh toán {payment}"))
-        if call:
-            parts.append("nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao")
         if parts:
             lines.append(f"Dạ đơn {order_id} {', '.join(parts)} ạ.")
+        if data.get("needs_confirmation_call") and not CONFIRMATION_CALL.search(text):
+            # Its own sentence, with the reason (2026-12-13: "Dạ đơn OD600017 nhân viên bên em sẽ gọi…" read as
+            # broken Vietnamese); the order is named only when the turn placed more than one.
+            which = "đơn" if len(placed) == 1 else f"đơn {order_id}"
+            lines.append(f"Dạ vì {which} thanh toán khi nhận hàng trên 2 triệu, nhân viên bên em sẽ gọi xác nhận "
+                         "trong vòng 4 giờ làm việc trước khi giao ạ.")
     return " ".join(lines) or None
 
 

@@ -21,6 +21,20 @@ Loại: ... · Trạng thái: ... · Chỉ số: TSR / CCR / RQR / HR / latency 
 
 ## Các mục
 
+### 2026-12-13 · Câu báo nhân viên gọi xác nhận đơn COD trên 2 triệu nói thành câu riêng, kèm lý do
+
+Loại: hard guard (`order_followup`) · Trạng thái: xong · Chỉ số: không có (chỉ đổi câu chữ)
+
+- **Vấn đề:** khi câu trả lời đã có mã đơn và cách thanh toán, câu harness tự thêm thành "Dạ đơn OD600017 nhân viên bên em sẽ gọi xác nhận…", sai ngữ pháp và không nói vì sao phải gọi. Người dùng còn tưởng agent không báo.
+- **Bằng chứng:** đơn COD 5.200.000đ thử trên prod ngày 13/12 (OD600017). Đơn chuyển khoản 7.690.000đ (OD600016) không có câu này, và đúng như vậy: chính sách (VC, QT-COD) chỉ bắt gọi xác nhận đơn **COD** trên 2.000.000đ.
+- **Sửa:** `components/guardrails/hard.py` `order_followup`:
+  - cuộc gọi xác nhận thành câu riêng: "Dạ vì đơn thanh toán khi nhận hàng trên 2 triệu, nhân viên bên em sẽ gọi xác nhận trong vòng 4 giờ làm việc trước khi giao ạ.";
+  - lượt tạo nhiều đơn thì câu đó nêu mã đơn;
+  - khi nào thêm câu thì giữ nguyên, theo cờ `needs_confirmation_call` của tool.
+- **Đã kiểm:** `tests/agent/test_order_confirmation_line.py`: 7 test qua, đã sửa câu mong đợi. Cả bộ `tests/agent` chỉ còn lỗi ASR và voice do Windows.
+- **Số đo:** không áp dụng. Câu vẫn có "gọi xác nhận", đúng thứ extractor đọc để lấy `needs_confirmation_call`.
+- **Còn lại:** không.
+
 ### 2026-12-13 · Khách đã đủ thông tin đặt hàng thì tạo đơn ngay, không chỉ "em đã ghi nhận" rồi dừng
 
 Loại: prompt (call_state, hot graph) · Trạng thái: đang đo · Chỉ số: số lượt từ khi khách đủ thông tin tới khi tạo đơn; TSR các kịch bản đặt hàng qua web chat
