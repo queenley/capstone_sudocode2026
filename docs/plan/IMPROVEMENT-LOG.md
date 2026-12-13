@@ -41,7 +41,7 @@ Loại: prompt (call_state, hot graph) · Trạng thái: đang đo · Chỉ số
 - **Đã kiểm:**
   - `tests/agent/test_order_next_step.py` (mới, có cả test cho `PAYMENT_PART`) cùng 2 file test đặt hàng đều qua;
   - cả bộ `tests/agent`: 2080 passed; chỉ còn lỗi ASR và voice do môi trường Windows, giống trước khi sửa;
-  - chạy với model thật (graph thật, web chat), 3 kịch bản, mỗi kịch bản 2 lần, đều tạo đơn đúng lượt:
+  - chạy với model thật (graph thật, web chat), 3 kịch bản, tạo đơn đúng lượt mọi lần (cuộc 175: 3 lần; thanh toán ở câu sau: 2 lần; ", COD" sau bản sửa 4: 1 lần):
     - 5 lượt của cuộc 175: địa chỉ cùng "chuyển khoản" trong một câu;
     - tên, số và địa chỉ trong một câu, cách thanh toán ở câu sau;
     - địa chỉ có ", COD" ở cuối. Lần đầu kịch bản này hỏi lại thanh toán, nên có sửa 4.
