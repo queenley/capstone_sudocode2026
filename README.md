@@ -22,9 +22,11 @@ Quivo gồm một **cửa hàng trực tuyến** (web Next.js, các service Fast
 - **Tự cải tiến không cần huấn luyện lại.** Knowledge Gap Loop bổ sung FAQ, Reflection sửa skill; mọi thay đổi có người duyệt và có thể quay lui.
 - **Chuyển cho tư vấn viên khi cần.** Sau khi chuyển, trợ lý chỉ gợi ý câu trả lời cho nhân viên.
 
+<img src="docs/image/introduction.png" alt="Quivo: bốn tính năng chính và vòng cải tiến hằng tuần" width="100%" />
+
 ### Kiến trúc
 
-<img src="docs/image/quivo-architecture.png" alt="Kiến trúc hệ thống Quivo" width="100%" />
+<img src="docs/image/system-overview.png" alt="Kiến trúc hệ thống Quivo trên AWS EKS" width="100%" />
 
 - **Lối vào:** khách chat hoặc gọi qua web; Route53 và ALB (chứng chỉ ACM) đưa yêu cầu vào cụm EKS, nơi chạy web Next.js, API Gateway (rate limit trên ElastiCache), các service identity, commerce, sales, dịch vụ ASR/TTS và AI Agent Service.
 - **Agent system:** AdvisorAgent trả lời khách; PolicyAgent kiểm tra câu trả lời và ý định; MemoryAgent ghi sổ nhớ sau cuộc gọi; QaAgent, ReflectionAgent, ApprovalAgent lo vòng cải tiến; SimulatorAgent đóng vai khách khi đánh giá. Model Factory chọn model theo vai trò (OpenAI, Gemini).
@@ -47,6 +49,33 @@ flowchart LR
   S --> D["persist"]
   D -. "kết thúc cuộc gọi" .-> C["after_call: ghi sổ nhớ"]
 ```
+
+#### Agent
+
+<img src="docs/image/agent-overview.png" alt="Luồng agent: trong cuộc gọi, sau khi gác máy, cải tiến hằng tuần" width="100%" />
+
+- **Trong cuộc gọi:** mỗi lượt đi qua hot graph ở trên. Skill nằm sẵn trong prompt của AdvisorAgent. Guard được viết lại câu trả lời một lần. PolicyAgent kiểm tra khách đã đồng ý chưa trước khi đặt đơn hoặc chuyển máy.
+- **Sau khi gác máy:** MemoryAgent rút thông tin, đưa qua write gate rồi ghi vào sổ nhớ. Call Brief của cuộc gọi sau dựng từ sổ nhớ này, và giá được kiểm tra lại.
+- **Hằng tuần:** Signals → Triage → QaAgent → nghiên cứu thị trường → ReflectionAgent (chỉ rút bài học khi lặp lại ở từ 3 khách trở lên) → PolicyAgent → người duyệt. Skill mới được đo trên bộ test đóng băng trước khi admin bật. FAQ đã duyệt có hiệu lực sau vài giây.
+
+#### Bộ nhớ
+
+<img src="docs/image/memory.png" alt="Ba lớp bộ nhớ: đọc khi bắt đầu cuộc gọi, ghi sau khi gác máy" width="100%" />
+
+Ba lớp: **working** (riêng cuộc gọi đang diễn ra, giữ được khi pod khởi động lại), **long-term** (facts, episodes, identities của từng khách, chỉ ghi thêm, có thời hạn hiệu lực) và **shared knowledge** (kb_chunks, vector). Khi cuộc gọi bắt đầu, khóa người gọi được băm HMAC rồi xếp vào một mức nhận dạng (verified, probable, ambiguous, unknown). Chưa xác minh thì trợ lý hỏi lại trước. Call Brief dựng bằng template, không gọi model. Sau khi gác máy chỉ có một đường ghi là `memory_writer`, qua write gate (lọc nhiễu, giới hạn số lượng, kiểm loại, quyết định bản nào thắng) và một lock cho mỗi khách.
+
+#### MCP server
+
+<img src="docs/image/mcp.png" alt="MCP server: tool đọc, tool ghi, vai trò được gọi và nguồn dữ liệu" width="100%" />
+
+Mỗi MCP server là một process riêng, kết nối qua stdio hoặc HTTP, và kiểm tra vai trò người gọi (advisor, harness, memory_writer, admin, researcher) ở mỗi lần gọi. Tool đọc có timeout 2 giây và được thử lại một lần. Tool ghi không bao giờ thử lại và mang idempotency key. Ghi vào knowledge base (`kb_upsert`) luôn cần người duyệt.
+
+#### ASR và RAG
+
+<img src="docs/image/asr-rag.png" alt="Pipeline ASR, cách chấm ASR, và pipeline RAG" width="100%" />
+
+- **ASR:** tách đoạn có tiếng nói → Zipformer 30M (transducer) → hậu xử lý ra văn bản cho agent. Chấm offline bằng WER, CER, độ chính xác thực thể (tiền, số điện thoại, sản phẩm), phân vai người nói và tốc độ. Lỗi tìm được biến thành luật lexicon mới.
+- **RAG:** BM25 và embedding e5 → gộp bằng RRF → lọc theo ngày, bỏ tài liệu nội bộ → 5 đoạn tốt nhất vào prompt, hoặc trợ lý từ chối trả lời khi không có đoạn nào đủ tốt.
 
 ## Demo trực tuyến
 
@@ -71,6 +100,12 @@ Bản ghi màn hình 2 phút 30 giây trên https://quivo.io.vn. Bấm vào ản
 
 <a href="docs/demo/quivo-demo.mp4"><img src="docs/demo/quivo-demo.jpg" alt="Xem video demo Quivo" width="720" /></a>
 
+## Bộ dữ liệu
+
+<img src="docs/image/dataset.png" alt="Bộ dữ liệu: 409 kịch bản, 807 cuộc gọi, 3.793 lượt khách" width="100%" />
+
+409 kịch bản, 807 cuộc gọi, 3.793 lượt khách, 49 persona (16 do BTC cung cấp), 3,6 giờ audio với 48 giọng. Kịch bản trải đều ba miền và ba nhóm hàng, có khách gọi nhiều lần, khách đổi kênh, tiếng lóng, gõ không dấu và lỗi ASR. Chi tiết: [docs/dataset/dataset-telesales.md](docs/dataset/dataset-telesales.md).
+
 ## Kết quả đánh giá
 
 Đo bằng bộ chấm `reference_eval.py` của BTC trên 43 kịch bản (30 kịch bản đa phiên, 22 ca khó), cùng model và cùng prompt, chỉ khác việc bật hay tắt bộ nhớ.
@@ -87,6 +122,10 @@ Bản ghi màn hình 2 phút 30 giây trên https://quivo.io.vn. Bấm vào ản
 - Trước và sau cải tiến, trên 19 kịch bản đóng băng: Task Success Rate từ 31,6% lên **73,7%** khi bật cả Knowledge Gap Loop và Reflection.
 - Ba lần chạy cùng code cho RQR 8,6%, 21,4% và 11,6%; trung bình ba lần giảm 31,5%. Phân tích ở [docs/evaluation/06-han-che.md](docs/evaluation/06-han-che.md).
 - Báo cáo đầy đủ, kèm 17 ca hệ thống làm sai: [docs/evaluation/00-tong-quan.md](docs/evaluation/00-tong-quan.md). Lệnh in lại bảng trên mà không gọi model: [mục 6.3](#63-chấm-lại-kết-quả-trong-báo-cáo-không-gọi-model-không-cần-mạng).
+
+<img src="docs/image/evaluation-agent.png" alt="Đánh giá: chỉ số chính, ASR, độ khớp của LLM grader, hiệu năng và chi phí" width="100%" />
+
+<img src="docs/image/evaluation-performance.png" alt="Hiệu năng ở p50 và p95, số phiên đồng thời, và bảng ASR" width="100%" />
 
 ---
 
